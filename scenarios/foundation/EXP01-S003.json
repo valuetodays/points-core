@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP01-S003",
+  "description": "全部扣减为零",
+  "given": {
+    "scale": 2,
+    "amount": "1.25",
+    "operand": "1.25"
+  },
+  "when": {
+    "action": "quantity.subtract"
+  },
+  "then": {
+    "units": "0",
+    "decimal": "0.00"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP01-S010",
+  "description": "最大整数精确保存",
+  "given": {
+    "scale": 2,
+    "amount": "92233720368547758.07"
+  },
+  "when": {
+    "action": "quantity.parse"
+  },
+  "then": {
+    "units": "9223372036854775807",
+    "decimal": "92233720368547758.07"
+  }
+}

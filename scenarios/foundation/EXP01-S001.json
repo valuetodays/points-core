@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP01-S001",
+  "description": "精确小数转换",
+  "given": {
+    "scale": 2,
+    "amount": "1.25"
+  },
+  "when": {
+    "action": "quantity.parse"
+  },
+  "then": {
+    "units": "125",
+    "decimal": "1.25"
+  }
+}

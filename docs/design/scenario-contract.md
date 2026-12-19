@@ -8,3 +8,9 @@ EXP-00 唯一动作是测试基础设施用的 bootstrap.sqliteRoundTrip：given
 未来业务动作及错误语义在相关阶段根据 L2 决策扩充，旧兼容格式保留。
 
 跨语言业务契约应明确整数范围、绝对时间和精度、排序稳定性、失败语义。不将 Java 类名、异常类或 SQL 作为跨语言预期。
+
+## EXP-01 扩展
+
+- quantity.parse：given = {scale, amount}；quantity.add / quantity.subtract 增加 operand。amount/operand 是无符号十进制字符串，scale 是 0～18 整数；then 为 {units, decimal}（字符串）或 {error}（稳定领域错误代码）。拒绝指数、负数、前置零及超过约定精度的小数位；不隐式舍入。
+- foundation.persistBatch：验证账户及独立批次的原始元数据保存并重开读取；明确给出 accountId、ownerType、ownerId、scale、batchId、nature、sourceDomain、sourceType、sourceReference、amount；then 给出相同标识、状态及精确最小单位 units。它不是发放操作，尚不形成余额或交易流水。
+- Java 以独立的实际输入解析和业务计算对比 then；不以 then 生成实际输出。

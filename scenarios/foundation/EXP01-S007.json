@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP01-S007",
+  "description": "余额不足",
+  "given": {
+    "scale": 0,
+    "amount": "0",
+    "operand": "1"
+  },
+  "when": {
+    "action": "quantity.subtract"
+  },
+  "then": {
+    "error": "INSUFFICIENT_QUANTITY"
+  }
+}

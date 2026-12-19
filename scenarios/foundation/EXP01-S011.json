@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP01-S011",
+  "description": "拒绝隐式舍入多余零",
+  "given": {
+    "scale": 2,
+    "amount": "1.000"
+  },
+  "when": {
+    "action": "quantity.parse"
+  },
+  "then": {
+    "error": "EXCESS_PRECISION"
+  }
+}

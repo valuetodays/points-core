@@ -24,3 +24,7 @@ mvn -B clean verify
 ```
 
 测试报告位于 `target/surefire-reports/`。GitHub Actions 保存测试报告；实验始终记录开始、结束及耗时。
+
+## EXP-01
+
+基础领域模型：[已确认的决策](docs/decisions/0002-foundation.md) · [实验及范围](docs/experiments/EXP-01.md)。

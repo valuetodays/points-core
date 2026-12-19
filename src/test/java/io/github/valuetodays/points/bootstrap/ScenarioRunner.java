@@ -75,7 +75,12 @@ final class ScenarioRunner {
     }
 
     static void execute(Scenario scenario, Path db) throws Exception {
-        if (!"bootstrap.sqliteRoundTrip".equals(scenario.when().get("action").asText())) {
+        String action = scenario.when().get("action").asText();
+        if (FoundationScenarios.handles(action)) {
+            FoundationScenarios.execute(scenario, db);
+            return;
+        }
+        if (!"bootstrap.sqliteRoundTrip".equals(action)) {
             throw new IllegalArgumentException("Unknown action");
         }
         fields(scenario.given(), Set.of("value"));

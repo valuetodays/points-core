@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP01-S009",
+  "description": "拒绝超出最小单位范围",
+  "given": {
+    "scale": 19,
+    "amount": "1"
+  },
+  "when": {
+    "action": "quantity.parse"
+  },
+  "then": {
+    "error": "INVALID_SCALE"
+  }
+}
