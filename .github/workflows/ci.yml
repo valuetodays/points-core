@@ -1,0 +1,33 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Verify
+        shell: bash
+        run: |
+          start=$(date +%s)
+          echo "[START] $(date -u +%FT%TZ)"
+          trap 'status=$?; end=$(date +%s); if [ "$status" -eq 0 ]; then echo "[SUCCESS]"; else echo "[FAILURE] exit=$status"; fi; echo "[END] $(date -u +%FT%TZ) Elapsed: $((end-start))s"; exit "$status"' EXIT
+          java -version
+          mvn -version
+          mvn -B -ntp clean verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
+          if-no-files-found: warn

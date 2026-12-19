@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP00-S001",
+  "description": "SQLite 文件数据库关闭重开后保持精确整数",
+  "given": {"value": 9223372036854775807},
+  "when": {"action": "bootstrap.sqliteRoundTrip"},
+  "then": {"value": 9223372036854775807}
+}
