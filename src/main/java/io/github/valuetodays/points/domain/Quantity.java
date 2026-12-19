@@ -30,7 +30,7 @@ public record Quantity(long units, int scale) {
             throw new DomainException("EXCESS_PRECISION");
         }
         try {
-            return new Quantity(0, scale); // RED: exact conversion intentionally not implemented
+            return new Quantity(new BigDecimal(decimal).movePointRight(scale).longValueExact(), scale);
         } catch (ArithmeticException ex) {
             throw new DomainException("QUANTITY_OVERFLOW");
         }
