@@ -19,4 +19,8 @@ main 合并提交 `ead5448bbfef3de59e73327998657194e6983f08`。
 
 ## EXP-03 — 积分有效期与资产生命周期
 
-[已确认决策](docs/decisions/0004-lifecycle.md)；[场景及验收](docs/experiments/EXP-03.md)。[PR #6](https://github.com/valuetodays/points-core/pull/6) 已提交；RED #21 确认负对照，GREEN #22、#23 均 74/74，零失败/错误/跳过。待阶段合并。
+[已确认决策](docs/decisions/0004-lifecycle.md)；[场景及验收](docs/experiments/EXP-03.md)。[PR #6](https://github.com/valuetodays/points-core/pull/6) 已提交；RED #21 确认负对照，GREEN #22、#23 均 74/74，零失败/错误/跳过。已合并至 main `2c4f8d3410253d9632d60caeb4d18ff8c0c1bf0c`；[Main CI #26](https://github.com/valuetodays/points-core/actions/runs/51703070071) 74/74，零失败、错误、跳过，12s。
+
+## EXP-04 — 积分使用范围与即时扣减
+
+[已确认决策](docs/decisions/0005-consumption.md)；[场景及验收](docs/experiments/EXP-04.md)。[PR #8](https://github.com/valuetodays/points-core/pull/8) 已提交；RED #28 负对照，GREEN #29、#30 均 123/123，零失败、错误及跳过。待阶段合并。

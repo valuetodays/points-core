@@ -76,6 +76,10 @@ final class ScenarioRunner {
 
     static void execute(Scenario scenario, Path db) throws Exception {
         String action = scenario.when().get("action").asText();
+        if ("consumption.sequence".equals(action)) {
+            ConsumptionScenarios.execute(scenario, db);
+            return;
+        }
         if ("lifecycle.sequence".equals(action)) {
             LifecycleScenarios.execute(scenario, db);
             return;

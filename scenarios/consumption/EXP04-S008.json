@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S008",
+  "description": "精确匹配无大小写或前缀通配",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "x",
+            "units": "10",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": [
+              "image.*",
+              "image",
+              "VIDEO"
+            ]
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "1",
+        "purpose": "image.generate",
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "1",
+        "purpose": "video",
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "1",
+        "purpose": "image",
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:10",
+      "INSUFFICIENT_ELIGIBLE_BALANCE",
+      "INSUFFICIENT_ELIGIBLE_BALANCE",
+      "C:9:9:v1:x=1"
+    ]
+  }
+}

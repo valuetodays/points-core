@@ -3,4 +3,18 @@ package io.github.valuetodays.points.application;
 import io.github.valuetodays.points.domain.*;
 import java.time.Instant;
 
-public record AssetSnapshot(AssetBatch batch, ValidityWindow window, AssetState state, Instant registeredAt) {}
+public record AssetSnapshot(AssetBatch batch, ValidityWindow window, AssetState state, Instant registeredAt,
+                            UsageScope scope, Quantity consumed, Quantity pending, Quantity available,
+                            Quantity expired, Quantity registeredExpired) {
+    public AssetSnapshot(AssetBatch b, ValidityWindow w, AssetState state, Instant registeredAt) {
+        this(b, w, state, registeredAt, UsageScope.ANY, zero(b),
+                state == AssetState.PENDING ? b.originalQuantity() : zero(b),
+                state == AssetState.AVAILABLE ? b.originalQuantity() : zero(b),
+                state == AssetState.EXPIRED ? b.originalQuantity() : zero(b),
+                registeredAt == null ? zero(b) : b.originalQuantity());
+    }
+
+    private static Quantity zero(AssetBatch b) {
+        return new Quantity(0, b.originalQuantity().scale());
+    }
+}

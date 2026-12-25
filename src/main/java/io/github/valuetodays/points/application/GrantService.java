@@ -15,10 +15,16 @@ import java.util.UUID;
 public final class GrantService {
     private final GrantStore store;
     private final Clock clock;
+    private final DeductionPolicy policy;
 
     public GrantService(GrantStore store, Clock clock) {
+        this(store, clock, DeductionPolicy.DEFAULT);
+    }
+
+    public GrantService(GrantStore store, Clock clock, DeductionPolicy policy) {
         this.store = Objects.requireNonNull(store);
         this.clock = Objects.requireNonNull(clock);
+        this.policy = Objects.requireNonNull(policy);
     }
 
     public GrantReceipt grant(GrantRequest request) {
@@ -39,6 +45,7 @@ public final class GrantService {
             var outstanding = available.add(snapshot.pending());
             var batches = new ArrayList<AssetBatch>();
             var windows = new ArrayList<ValidityWindow>();
+            var scopes = new ArrayList<UsageScope>();
             for (var item : request.items()) {
                 var batch = account.defineBatch(UUID.randomUUID().toString(), item.nature(), item.source(), item.quantity());
                 var window = item.validity().resolve(now);
@@ -49,9 +56,10 @@ public final class GrantService {
                 }
                 batches.add(batch);
                 windows.add(window);
+                scopes.add(item.scope());
             }
             var receipt = new GrantReceipt(UUID.randomUUID().toString(), request.caller(), request.requestId(),
-                    account.id(), now, available, batches, windows);
+                    account.id(), now, available, batches, windows, scopes);
             tx.append(receipt);
             return receipt;
         });
@@ -75,12 +83,12 @@ public final class GrantService {
         var views = new ArrayList<AssetSnapshot>();
         for (var a : assets) {
             AssetState state = a.stateAt(now);
-            if (state == AssetState.AVAILABLE) {
-                available = available.add(a.batch().originalQuantity());
-            } else if (state == AssetState.PENDING) {
-                pending = pending.add(a.batch().originalQuantity());
-            }
-            views.add(new AssetSnapshot(a.batch(), a.window(), state, a.registeredAt()));
+            var assetAvailable = a.quantityAt(AssetState.AVAILABLE, now);
+            var assetPending = a.quantityAt(AssetState.PENDING, now);
+            available = available.add(assetAvailable);
+            pending = pending.add(assetPending);
+            views.add(new AssetSnapshot(a.batch(), a.window(), state, a.registeredAt(), a.scope(), a.consumed(),
+                    assetPending, assetAvailable, a.quantityAt(AssetState.EXPIRED, now), a.registeredExpired()));
         }
         // Validate the aggregate outstanding limit, not the historical issued or expired total.
         available.add(pending);
@@ -112,8 +120,8 @@ public final class GrantService {
             var account = requiredAccount(tx, request.accountId());
             Instant now = now();
             var expired = tx.lifecycleAssets(account.id()).stream()
-                    .filter(a -> a.registeredAt() == null && a.stateAt(now) == AssetState.EXPIRED)
-                    .map(a -> new ExpiredBatch(a.batch().id(), a.batch().originalQuantity(),
+                    .filter(a -> a.registeredAt() == null && a.stateAt(now) == AssetState.EXPIRED && a.remaining().units() > 0)
+                    .map(a -> new ExpiredBatch(a.batch().id(), a.remaining(),
                             a.window().intent().expiresAt())).toList();
             var receipt = new ExpirationReceipt(UUID.randomUUID().toString(), request, now, expired);
             tx.appendExpiration(receipt);
@@ -123,6 +131,79 @@ public final class GrantService {
 
     public Optional<ExpirationReceipt> findExpiration(String caller, String requestId) {
         return store.read(tx -> tx.expiration(caller, requestId));
+    }
+
+    public EligibleBalance eligibleBalance(String accountId, String purpose) {
+        UsageScope.validatePurpose(purpose);
+        return store.read(tx -> {
+            var account = requiredAccount(tx, accountId);
+            Instant now = now();
+            var assets = tx.lifecycleAssets(accountId);
+            var snapshot = summarize(account, assets, now);
+            return new EligibleBalance(accountId, purpose, now, snapshot.available(),
+                    eligibleTotal(account, assets, purpose, now));
+        });
+    }
+
+    private Quantity eligibleTotal(PointsAccount account, List<AssetView> assets, String purpose, Instant now) {
+        var total = new Quantity(0, account.scale());
+        for (var a : assets) {
+            if (a.eligibleAt(purpose, now)) {
+                total = total.add(a.remaining());
+            }
+        }
+        return total;
+    }
+
+    public ConsumptionReceipt consume(ConsumptionRequest request) {
+        Objects.requireNonNull(request);
+        return store.write(tx -> {
+            var prior = tx.consumption(request.caller(), request.requestId());
+            if (prior.isPresent()) {
+                var receipt = prior.get();
+                if (!receipt.request().equals(request)) {
+                    throw new DomainException("IDEMPOTENCY_CONFLICT");
+                }
+                return receipt;
+            }
+            var account = requiredAccount(tx, request.accountId());
+            if (request.quantity().scale() != account.scale()) {
+                throw new DomainException("UNIT_MISMATCH");
+            }
+            Instant now = now();
+            var assets = tx.lifecycleAssets(account.id());
+            var snapshot = summarize(account, assets, now);
+            var eligible = eligibleTotal(account, assets, request.purpose(), now);
+            if (snapshot.available().units() < request.quantity().units()) {
+                throw new DomainException("INSUFFICIENT_BALANCE");
+            }
+            if (eligible.units() < request.quantity().units()) {
+                throw new DomainException("INSUFFICIENT_ELIGIBLE_BALANCE");
+            }
+            var ordered = assets.stream().filter(a -> a.eligibleAt(request.purpose(), now))
+                    .sorted(policy.order()).toList();
+            var allocations = new ArrayList<ConsumptionAllocation>();
+            long needed = request.quantity().units();
+            for (var asset : ordered) {
+                if (needed == 0) {
+                    break;
+                }
+                long allocated = Math.min(needed, asset.remaining().units());
+                allocations.add(new ConsumptionAllocation(asset.batch().id(), new Quantity(allocated, account.scale())));
+                needed -= allocated;
+            }
+            if (needed != 0) {
+                throw new IllegalStateException("Eligible balance and plan disagree");
+            }
+            var receipt = new ConsumptionReceipt(UUID.randomUUID().toString(), request, now, policy.version(),
+                    snapshot.available().subtract(request.quantity()), eligible.subtract(request.quantity()), allocations);
+            tx.appendConsumption(receipt, policy);
+            return receipt;
+        });
+    }
+
+    public Optional<ConsumptionReceipt> findConsumption(String caller, String requestId) {
+        return store.read(tx -> tx.consumption(caller, requestId));
     }
 
     private Instant now() {

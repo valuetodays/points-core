@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S037",
+  "description": "策略变更重放返回旧版本",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "gift",
+            "units": "10",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          },
+          {
+            "label": "paid",
+            "units": "10",
+            "nature": "paid",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "1",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "1",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v2"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:20",
+      "C:19:19:v1:gift=1",
+      "CR:19:19:v1:gift=1"
+    ]
+  }
+}

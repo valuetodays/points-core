@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S022",
+  "description": "同交易同时间使用原批次顺序",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "second-name",
+            "units": "10",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          },
+          {
+            "label": "first-name",
+            "units": "10",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "11",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:20",
+      "C:9:9:v1:second-name=10,first-name=1"
+    ]
+  }
+}

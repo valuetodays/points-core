@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S027",
+  "description": "部分消费仅剩余过期",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T01:00:00Z",
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "60",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T01:00:00Z",
+        "account": "a"
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T01:00:00Z",
+        "account": "a",
+        "key": "e"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T01:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "C:40:40:v1:x=60",
+      "S:0:0:x=60/0/0/40/0",
+      "E:x=40",
+      "S:0:0:x=60/0/0/40/40"
+    ]
+  }
+}

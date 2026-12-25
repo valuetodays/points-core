@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S046",
+  "description": "历史总量超过64位仍逐批守恒",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "x",
+            "units": "9223372036854775807",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "9223372036854775807",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "grant",
+        "key": "g2",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "y",
+            "units": "9223372036854775807",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c2",
+        "units": "9223372036854775807",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "grant",
+        "key": "g3",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "z",
+            "units": "9223372036854775807",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:9223372036854775807",
+      "C:0:0:v1:x=9223372036854775807",
+      "G:9223372036854775807",
+      "C:0:0:v1:y=9223372036854775807",
+      "G:9223372036854775807",
+      "S:9223372036854775807:0:x=9223372036854775807/0/0/0/0,y=9223372036854775807/0/0/0/0,z=0/0/9223372036854775807/0/0"
+    ]
+  }
+}

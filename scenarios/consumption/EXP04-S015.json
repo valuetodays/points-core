@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S015",
+  "description": "待生效排除",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "x",
+            "units": "10",
+            "nature": "gift",
+            "start": "2026-12-25T01:00:00Z",
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "1",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T01:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "1",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:0",
+      "INSUFFICIENT_BALANCE",
+      "C:9:9:v1:x=1"
+    ]
+  }
+}

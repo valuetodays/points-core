@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S023",
+  "description": "适用限定与不限用途同池",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "any",
+            "units": "10",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T01:00:00Z",
+            "scope": null
+          },
+          {
+            "label": "restricted",
+            "units": "10",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T02:00:00Z",
+            "scope": [
+              "image"
+            ]
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "11",
+        "purpose": "image",
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:20",
+      "C:9:9:v1:any=10,restricted=1"
+    ]
+  }
+}

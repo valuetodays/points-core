@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S034",
+  "description": "跨操作域身份独立",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "same",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "x",
+            "units": "10",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "same",
+        "units": "1",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "same"
+      },
+      {
+        "op": "eligible",
+        "purpose": null,
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:10",
+      "C:9:9:v1:x=1",
+      "E:",
+      "Q:9:9"
+    ]
+  }
+}
