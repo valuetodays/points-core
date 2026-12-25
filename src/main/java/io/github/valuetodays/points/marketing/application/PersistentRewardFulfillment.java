@@ -38,7 +38,24 @@ public final class PersistentRewardFulfillment {
     }
 
     public GrantReceipt recover(BusinessEvent.FactIdentity fact,String campaignId) {
-        throw new UnsupportedOperationException("MKT-05B1 not implemented");
+        var work=repository.resume(fact,campaignId);
+        var request=requestFor(work.plan());
+        var found=core.findGrant(request.caller(),request.requestId());
+        if (work.completion()!=null && found.isEmpty()) {
+            throw new EventException("REWARD_CORE_RECEIPT_NOT_FOUND");
+        }
+        // A missing lookup is not proof of failure: only replay the same immutable
+        // request against core's transactional idempotency boundary.
+        var original=found.orElseGet(()->core.grant(request));
+        if (!request.equals(original.request())) {
+            throw new EventException("REWARD_RECEIPT_MISMATCH");
+        }
+        if (work.completion()!=null && (!work.completion().grantId().equals(original.id())
+                || !work.completion().batchId().equals(original.batches().getFirst().id()))) {
+            throw new EventException("REWARD_RECEIPT_MISMATCH");
+        }
+        repository.complete(fact,campaignId,original);
+        return original;
     }
 
     public static GrantRequest requestFor(RewardPlanner.Plan plan) {

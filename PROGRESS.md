@@ -180,3 +180,7 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-05A — 实际核心发放、固定请求身份与成功回执
 
 基线 [Main #243](https://github.com/valuetodays/points-core/actions/runs/51799596844) 572/572。[实施计划](docs/experiments/MKT-05.md)。7 项 Java + 3 独立 JSON，[RED #245](https://github.com/valuetodays/points-core/actions/runs/51800903275) 582 项，572 原通过、10 项预期失败（3 failures、7 errors、0 skipped）；追加 1 项核心成功后营销写回失败回归。已冻结选择先持久化 UNKNOWN，再调用公开 GrantService，成功在营销事务原子落 core grant/batch 引用及状态。固定原请求、成功查询重放、拒绝/终止不调用、未开户保留 UNKNOWN、暂停旧计划不重算、独立受益人及叠加。不修改核心生产代码。最终 GREEN/合并/Main CI 见对应 PR / Issue #20。B 负责 UNKNOWN 原请求恢复及安全终止；C 阶段验收。
+
+## MKT-05B1 — UNKNOWN 原请求查询、安全重放及并发恢复
+
+基线 [Main #248](https://github.com/valuetodays/points-core/actions/runs/51801241889) 583/583，PR #47 合并 main 6927289fa7b26b68c4d61c995411780c387bf1ad。[实施计划](docs/experiments/MKT-05.md)。6 项 Java + 3 个独立 JSON；[RED #250](https://github.com/valuetodays/points-core/actions/runs/51804190215) 592 项，583 原通过、9 项预期失败（4 failures、5 errors、0 skips）。显式 recover 仅 UNKNOWN/真实 SUCCEEDED，先查原请求，存在则验证并原子补记，否则以同一冻结请求调用核心幂等；六执行器恢复同一奖励、真实回写失败重开、账户后续开户、冲突拒绝、过期不延长、占用不释放。最终 GREEN/合并/Main CI 见对应 PR / Issue #20。B2 安全终止另批，B1 不自动释放 UNKNOWN，不改积分核心生产代码。

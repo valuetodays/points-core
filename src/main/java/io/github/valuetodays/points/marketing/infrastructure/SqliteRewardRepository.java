@@ -152,6 +152,15 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
 
     @Override
     public RewardFulfillmentRepository.Work begin(BusinessEvent.FactIdentity fact,String campaignId) {
+        return fulfillmentWork(fact,campaignId,false);
+    }
+
+    @Override
+    public RewardFulfillmentRepository.Work resume(BusinessEvent.FactIdentity fact,String campaignId) {
+        return fulfillmentWork(fact,campaignId,true);
+    }
+
+    private RewardFulfillmentRepository.Work fulfillmentWork(BusinessEvent.FactIdentity fact,String campaignId,boolean recovery) {
         return fulfillmentWrite(c->{
             var selection=selection(c,fact,campaignId);
             var completion=completion(c,fact,campaignId);
@@ -165,10 +174,12 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
                 throw new EventException("EVENT_STORAGE_FAILURE");
             }
             if (selection.state()==UNKNOWN) {
-                // Recovery of an attempted request is intentionally MKT-05B.
+                if (recovery) {
+                    return new RewardFulfillmentRepository.Work(selection.plan(),null);
+                }
                 throw new EventException("REWARD_OUTCOME_UNKNOWN");
             }
-            if (selection.state()!=PENDING) {
+            if (recovery || selection.state()!=PENDING) {
                 throw new EventException("REWARD_NOT_EXECUTABLE");
             }
             updateState(c,fact,campaignId,PENDING,UNKNOWN);

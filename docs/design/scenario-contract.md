@@ -152,3 +152,7 @@ given 为 budget（null 不限或非负 signed 64-bit 最小单位）、once（�
 ## MKT-05A reward.fulfill
 
 given.budget 为 null 或非负整数，given.steps 为按序操作。夹具固定 registration.completed v1、活动 a、固定 100 最小单位、scale=0、永久；营销与积分核心使用独立真实 SQLite。每步重开仓储及 core；open 含 account（正式开户，测试 owner=account），receive 含 message、fact、account（固定事实域 registration、受益人=account）；fulfill 含 fact（只按已持久化选择执行活动 a），balance 含 account。then.results 依次为 OPEN、受理 disposition:选择状态、GRANT:account:units、BALANCE:units:核心批次数量或稳定业务错误码。重复成功必与原核心回执结构一致。未开户/预算不足不伪造成功，UNKNOWN 不在 A 盲重试。实际核心调用及回执验证，不是外部授权接口。
+
+## MKT-05B1 reward.fulfill 恢复步骤
+
+沿用 MKT-05A 的同一夹具、真实独立 SQLite 与 then.results。新增 claim（含 fact，仅营销领取并提交 UNKNOWN，返回 CLAIMED，模拟进程在核心提交前停止）、coreCommit（含 fact，领取后使用冻结原请求真实调用 core 但不写营销 completion，返回 CORE_COMMITTED，测试夹具模拟回写中断）、recover（含 fact，调用正式恢复入口，GRANT:account:units 或稳定错误码）。重开真实 SQLite 后先查原请求，存在复用真实回执，否则仅重放原请求；与之前 coreCommit/fulfill 返回的回执完全相等，实际余额及批次数量验证不重复。未开户错误保持 UNKNOWN；过期/冲突及并发由 Java 测试补充。claim/coreCommit 只用于故障测试夹具，不是生产 API；终止证明及自动释放不属于 B1。
