@@ -139,3 +139,8 @@ given.budgets 为按顺序保存、尝试发布的预算上限数组，每项 nu
 ## MKT-04B1 reward.intake
 
 given 为 budget（null 不限或非负 signed 64-bit 最小单位）、once（布尔）、events（数组，每项 message、fact、beneficiary、account）。固定 registration.completed v1 / registration、固定奖励 100、scale=0、永久、显式叠加，同一活动 a，时钟固定 Epoch，活动有效期 60 秒。每条事件使用重新打开 SQLite 的可信首次奖励受理入口。then.results 按步骤为 RECEIVED / MESSAGE_REPLAY / FACT_REPLAY + 冒号 + 所选活动 id:state（逗号连接，无选择为空）。PENDING 同时占用预算和次数，BUDGET_INSUFFICIENT 不占用但保存原拒绝；重放不重算。真实 SQLite 并发、故障回滚及版本下调由 Java 集成测试补充；不调用真实积分发放。
+
+
+## MKT-04B2 reward.concurrentIntake
+
+沿用 reward.intake 的 given（budget、once、events），2～16 个事件以独立 SQLite 仓储/连接并发提交，使用统一启动闩锁及固定可信时钟。then.results 是同格式结果的无序多重集（保留重复项，不要求线程完成顺序或具体赢家）；then.occupiedUnits、then.pendingCount 是所有请求结束后实际 SQLite PENDING 选择的最小单位总额及行数。固定奖励 100、scale=0；场景覆盖预算最后一份、同受益人不同账户 ONCE、同事实双层消息/事实重放。仅用于正确性回归，不是并发性能测试；不实际发放或释放积分。

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-concurrent-replay",
+  "description": "Independent SQLite writers contend for one reward",
+  "given": {
+    "budget": 100,
+    "once": false,
+    "events": [
+      {
+        "message": "m",
+        "fact": "f",
+        "beneficiary": "b",
+        "account": "a"
+      },
+      {
+        "message": "m",
+        "fact": "f",
+        "beneficiary": "b",
+        "account": "a"
+      },
+      {
+        "message": "alias1",
+        "fact": "f",
+        "beneficiary": "b",
+        "account": "a"
+      },
+      {
+        "message": "alias2",
+        "fact": "f",
+        "beneficiary": "b",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.concurrentIntake"
+  },
+  "then": {
+    "results": [
+      "RECEIVED:a:PENDING",
+      "MESSAGE_REPLAY:a:PENDING",
+      "FACT_REPLAY:a:PENDING",
+      "FACT_REPLAY:a:PENDING"
+    ],
+    "occupiedUnits": 100,
+    "pendingCount": 1
+  }
+}
