@@ -1,0 +1,12 @@
+{
+  "schemaVersion":1,
+  "id":"mkt-03-reward-long-exact",
+  "description":"Max signed long paid and rate factors remain precise across JSON and scales",
+  "given":{
+    "policy":{"kind":"PROPORTIONAL","currency":"CNY","paymentScale":18,"pointsScale":18,"numerator":9223372036854775807,"denominator":9223372036854775807,"minimumPaidUnits":0,"maximumRewardUnits":null},
+    "paid":{"currency":"CNY","scale":18,"units":9223372036854775807},
+    "accountScale":18
+  },
+  "when":{"action":"reward.calculate"},
+  "then":{"result":"REWARD:9223372036854775807:18"}
+}
