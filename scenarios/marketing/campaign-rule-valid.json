@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-02C2-valid",
+  "description": "Rule publication valid",
+  "given": {
+    "schemaVersion": 1,
+    "registeredVersion": 1,
+    "condition": {
+      "op": "AND",
+      "children": [
+        {
+          "op": "EQ",
+          "attribute": "first",
+          "operands": [
+            true
+          ]
+        },
+        {
+          "op": "BETWEEN",
+          "attribute": "units",
+          "operands": [
+            10,
+            20
+          ]
+        }
+      ]
+    }
+  },
+  "when": {
+    "action": "campaign.rulePublication"
+  },
+  "then": {
+    "result": "PUBLISHED:1"
+  }
+}

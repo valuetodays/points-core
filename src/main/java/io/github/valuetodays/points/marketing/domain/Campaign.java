@@ -225,6 +225,19 @@ public final class Campaign {
         if (validScale && !revisions.isEmpty() && draft.scale() != revisions.get(0).config().scale()) {
             problems.add("SCALE_CHANGE");
         }
+        if (draft.ruleSchema() != null || draft.condition() != null) {
+            if (draft.ruleSchema() == null || draft.condition() == null) {
+                problems.add("INCOMPLETE_RULE_CONFIG");
+            } else if (!java.util.Objects.equals(draft.eventType(), draft.ruleSchema().eventType())) {
+                problems.add("RULE_EVENT_TYPE_MISMATCH");
+            } else {
+                try {
+                    new ConditionEvaluator().validate(draft.ruleSchema(), draft.condition());
+                } catch (EventException ex) {
+                    problems.add(ex.code());
+                }
+            }
+        }
         return List.copyOf(problems);
     }
 

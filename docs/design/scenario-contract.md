@@ -78,3 +78,8 @@ given.campaigns 数组含 id、operations；publish 操作含 op、at、type、u
 ## MKT-02C1 condition.evaluate
 
 given 包含 condition（树）与 attributes（对象）；测试 schema 固定 payment.confirmed v1 / payments，units（signed 64-bit 整数）与 currency（文本）必需，first（布尔）可选。叶节点恰含 op（EQ/IN/BETWEEN）、attribute、operands（标量数组）；组合节点恰含 op（AND/OR）、children（非空条件数组）。EQ 一个同类型标量；IN 至少一个同类型标量；BETWEEN 两个有序整数端点（闭区间）。不做类型转换或脚本；根深度 1、最多 16 层、128 节点、每叶最多 128 个操作数。then.result 为 MATCHED、NOT_MATCHED 或稳定错误码（如 UNKNOWN_CONDITION_ATTRIBUTE、INVALID_CONDITION_OPERAND、MISSING_CONDITION_ATTRIBUTE）。完整验证所有分支；任何被引用但缺失的事实拒绝，即使其他 OR 分支已命中。未引用可选字段不要求存在。此动作为纯规则求值夹具，不是运营发布 API、外部事件认证或已持久化资格。
+
+
+## MKT-02C2 campaign.rulePublication
+
+given 恰含 schemaVersion（正整数）、registeredVersion（正整数）、condition（沿用 C1 结构），夹具固定 payment.confirmed / payments，units 必需整数、first 可选布尔；活动固定 100 最小单位、scale=0、有效窗口 [1970-01-01T00:00:00Z,1970-01-01T00:01:00Z)，固定授权 ops 与时钟。创建持久化草稿，执行预览、发布，然后重开真实 SQLite 检查配置、schema 和条件树完整一致；then.result 为 PUBLISHED:实际规则 schema 版本，或 预览问题码（逗号连接）:发布错误码，同时失败必须保持原活动版本和空发布历史。此场景不评价事件资格、奖励或真实外部事实。

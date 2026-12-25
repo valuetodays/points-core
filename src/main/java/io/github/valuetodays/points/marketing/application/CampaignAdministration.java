@@ -9,7 +9,12 @@ import io.github.valuetodays.points.marketing.domain.PublicationPreview;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import io.github.valuetodays.points.marketing.domain.EventSchema;
+
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -23,11 +28,30 @@ public final class CampaignAdministration {
     private final CampaignAuthorization authorization;
     private final Clock clock;
     private final Set<String> registeredEvents;
+    private record SchemaKey(String eventType, int version) {}
+    private final Map<SchemaKey,EventSchema> schemas;
 
     public CampaignAdministration(CampaignAuthorization authorization, Clock clock, Set<String> registeredEvents) {
+        this(authorization, clock, registeredEvents, List.of());
+    }
+
+    public CampaignAdministration(CampaignAuthorization authorization, Clock clock, Set<String> registeredEvents,
+                                  Collection<EventSchema> schemas) {
         this.authorization = Objects.requireNonNull(authorization);
         this.clock = Objects.requireNonNull(clock);
         this.registeredEvents = Set.copyOf(registeredEvents);
+        var index = new HashMap<SchemaKey,EventSchema>();
+        for (var schema : schemas) {
+            if (schema == null || schema.eventType() == null || schema.eventType().isBlank()
+                    || schema.version() <= 0 || schema.factDomain() == null || schema.factDomain().isBlank()
+                    || schema.fields().entrySet().stream().anyMatch(e -> e.getKey().isBlank() || e.getValue().kind() == null)) {
+                throw new CampaignException("INVALID_EVENT_SCHEMA");
+            }
+            if (index.putIfAbsent(new SchemaKey(schema.eventType(),schema.version()),schema) != null) {
+                throw new CampaignException("DUPLICATE_EVENT_SCHEMA");
+            }
+        }
+        this.schemas = Map.copyOf(index);
     }
 
     public void saveDraft(Campaign campaign, CampaignConfig config, long expectedVersion, String actor, String reason) {
@@ -56,8 +80,10 @@ public final class CampaignAdministration {
     CampaignRevision publishAuthorized(Campaign campaign, long expectedVersion, String actor, String reason) {
         Instant at = now();
         var preview = previewAt(campaign, expectedVersion, at);
-        if (preview.problems().contains("UNKNOWN_EVENT_TYPE")) {
-            throw new CampaignException("UNKNOWN_EVENT_TYPE");
+        for (String code : List.of("UNKNOWN_EVENT_TYPE","UNKNOWN_RULE_SCHEMA","RULE_SCHEMA_MISMATCH")) {
+            if (preview.problems().contains(code)) {
+                throw new CampaignException(code);
+            }
         }
         // The aggregate revalidates all structural invariants and the operation version.
         return campaign.publish(expectedVersion, at, actor, reason);
@@ -92,11 +118,28 @@ public final class CampaignAdministration {
 
     private PublicationPreview previewAt(Campaign campaign, long expectedVersion, Instant at) {
         var preview = campaign.previewPublication(expectedVersion, at);
-        if (preview.valid() && !registeredEvents.contains(preview.draft().eventType())) {
-            return new PublicationPreview(preview.currentVersion(), preview.nextRevision(), preview.at(),
-                    preview.draft(), null, List.of("UNKNOWN_EVENT_TYPE"));
+        if (!preview.valid()) {
+            return preview;
+        }
+        if (!registeredEvents.contains(preview.draft().eventType())) {
+            return reject(preview,"UNKNOWN_EVENT_TYPE");
+        }
+        var schema = preview.draft().ruleSchema();
+        if (schema != null) {
+            var registered = schemas.get(new SchemaKey(schema.eventType(),schema.version()));
+            if (registered == null) {
+                return reject(preview,"UNKNOWN_RULE_SCHEMA");
+            }
+            if (!registered.equals(schema)) {
+                return reject(preview,"RULE_SCHEMA_MISMATCH");
+            }
         }
         return preview;
+    }
+
+    private static PublicationPreview reject(PublicationPreview preview, String code) {
+        return new PublicationPreview(preview.currentVersion(), preview.nextRevision(), preview.at(),
+                preview.draft(), null, List.of(code));
     }
 
     void requireAllowed(String campaignId, String actor, CampaignAuthorization.Action action) {

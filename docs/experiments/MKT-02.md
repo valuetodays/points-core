@@ -48,3 +48,15 @@
 - 10 项 Java 领域测试 + 6 项独立 JSON 场景。C1 纯求值不改变活动聚合、SQLite、积分核心或奖励记录；C2 负责校验发布及历史存储；C3 才集成原子受理、资格固化与重放。S003 的发布拒绝、S018/27～29 的正式资格、S030 权威归属端到端验收仍需对应阶段完成。
 - [RED #158](https://github.com/valuetodays/points-core/actions/runs/51759850299) 377 项，原 361 通过、新增 16 项预期未实现失败（6 failures、10 errors），零跳过。
  [GREEN Push #159](https://github.com/valuetodays/points-core/actions/runs/51759959389)、[GREEN PR #160](https://github.com/valuetodays/points-core/actions/runs/51759963881) 均实测 377/377，零失败、错误、跳过。 [PR #31](https://github.com/valuetodays/points-core/pull/31)；最终合并及 Main CI 见 Issue #20。
+
+
+## C2 活动规则配置、发布校验及历史版本持久化
+
+- 基线 PR #31 已合并 main `582b1812ece4c8f8883b7f8a76af4a2794ba7d9c`，[Main #163](https://github.com/valuetodays/points-core/actions/runs/51760225053) 377/377，零失败、错误、跳过。
+- CampaignConfig 增加可选 ruleSchema + condition，两者同时提供或同时省略；旧五参数构造和无条件活动兼容。条件配置必须与活动触发类型一致；聚合预览复用 C1 完整校验，不合法发布不修改活动版本、草稿或历史。schema 快照包含类型、版本、权威事实域和全部字段定义，合法条件只含不可变文本、布尔和 64 位整数。
+- 受授权 CampaignAdministration / PersistentCampaignAdministration 在发布时对比受信任注册表中同类型、同版本的完整 schema；缺失返回 UNKNOWN_RULE_SCHEMA，内容不一致返回 RULE_SCHEMA_MISMATCH，旧仅事件类型注册的入口不能发布带条件活动。授权、操作版本、时间窗口、固定 scale、暂停与结束约束沿用原契约；领域聚合仅承担结构校验，不是外部授权入口。schema 管理由调用方可信接入，C3 仍需落实事件与规则快照匹配；不提供生产 HTTP 或运营 UI。
+- SQLite 活动操作日志增加可空 rule_json（仅 SAVE_DRAFT 使用），独立连接初始化时序列化加列迁移并二次检查，旧行保持 NULL，不重写已有活动历史。版本化 JSON 仅显式编码 schema 和封闭条件节点，整数精确 Long、文本/布尔不转换；严格拒绝未知字段、重复键、非法节点与超限，非草稿行出现规则也拒绝。允许保存可表示但未通过发布校验的草稿，不支持的标量或超限树在存储前拒绝；无任意 Java 对象反序列化。复用原事务与版本 CAS，追加失败整个操作回滚。Jackson 已有版本从测试 scope 提升为编译依赖，仅营销 SQLite 编解码使用，不改积分核心领域生产代码。
+- 历史重放从保存草稿日志复原发布配置和 schema，不依赖当前映射或外部注册表，已发布历史不会被后续编辑改变；无条件旧活动保留行为。此为受控数据库日志，不承诺恶意直接修改 SQLite 防篡改或自动降级迁移；生产接入需保留旧 schema 版本与备份。
+- 8 项 Java 测试、3 项独立 JSON 场景，覆盖合法发布、规则校验、未知及伪造 schema、历史版本与精确整数、旧库升级、异常回滚、损坏日志拒绝、旧入口拒绝条件规则。C2 不进行活动资格求值、事件受理固化、预算或发放；C3 再处理首次资格、重放及阶段验收。
+- [RED #165](https://github.com/valuetodays/points-core/actions/runs/51760873276)：388 项，377 原测试通过，11 项预期失败（10 failures、1 error），零跳过。
+ [GREEN Push #166](https://github.com/valuetodays/points-core/actions/runs/51761067657)、[GREEN PR #167](https://github.com/valuetodays/points-core/actions/runs/51761071398) 均实测 388/388，零失败、错误、跳过。 [PR #32](https://github.com/valuetodays/points-core/pull/32)；最终合并及 Main CI 见 Issue #20。
