@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-intake-frequency",
+  "description": "Atomic reward intake and frozen replay",
+  "given": {
+    "budget": null,
+    "once": true,
+    "events": [
+      {
+        "message": "m1",
+        "fact": "f1",
+        "beneficiary": "b1",
+        "account": "a1"
+      },
+      {
+        "message": "m2",
+        "fact": "f2",
+        "beneficiary": "b1",
+        "account": "a2"
+      },
+      {
+        "message": "m3",
+        "fact": "f3",
+        "beneficiary": "b2",
+        "account": "a3"
+      },
+      {
+        "message": "alias",
+        "fact": "f2",
+        "beneficiary": "b1",
+        "account": "a2"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.intake"
+  },
+  "then": {
+    "results": [
+      "RECEIVED:a:PENDING",
+      "RECEIVED:",
+      "RECEIVED:a:PENDING",
+      "FACT_REPLAY:"
+    ]
+  }
+}
