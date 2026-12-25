@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-03A1-once",
+  "description": "Frequency assessment once",
+  "given": {
+    "period": "ONCE",
+    "maximum": 1,
+    "zone": null,
+    "campaign": "a",
+    "beneficiary": "beneficiary",
+    "occurredAt": "2026-12-25T00:00:00Z",
+    "history": [
+      {
+        "campaign": "a",
+        "beneficiary": "beneficiary",
+        "fact": "one",
+        "occurredAt": "2025-01-01T00:00:00Z",
+        "state": "SUCCEEDED"
+      },
+      {
+        "campaign": "a",
+        "beneficiary": "different",
+        "fact": "other",
+        "occurredAt": "2026-12-25T00:00:00Z",
+        "state": "PENDING"
+      }
+    ]
+  },
+  "when": {
+    "action": "frequency.assess"
+  },
+  "then": {
+    "result": "-:1:0:LIMIT_REACHED"
+  }
+}
