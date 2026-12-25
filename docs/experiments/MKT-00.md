@@ -83,7 +83,7 @@
 
 | 阶段 | 范围 | 进入/退出门槛 |
 |---|---|---|
-| MKT-00 | 设计、决策、场景、工程归属确认 | 业务确认完成；独立仓库名称/可见性/权限待落实；本轮无代码 |
+| MKT-00 | 设计、决策、场景、工程归属确认 | 业务确认完成；同仓独立领域已确认；本轮无代码 |
 | MKT-01 | 活动定义与发布、版本、窗口、暂停及配置校验 | S001～12，场景+RED→GREEN；独立领域基础 |
 | MKT-02 | 可信事件、业务事实去重、时效、资格算子 | S013～30；测试拒绝、重放、历史版本 |
 | MKT-03 | 频控、精确奖励计算、期限及组合 | S031～49；无核心分支；独立数学场景 |
@@ -96,4 +96,4 @@
 
 ## 3. 确认证据
 
-2026-12-25 所有者明确回复“DEC-43～54 全部确认，开始研发。” 文档 PR #21 已合并 main `cc5f2213656a8475f08c63c1de2d2d3d91ebc6db`；[Push CI #86](https://github.com/valuetodays/points-core/actions/runs/51732195251)、[PR CI #87](https://github.com/valuetodays/points-core/actions/runs/51732198653)、[Main CI #88](https://github.com/valuetodays/points-core/actions/runs/51732307403) 均实际 260/260、零失败/错误/跳过。此证据仅为原核心回归，72 项营销场景尚未实现。独立工程建立前不把营销代码写入 points-core。
+2026-12-25 所有者明确回复“DEC-43～54 全部确认，开始研发。” 文档 PR #21 已合并 main `cc5f2213656a8475f08c63c1de2d2d3d91ebc6db`；[Push CI #86](https://github.com/valuetodays/points-core/actions/runs/51732195251)、[PR CI #87](https://github.com/valuetodays/points-core/actions/runs/51732198653)、[Main CI #88](https://github.com/valuetodays/points-core/actions/runs/51732307403) 均实际 260/260、零失败/错误/跳过。此证据仅为原核心回归，72 项营销场景尚未实现。所有者补充确认不使用新仓库，可以添加 Maven 模块或分包。本轮采用独立营销包，原核心代码及 Maven 坐标不变。
