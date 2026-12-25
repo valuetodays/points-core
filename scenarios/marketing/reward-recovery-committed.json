@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-recovery-committed",
+  "description": "Recovery of a durable marketing selection using original core request",
+  "given": {
+    "budget": 100,
+    "steps": [
+      {
+        "op": "open",
+        "account": "wallet"
+      },
+      {
+        "op": "receive",
+        "message": "m",
+        "fact": "f",
+        "account": "wallet"
+      },
+      {
+        "op": "coreCommit",
+        "fact": "f"
+      },
+      {
+        "op": "receive",
+        "message": "alias",
+        "fact": "f",
+        "account": "wallet"
+      },
+      {
+        "op": "recover",
+        "fact": "f"
+      },
+      {
+        "op": "recover",
+        "fact": "f"
+      },
+      {
+        "op": "balance",
+        "account": "wallet"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.fulfill"
+  },
+  "then": {
+    "results": [
+      "OPEN",
+      "RECEIVED:PENDING",
+      "CORE_COMMITTED",
+      "FACT_REPLAY:UNKNOWN",
+      "GRANT:wallet:100",
+      "GRANT:wallet:100",
+      "BALANCE:100:1"
+    ]
+  }
+}

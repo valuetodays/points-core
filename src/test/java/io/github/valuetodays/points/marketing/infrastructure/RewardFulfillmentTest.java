@@ -173,4 +173,134 @@ class RewardFulfillmentTest {
         assertEquals(1,core(T.plusSeconds(3)).assets("account").size());
     }
 
+    @Test void recoverCommittedCoreAfterMarketingWriteFailureAndReopen() throws Exception {
+        open("account","b");
+        publish("a",100,100L);
+        var plan=receive("m","f","b","account").selections().getFirst().plan();
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("CREATE TRIGGER fail_success_recovery BEFORE UPDATE OF state ON marketing_reward_selection WHEN NEW.state='SUCCEEDED' BEGIN SELECT RAISE(ABORT,'injected'); END");
+        }
+        assertEquals("EVENT_STORAGE_FAILURE",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a")).code());
+        var request=PersistentRewardFulfillment.requestFor(plan);
+        var original=core(T.plusSeconds(3)).findGrant(request.caller(),request.requestId()).orElseThrow();
+        assertEquals(UNKNOWN,receive("alias","f","b","account").selections().getFirst().state());
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("DROP TRIGGER fail_success_recovery");
+        }
+        // The original receipt must remain recoverable even after the original deadline.
+        var after=T.plus(Duration.ofDays(31));
+        assertEquals(original,fulfillment(after).recover(fact("f"),"a"));
+        assertEquals(original,fulfillment(after).recover(fact("f"),"a"));
+        assertEquals(original,fulfillment(after).fulfill(fact("f"),"a"));
+        assertEquals(SUCCEEDED,receive("m","f","b","account").selections().getFirst().state());
+        assertEquals(1,rows("marketing_reward_completion"));
+        assertEquals(1,ledger(after).page(new Ledger.Filter("account")).transactions().size());
+        assertEquals(Ledger.Status.PASS,ledger(after).audit("account").status());
+    }
+
+    @Test void recoverMissingCoreReceiptByExactOriginalRequestAfterAccountProvision() {
+        publish("a",100,100L);
+        var plan=receive("m","f","b","account").selections().getFirst().plan();
+        var request=PersistentRewardFulfillment.requestFor(plan);
+        assertEquals("ACCOUNT_NOT_FOUND",assertThrows(DomainException.class,()->fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a")).code());
+        assertEquals("ACCOUNT_NOT_FOUND",assertThrows(DomainException.class,()->fulfillment(T.plusSeconds(3)).recover(fact("f"),"a")).code());
+        assertTrue(core(T).findGrant(request.caller(),request.requestId()).isEmpty());
+        assertEquals(UNKNOWN,receive("m","f","b","account").selections().getFirst().state());
+        assertEquals(BUDGET_INSUFFICIENT,receive("other","other","other","other").selections().getFirst().state());
+        open("account","b");
+        var recovered=fulfillment(T.plusSeconds(4)).recover(fact("f"),"a");
+        assertEquals(request,recovered.request());
+        assertEquals(recovered,fulfillment(T.plusSeconds(5)).recover(fact("f"),"a"));
+        assertEquals(new Quantity(100,2),core(T.plusSeconds(5)).balance("account"));
+        assertEquals(SUCCEEDED,receive("m","f","b","account").selections().getFirst().state());
+    }
+
+    @Test void concurrentRecoverersOfClaimWithoutCoreGrantShareOneRealReceipt() throws Exception {
+        open("account","b");
+        publish("a",100,100L);
+        var plan=receive("m","f","b","account").selections().getFirst().plan();
+        repo().begin(fact("f"),"a"); // crash after claim and before core call
+        var request=PersistentRewardFulfillment.requestFor(plan);
+        assertTrue(core(T).findGrant(request.caller(),request.requestId()).isEmpty());
+        var services=new ArrayList<PersistentRewardFulfillment>();
+        for (int i=0;i<6;i++) {
+            services.add(fulfillment(T.plusSeconds(3)));
+        }
+        var ready=new java.util.concurrent.CountDownLatch(services.size());
+        var start=new java.util.concurrent.CountDownLatch(1);
+        var results=new ArrayList<GrantReceipt>();
+        try (var pool=java.util.concurrent.Executors.newFixedThreadPool(services.size())) {
+            var futures=new ArrayList<java.util.concurrent.Future<GrantReceipt>>();
+            for (var service:services) {
+                futures.add(pool.submit(()->{
+                    ready.countDown();
+                    if (!start.await(10,java.util.concurrent.TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("start timeout");
+                    }
+                    return service.recover(fact("f"),"a");
+                }));
+            }
+            try {
+                assertTrue(ready.await(10,java.util.concurrent.TimeUnit.SECONDS));
+            } finally {
+                start.countDown();
+            }
+            for (var f:futures) {
+                results.add(f.get(20,java.util.concurrent.TimeUnit.SECONDS));
+            }
+        }
+        assertEquals(1,new HashSet<>(results).size());
+        assertEquals(request,results.getFirst().request());
+        assertEquals(1,rows("marketing_reward_completion"));
+        assertEquals(1,ledger(T.plusSeconds(3)).page(new Ledger.Filter("account")).transactions().size());
+        assertEquals(new Quantity(100,2),core(T.plusSeconds(3)).balance("account"));
+    }
+
+    @Test void conflictingCoreReceiptCannotBeAcceptedOrOverwritten() throws Exception {
+        open("account","b");
+        publish("a",100,100L);
+        var plan=receive("m","f","b","account").selections().getFirst().plan();
+        repo().begin(fact("f"),"a");
+        var request=PersistentRewardFulfillment.requestFor(plan);
+        var wrong=new GrantRequest(request.caller(),request.requestId(),request.accountId(),
+                List.of(new GrantItem("gift",new SourceRef("other","fault","x"),new Quantity(99,2))));
+        var prior=core(T.plusSeconds(2)).grant(wrong);
+        assertEquals("REWARD_RECEIPT_MISMATCH",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(3)).recover(fact("f"),"a")).code());
+        assertEquals(prior,core(T).findGrant(request.caller(),request.requestId()).orElseThrow());
+        assertEquals(UNKNOWN,receive("m","f","b","account").selections().getFirst().state());
+        assertEquals(0,rows("marketing_reward_completion"));
+        assertEquals(1,ledger(T.plusSeconds(3)).page(new Ledger.Filter("account")).transactions().size());
+    }
+
+    @Test void expiredUnknownWithoutReceiptDoesNotExtendOrRelease() throws Exception {
+        open("account","b");
+        publish("a",100,100L);
+        var plan=receive("m","f","b","account").selections().getFirst().plan();
+        repo().begin(fact("f"),"a");
+        var after=T.plus(Duration.ofDays(31));
+        assertEquals("INVALID_VALIDITY",assertThrows(DomainException.class,()->fulfillment(after).recover(fact("f"),"a")).code());
+        assertEquals(UNKNOWN,receive("alias","f","b","account").selections().getFirst().state());
+        assertEquals(BUDGET_INSUFFICIENT,receive("other","other","other","other").selections().getFirst().state());
+        var request=PersistentRewardFulfillment.requestFor(plan);
+        assertTrue(core(after).findGrant(request.caller(),request.requestId()).isEmpty());
+        assertEquals(0,rows("marketing_reward_completion"));
+        assertTrue(core(after).assets("account").isEmpty());
+    }
+
+    @Test void recoveryCannotStartUnclaimedOrRejectedOrTerminatedReward() {
+        open("account","b");
+        publish("a",100,100L);
+        publish("b",100,0L);
+        publish("c",100,100L);
+        receive("m","f","b","account");
+        repo().recordTrustedOutcome(fact("f"),"c",SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED);
+        var service=fulfillment(T.plusSeconds(2));
+        for (var id:List.of("a","b","c")) {
+            assertEquals("REWARD_NOT_EXECUTABLE",assertThrows(EventException.class,()->service.recover(fact("f"),id)).code());
+        }
+        assertEquals("REWARD_SELECTION_NOT_FOUND",assertThrows(EventException.class,()->service.recover(fact("missing"),"a")).code());
+        assertTrue(core(T.plusSeconds(2)).assets("account").isEmpty());
+        assertEquals(PENDING,receive("m","f","b","account").selections().getFirst().state());
+    }
+
 }

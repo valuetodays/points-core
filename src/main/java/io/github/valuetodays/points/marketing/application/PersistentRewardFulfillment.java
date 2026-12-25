@@ -37,6 +37,10 @@ public final class PersistentRewardFulfillment {
         return receipt;
     }
 
+    public GrantReceipt recover(BusinessEvent.FactIdentity fact,String campaignId) {
+        throw new UnsupportedOperationException("MKT-05B1 not implemented");
+    }
+
     public static GrantRequest requestFor(RewardPlanner.Plan plan) {
         // Length-prefixed UTF-16 components avoid delimiter collisions. The v1 prefix
         // identifies the single-reward-item contract; never vary with revision or attempt.

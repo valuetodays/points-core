@@ -44,8 +44,20 @@ final class RewardFulfillmentScenarios {
                                 schema.eventType(),1,at,"subject",account,account,Map.of()),0);
                         actual.add(result.qualification().disposition()+":"+result.selections().getFirst().state());
                     }
-                    case "fulfill" -> {
-                        var grant=new PersistentRewardFulfillment(repo,core).fulfill(new BusinessEvent.FactIdentity("registration",fact),"a");
+                    case "claim" -> {
+                        repo.begin(new BusinessEvent.FactIdentity("registration",fact),"a");
+                        actual.add("CLAIMED");
+                    }
+                    case "coreCommit" -> {
+                        var work=repo.begin(new BusinessEvent.FactIdentity("registration",fact),"a");
+                        var grant=core.grant(PersistentRewardFulfillment.requestFor(work.plan()));
+                        seen.put(fact,grant);
+                        actual.add("CORE_COMMITTED");
+                    }
+                    case "fulfill", "recover" -> {
+                        var service=new PersistentRewardFulfillment(repo,core);
+                        var identity=new BusinessEvent.FactIdentity("registration",fact);
+                        var grant=step.required("op").textValue().equals("recover")?service.recover(identity,"a"):service.fulfill(identity,"a");
                         var previous=seen.putIfAbsent(fact,grant);
                         if (previous!=null) {
                             assertEquals(previous,grant);
