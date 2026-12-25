@@ -54,3 +54,7 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## V0.1 — 积分核心域阶段性验收
 
 [阶段验收](docs/acceptance/core-v0.1.md) / [对外接入指南](docs/design/core-integration-v0.1.md)。基线 Main CI #80 260/260。原设计 V01～V18：16 项核心语义覆盖（含模拟）、1 项部分覆盖（外部历史永久积分迁移）、1 项未实现（可靠事件交付）。本轮仅文档，不改业务代码或 Maven 版本。下一步建议独立设计营销活动域，生产迁移、可靠事件及容量验证保留边界。
+
+## MKT-00 — 通用营销活动体系（设计草案，待集中决策）
+
+独立营销领域方向已确认；[设计规范](docs/design/marketing-domain-v0.1.md)、[DEC-43～54 候选决策](docs/decisions/0010-marketing-proposal.md)、[72 项候选场景与实施计划](docs/experiments/MKT-00.md)、[Issue #20](https://github.com/valuetodays/points-core/issues/20)。核心基线 `9b8a7a965077fa280538b532df69e34dfd30d157`，[Main CI #84](https://github.com/valuetodays/points-core/actions/runs/51731139568) 实际 260/260，零失败/错误/跳过。待所有者确认关键规则及工程归属后进入 MKT-01；本次仅文档，无新业务代码、无测试场景实施、无生产迁移。
