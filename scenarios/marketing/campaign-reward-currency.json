@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "mkt-03-campaign-reward-currency",
+  "description": "Published payment reward binding: currency",
+  "given": {
+    "registered": true,
+    "unitsAttribute": "paid",
+    "paid": 1234,
+    "currency": "USD",
+    "scale": 2
+  },
+  "when": {
+    "action": "campaign.rewardPublication"
+  },
+  "then": {
+    "result": "PAYMENT_CURRENCY_MISMATCH"
+  }
+}

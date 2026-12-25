@@ -127,3 +127,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 [实施计划](docs/experiments/MKT-03.md) / [场景契约](docs/design/scenario-contract.md) / DEC-48。基线 [Main #191](https://github.com/valuetodays/points-core/actions/runs/51768738087) 433/433。固定最小单位、按实付精确比例、先门槛/向下取整/上限、最终 long 范围、币种和精度拒绝、显式零结果；13 项 Java + 10 项 JSON。[RED #192](https://github.com/valuetodays/points-core/actions/runs/51773846648) 原 433 通过，新增 23 预期失败（6 failures、17 errors，零跳过）。下一步 B2 活动奖励配置及可信实付 schema 与历史；不提前计算购买积分、占用预算或发放。
 
 [GREEN Push #193](https://github.com/valuetodays/points-core/actions/runs/51773974311) / [GREEN PR #194](https://github.com/valuetodays/points-core/actions/runs/51773978301) 均实测 456/456，零失败、错误、跳过。另追加 2 个独立 JSON 精确长整数回归（Long.MAX_VALUE 原样与超范围中间数封顶）；最终合并及 Main CI 见 [PR #36](https://github.com/valuetodays/points-core/pull/36) 及 Issue #20。
+
+
+## MKT-03B2 — 奖励配置、可信实付绑定及历史（DEC-57 已确认）
+
+基线 [Main #197](https://github.com/valuetodays/points-core/actions/runs/51774238640) 458/458。[RED #198](https://github.com/valuetodays/points-core/actions/runs/51778005789) 原 458 通过、新增 14 项预期失败；[GREEN Push #199](https://github.com/valuetodays/points-core/actions/runs/51778165541) / [PR #200](https://github.com/valuetodays/points-core/actions/runs/51778170329) 472/472。追加 2 项回归后 [Push #201](https://github.com/valuetodays/points-core/actions/runs/51778367213) / [PR #202](https://github.com/valuetodays/points-core/actions/runs/51778372795) 474/474。完成配置、可信支付 schema/字段映射、旧固定数据兼容、SQLite 历史与回滚、独立 JSON；DEC-57 确认 A，首次发布后禁止固定/比例互换，可调整同类型数量、比例、门槛、上限。再追加 2 项验证；最终证据见 [PR #37](https://github.com/valuetodays/points-core/pull/37) 及 Issue #20。无频控/预算占用及实际发奖。

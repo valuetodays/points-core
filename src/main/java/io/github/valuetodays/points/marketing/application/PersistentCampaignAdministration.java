@@ -8,6 +8,7 @@ import io.github.valuetodays.points.marketing.domain.PublicationPreview;
 import java.time.Clock;
 import io.github.valuetodays.points.marketing.domain.EventSchema;
 import java.util.Collection;
+import io.github.valuetodays.points.marketing.domain.PaymentFactBinding;
 import java.util.Objects;
 import java.util.Set;
 
@@ -32,6 +33,13 @@ public final class PersistentCampaignAdministration {
                                             Collection<EventSchema> schemas) {
         this.repository = Objects.requireNonNull(repository);
         this.administration = new CampaignAdministration(authorization, clock, registeredEvents, schemas);
+    }
+
+    public PersistentCampaignAdministration(CampaignRepository repository, CampaignAuthorization authorization,
+                                            Clock clock, Set<String> registeredEvents, Collection<EventSchema> schemas,
+                                            Collection<PaymentFactBinding> paymentBindings) {
+        this.repository=Objects.requireNonNull(repository);
+        this.administration=new CampaignAdministration(authorization,clock,registeredEvents,schemas,paymentBindings);
     }
 
     public void createDraft(String id, CampaignConfig config, String actor, String reason) {

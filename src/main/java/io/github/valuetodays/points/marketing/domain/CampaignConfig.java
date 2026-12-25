@@ -4,16 +4,33 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Comparator;
 
-/** Fixed reward draft with an optional schema-bound condition. */
+/** Reward draft with an optional schema-bound condition and trusted proportional payment mapping. */
 public record CampaignConfig(String eventType, Long fixedRewardUnits, int scale,
                              Instant startsAt, Instant endsAt, EventSchema ruleSchema, Condition condition,
-                             List<FrequencyPolicy> frequencyPolicies) {
+                             List<FrequencyPolicy> frequencyPolicies,
+                             RewardPolicy.Proportional proportionalReward, PaymentFactBinding paymentBinding) {
     public CampaignConfig {
         if (frequencyPolicies == null || frequencyPolicies.stream().anyMatch(java.util.Objects::isNull)) {
             throw new CampaignException("INVALID_FREQUENCY_POLICY");
         }
         frequencyPolicies = frequencyPolicies.stream()
                 .sorted(Comparator.comparing(FrequencyPolicy::period)).toList();
+    }
+
+    public CampaignConfig(String eventType, Long fixedRewardUnits, int scale, Instant startsAt, Instant endsAt,
+                          EventSchema ruleSchema, Condition condition, List<FrequencyPolicy> frequencyPolicies) {
+        this(eventType,fixedRewardUnits,scale,startsAt,endsAt,ruleSchema,condition,frequencyPolicies,null,null);
+    }
+
+    public RewardPolicy rewardPolicy() {
+        if (proportionalReward != null && fixedRewardUnits == null && paymentBinding != null
+                && proportionalReward.pointsScale() == scale) {
+            return proportionalReward;
+        }
+        if (proportionalReward == null && paymentBinding == null && fixedRewardUnits != null) {
+            return new RewardPolicy.Fixed(fixedRewardUnits,scale);
+        }
+        throw new CampaignException("INVALID_REWARD_POLICY");
     }
 
     public CampaignConfig(String eventType, Long fixedRewardUnits, int scale, Instant startsAt, Instant endsAt,

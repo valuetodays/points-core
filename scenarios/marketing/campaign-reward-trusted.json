@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "mkt-03-campaign-reward-trusted",
+  "description": "Published payment reward binding: trusted",
+  "given": {
+    "registered": true,
+    "unitsAttribute": "paid",
+    "paid": 1234,
+    "currency": "CNY",
+    "scale": 2
+  },
+  "when": {
+    "action": "campaign.rewardPublication"
+  },
+  "then": {
+    "result": "REWARD:3085:2"
+  }
+}

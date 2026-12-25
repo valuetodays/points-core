@@ -104,3 +104,7 @@ given 恰含 period（ONCE/DAY/WEEK/MONTH/CAMPAIGN）、maximum（正 signed 64-
 given 恰含 policy、paid、accountScale。policy.kind=FIXED 时附 units（正 signed 64-bit 最小积分单位）、pointsScale；PROPORTIONAL 时附 currency（非空文本）、paymentScale、pointsScale、numerator/denominator（正 signed 64-bit 整数，整积分/整币种单位比率）、minimumPaidUnits（非负 signed 64-bit）、maximumRewardUnits（null 不限或正 signed 64-bit）。paid 为 null 或 {currency,scale,units}，units 为非负 signed 64-bit 最小币种单位。各 scale 0～18，accountScale 与 pointsScale 必须一致。固定奖励不依赖支付事实；比例要求 paid、币种及 scale 与 policy 精确一致。门槛包含等于；精确公式见 MKT-03B1；在最终最小积分单位向下取整后才应用上限，再检查最终 long 范围。
 
 then.result 为 REWARD:units:scale、BELOW_MINIMUM:0:scale、ZERO_REWARD:0:scale 或稳定错误码（如 REWARD_OVERFLOW、PAYMENT_CURRENCY_MISMATCH、PAYMENT_SCALE_MISMATCH、REWARD_SCALE_MISMATCH、INVALID_REWARD_POLICY、INVALID_PAID_AMOUNT）。不从 then 生成实际值。纯数学场景，不代表可信付款认证、活动发布、实际核心交易或基础购买积分。
+
+## MKT-03B2 campaign.rewardPublication
+
+given 恰含 registered（模拟可信支付注册表是否注册）、unitsAttribute（paid 或 base）、paid（signed 64-bit 最小金额单位）、currency（文本）、scale（signed 64-bit 整数）。夹具 payment.confirmed v1 / payments，paid、base、scale 为必需 INTEGER，currency 为必需 TEXT；可信支付绑定固定 paid/currency/scale，比例固定 5/2 整积分/整 CNY、支付 scale=2、积分 scale=2、门槛 100、无上限。保存草稿并真实预览/发布/重开 SQLite；固定夹具 base=999999，不用于赠送金额。then.result 为 REWARD:units:scale 等 B1 结果、发布预览码:错误码（失败保持版本 1 及无发布历史），或实际支付校验错误码。该夹具不产生核心交易或占用；生产付款真实性由外部权威系统和既有授权/事件验证边界承担。DEC-57：首次发布后不得互换固定和比例奖励类型，同类型数值调整及旧版本不变由 Java 场景测试验证。
