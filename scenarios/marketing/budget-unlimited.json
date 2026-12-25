@@ -1,0 +1,8 @@
+{
+  "schemaVersion":1,
+  "id":"budget-unlimited",
+  "description":"不限额仍保留精确最小单位",
+  "given":{"maximum":null,"scale":2,"requested":9223372036854775797,"history":[{"units":10,"state":"UNKNOWN"}]},
+  "when":{"action":"budget.assess"},
+  "then":{"result":"10:UNLIMITED:AVAILABLE"}
+}

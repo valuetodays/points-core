@@ -1,0 +1,8 @@
+{
+  "schemaVersion":1,
+  "id":"budget-overflow",
+  "description":"历史累加超 signed long 拒绝",
+  "given":{"maximum":null,"scale":2,"requested":1,"history":[{"units":9223372036854775807,"state":"SUCCEEDED"},{"units":1,"state":"PENDING"}]},
+  "when":{"action":"budget.assess"},
+  "then":{"result":"BUDGET_OVERFLOW"}
+}

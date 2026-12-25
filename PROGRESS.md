@@ -152,3 +152,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-03D2 — 综合奖励候选计划与阶段验收
 
 基线 [Main #217](https://github.com/valuetodays/points-core/actions/runs/51790251924) 508/508。7 项 Java + 5 个独立 JSON 综合场景，[RED #219](https://github.com/valuetodays/points-core/actions/runs/51791395414) 520 项，新增 12 预期失败（3 failures、9 errors、零跳过）。使用首次资格结果和原活动版本，组合频控、精确正量奖励、叠加/互斥、原事件期限、原账户与 GrantItem，重放要求原计划而非重算。正式[阶段验收矩阵](docs/acceptance/marketing-mkt-03.md)，最终 GREEN/合并/Main CI 见 PR / Issue #20。纯计算、配置、候选计划完成后进入 MKT-04 设计；当前没有实际原子预算、次数占用或发放，核心生产代码不变。
+
+
+## MKT-04A1 — 精确预算计算与正式实施计划
+
+[实施计划](docs/experiments/MKT-04.md)，DEC-51，基线 [Main #222](https://github.com/valuetodays/points-core/actions/runs/51791712214) 520/520。10 项 Java + 6 项独立 JSON；总上限/不限、精确最小单位、PENDING/UNKNOWN/SUCCEEDED 计入、已确定最终未发排除、整额拒绝、累计和不限额预期溢出、低于已占用限制。[RED #223](https://github.com/valuetodays/points-core/actions/runs/51793426241) 536 项，520 旧项通过，新增 16 项预期失败（5 failures、11 errors、零跳过）。最终 GREEN、合并/Main CI 见对应 PR / Issue #20。只新增纯预算计算器，不修改活动配置、SQLite 或核心生产代码。A2 预算配置/历史；B 实际资格/预算/次数占用与计划事务；C 释放及阶段验收，实际发放与核心恢复留 MKT-05。

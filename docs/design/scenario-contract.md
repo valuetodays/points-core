@@ -124,3 +124,8 @@ given.candidates 为已符合资格且同一事实/受益人的候选数组；�
 - campaigns 每项 id、fixed（最小积分单位或 null）、ratio（每整币种单位整积分比例分子，分母固定 2，或 null）、minimum、cap（可空）、firstOnly、once、group（null 显式叠加）、priority、relativeDays（可空）、fixedExpiry（可空）。性质 gift、来源 marketing/campaign/id、限定 video；先发布，再首次受理。比例实付绑定为受信任注册映射，不读取购买基础积分。
 - occupied 每项 id、state；同 beneficiary 的既往独立事实，发生 +1s；纯历史夹具而非真实占用。edit 为 null 或 {id,units}，在首收后 +25s 编辑固定数量并发布；计划读取原资格记录中的发生时发布版本。
 - then.result 为所选活动按 ID 排序、逗号连接的 id@revision:units:scale:expiry:sourceReference:purposes，expiry 为绝对截止或 PERMANENT；用途按自然序以 + 连接，空字符串表示无奖励，或稳定错误码。先已有时效/条件资格、频控、精确计算和正量筛选，再互斥选择及胜者期限固化；不返回候补，不写计划、预算、次数、核心交易。非法/到期胜者拒绝此次纯计算；MKT-04 负责真实原子计划和逐项状态。
+
+
+## MKT-04A1 budget.assess
+
+given 恰含 maximum（非负 signed 64-bit 最小积分单位或 null 表示不限）、scale（0～18）、requested（正 signed 64-bit 最小积分单位）、history（数组，每项 units 正整数、state 为 PENDING/UNKNOWN/SUCCEEDED/FAILED_FINAL）。夹具全部历史属于同一活动，不区分活动版本及受益人；同一奖励只出现一次。前三种占用计入，FAILED_FINAL 代表可信的确认未到账且不再提交，排除但仍校验数量与单位。then.result 为 used:remaining:AVAILABLE 或 used:remaining:BUDGET_INSUFFICIENT（remaining 是请求前余额，null 用 UNLIMITED 表示），或稳定错误码（如 BUDGET_OVERFLOW、BUDGET_BELOW_OCCUPIED、INVALID_BUDGET）。无上限仍检查累计及加入请求的 signed long 溢出；有限预算先减后比较。只做纯预算数学，不产生实际占用/释放、预算配置发布或核心发放。
