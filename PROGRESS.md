@@ -184,3 +184,7 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-05B1 — UNKNOWN 原请求查询、安全重放及并发恢复
 
 基线 [Main #248](https://github.com/valuetodays/points-core/actions/runs/51801241889) 583/583，PR #47 合并 main 6927289fa7b26b68c4d61c995411780c387bf1ad。[实施计划](docs/experiments/MKT-05.md)。6 项 Java + 3 个独立 JSON；[RED #250](https://github.com/valuetodays/points-core/actions/runs/51804190215) 592 项，583 原通过、9 项预期失败（4 failures、5 errors、0 skips）。显式 recover 仅 UNKNOWN/真实 SUCCEEDED，先查原请求，存在则验证并原子补记，否则以同一冻结请求调用核心幂等；六执行器恢复同一奖励、真实回写失败重开、账户后续开户、冲突拒绝、过期不延长、占用不释放。最终 GREEN/合并/Main CI 见对应 PR / Issue #20。B2 安全终止另批，B1 不自动释放 UNKNOWN，不改积分核心生产代码。
+
+## MKT-05B2 — 安全过期终止与迟到提交阻断
+
+基线 [Main #253](https://github.com/valuetodays/points-core/actions/runs/51804529295) 592/592，PR #48 合并 main f271323f1a390b7f313816a2af21e2151dc06eb4。[实施计划](docs/experiments/MKT-05.md)。6 项 Java + 3 JSON，[RED #255](https://github.com/valuetodays/points-core/actions/runs/51806030952) 601 项、592 原通过、9 预期失败（3 failures、6 errors、0 skipped），追加 2 项 Java 回归。单执行标记表与持久终止屏障；可证明未领取/已结束的过期奖励先阻断后查原 core，查到成功不释放、确实未发才 FAILED_FINAL；未结束、历史无跟踪及崩溃标记保留，拒绝强清理。核心生产代码不变，非混合版本/异步核心承诺。最终 GREEN/合并/Main CI 见 PR / Issue #20。下一步 C 综合验收。

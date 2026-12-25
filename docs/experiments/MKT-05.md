@@ -23,3 +23,11 @@
 - 领取后未调用 core 及 core 提交成功营销写入失败，均可通过重新打开独立 SQLite 恢复；原核心成功在期限已过后仍可查回原回执。并发恢复或与其他原请求提交竞争依赖核心固定身份的事务幂等，完成记录仍唯一。无新增表、任务框架或核心生产代码修改。
 - 6 项 Java + 3 个独立 JSON，[RED #250](https://github.com/valuetodays/points-core/actions/runs/51804190215) 实测 592 项，583 原通过、新增 9 项预期未实现失败（4 failures、5 errors、0 skips）。覆盖真实提交后回写回滚及重开、领取后未调用、账户后续正式开户、六执行器并发同一原请求、ID 内容冲突、过期未到账、未领取/已终止/拒绝不可恢复。最终 GREEN/合并/Main CI 见对应 PR / Issue #20。
 - B2 另行实现可证明未提交且阻断后续执行的安全终止；B1 不把空查询、INVALID_VALIDITY 或 ACCOUNT_NOT_FOUND 自动当成永久终止证据。实际不存在可靠证明时继续 UNKNOWN；不使用超时强解锁、擅自释放或新键重试。
+
+## B2 确定过期终止与提交屏障
+
+- 仅自动处理有原绝对截止且可信营销时钟已达到截止的奖励（永久或未过期不自动终止）。核心已有成功不论当前是否过期均核对、复用，不释放。使用显式内部 terminateExpired；不引入运营或用户任意取消接口。
+- 新增一个 marketing_reward_execution 表，在既有选择身份下存 TRACKED、FENCED 和 A:UUID 标记。首次 PENDING→UNKNOWN 同事务写 TRACKED 及独立执行标记；UNKNOWN 恢复写独立执行标记。仅真实同步核心操作已返回/抛出才在 finally 等价清理中删除自身标记（重复删除无影响）；崩溃、无法确认返回或清理失败留下标记，绝不按时间清除。旧 UNKNOWN 无 TRACKED，恢复不会补写虚假历史证明；仍可查回成功，但不能因无活跃标记自动终止。已冻结的请求身份与 core API 不变。
+- 终止先在营销 BEGIN IMMEDIATE 中核查原绝对截止、状态及执行标记。未领取 PENDING 或有 TRACKED 且无任何 A: 标记的 UNKNOWN 才可持久化 FENCED，PENDING 同事务转 UNKNOWN，仍占用预算和次数。FENCED 阻止 begin/resume 申请新执行，内置可信状态接口也不能绕过有标记的终止流程。随后独立调用真实 core.findGrant，存在则核对原请求及批次、落 SUCCEEDED；为空且屏障持续、无活跃标记、无成功引用才原子转 FAILED_FINAL。查询或写入失败保持屏障和占用，重开可继续 terminateExpired，不恢复执行；重复终止不额外释放。
+- 证明范围：本仓库所有真实履约路径遵守登记，核心为同步 Java/SQLite 公开应用方法（不启动会在调用返回后提交的后台工作）；不允许外部绕过营销执行器以相同 caller/requestId 直接提交。旧版执行器必须停止后再使用新版本，不承诺混合版本执行；历史未跟踪 UNKNOWN 或崩溃遗留执行若不能证明停止，继续保留占用、允许原请求查证恢复成功，不自动清理/释放。后续若引入真正异步外部核心须另行设计可靠停止证明。没有修改核心生产代码或跨域持锁。
+- 6 项 Java + 3 个独立 JSON，[RED #255](https://github.com/valuetodays/points-core/actions/runs/51806030952) 实际 601 项，592 旧通过、9 项预期失败（3 failures、6 errors、0 skipped），再追加屏障中断恢复、执行标记重复清理两项 Java 回归。真实 SQLite 验证未领取过期、已返回失败、可能迟到、核心已成功、历史 UNKNOWN、领取/终止竞争。最终 GREEN/合并/Main CI 见对应 PR / Issue #20。C 综合验收，不提前做纠错撤销或 UI。

@@ -19,7 +19,8 @@ final class RewardFulfillmentScenarios {
         var schema=new EventSchema("registration.completed",1,"registration",Map.of());
         var admin=new PersistentCampaignAdministration(new SqliteCampaignRepository(db),(s,i,a)->true,clock,
                 Set.of(schema.eventType()),List.of(schema));
-        var settings=new RewardSettings("gift",new SourceRef("marketing","campaign","a"),UsageScope.ANY,null,null,null,0);
+        var expiry=scenario.given().has("expirySeconds")?at.plusSeconds(scenario.given().required("expirySeconds").longValue()):null;
+        var settings=new RewardSettings("gift",new SourceRef("marketing","campaign","a"),UsageScope.ANY,expiry,null,null,0);
         var maximum=scenario.given().required("budget");
         admin.createDraft("a",new CampaignConfig(schema.eventType(),100L,0,at,at.plusSeconds(60),null,null,List.of(),
                 null,null,settings,maximum.isNull()?null:maximum.longValue()),"ops","draft");
@@ -27,8 +28,9 @@ final class RewardFulfillmentScenarios {
         var actual=new ArrayList<String>();
         var seen=new HashMap<String,GrantReceipt>();
         for (var step:scenario.given().required("steps")) {
-            var repo=new SqliteRewardRepository(db,clock);
-            var core=new GrantService(new SqliteGrantStore(coreDb),clock);
+            var stepClock=step.has("atSeconds")?Clock.fixed(at.plusSeconds(step.required("atSeconds").longValue()),ZoneOffset.UTC):clock;
+            var repo=new SqliteRewardRepository(db,stepClock);
+            var core=new GrantService(new SqliteGrantStore(coreDb),stepClock);
             String fact=step.path("fact").asText();
             String account=step.path("account").asText();
             try {
@@ -64,6 +66,7 @@ final class RewardFulfillmentScenarios {
                         }
                         actual.add("GRANT:"+grant.accountId()+":"+grant.batches().getFirst().originalQuantity().units());
                     }
+                    case "terminate" -> actual.add(new PersistentRewardFulfillment(repo,core).terminateExpired(new BusinessEvent.FactIdentity("registration",fact),"a").name());
                     case "balance" -> actual.add("BALANCE:"+core.balance(account).units()+":"+core.assets(account).size());
                     default -> throw new IllegalArgumentException("Unknown step");
                 }

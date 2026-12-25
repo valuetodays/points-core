@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-termination-returned",
+  "description": "Expired reward termination uses durable evidence and blocks later submission",
+  "given": {
+    "budget": 100,
+    "expirySeconds": 10,
+    "steps": [
+      {
+        "op": "receive",
+        "message": "m",
+        "fact": "f",
+        "account": "wallet"
+      },
+      {
+        "op": "fulfill",
+        "fact": "f"
+      },
+      {
+        "op": "terminate",
+        "fact": "f",
+        "atSeconds": 10
+      },
+      {
+        "op": "open",
+        "account": "wallet"
+      },
+      {
+        "op": "recover",
+        "fact": "f"
+      },
+      {
+        "op": "balance",
+        "account": "wallet"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.fulfill"
+  },
+  "then": {
+    "results": [
+      "RECEIVED:PENDING",
+      "ACCOUNT_NOT_FOUND",
+      "FAILED_FINAL",
+      "OPEN",
+      "REWARD_NOT_EXECUTABLE",
+      "BALANCE:0:0"
+    ]
+  }
+}

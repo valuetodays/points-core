@@ -303,4 +303,161 @@ class RewardFulfillmentTest {
         assertEquals(PENDING,receive("m","f","b","account").selections().getFirst().state());
     }
 
+    private PersistentRewardFulfillment terminationAt(Instant at) {
+        return new PersistentRewardFulfillment(new SqliteRewardRepository(marketingDb(),clock(at)),core(at));
+    }
+
+    @Test void expiredUnclaimedRewardIsFencedAndReleasesOccupationExactlyOnce() {
+        open("account","b");
+        publish("a",100,100L);
+        receive("m","f","b","account");
+        var expiry=T.plus(Duration.ofDays(30));
+        assertEquals("REWARD_NOT_EXPIRED",assertThrows(EventException.class,()->terminationAt(expiry.minusSeconds(1)).terminateExpired(fact("f"),"a")).code());
+        assertEquals(PENDING,receive("m","f","b","account").selections().getFirst().state());
+        assertEquals(FAILED_FINAL,terminationAt(expiry).terminateExpired(fact("f"),"a"));
+        assertEquals(FAILED_FINAL,terminationAt(expiry.plusSeconds(1)).terminateExpired(fact("f"),"a"));
+        assertEquals(FAILED_FINAL,receive("alias","f","b","account").selections().getFirst().state());
+        assertEquals("REWARD_NOT_EXECUTABLE",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a")).code());
+        assertEquals("REWARD_NOT_EXECUTABLE",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(2)).recover(fact("f"),"a")).code());
+        assertTrue(core(expiry).assets("account").isEmpty());
+        assertEquals(PENDING,receive("next","next","other","other").selections().getFirst().state());
+        assertEquals(BUDGET_INSUFFICIENT,receive("over","over","extra","extra").selections().getFirst().state());
+    }
+
+    @Test void returnedFailedAttemptCanTerminateAfterExpiryButCannotLaterSubmit() {
+        publish("a",100,100L);
+        var plan=receive("m","f","b","account").selections().getFirst().plan();
+        assertEquals("ACCOUNT_NOT_FOUND",assertThrows(DomainException.class,()->fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a")).code());
+        assertEquals(UNKNOWN,receive("m","f","b","account").selections().getFirst().state());
+        var expiry=T.plus(Duration.ofDays(30));
+        assertEquals(FAILED_FINAL,terminationAt(expiry).terminateExpired(fact("f"),"a"));
+        open("account","b");
+        // Even an executor with an older clock cannot submit a fenced reward.
+        assertEquals("REWARD_NOT_EXECUTABLE",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(3)).recover(fact("f"),"a")).code());
+        var request=PersistentRewardFulfillment.requestFor(plan);
+        assertTrue(core(expiry).findGrant(request.caller(),request.requestId()).isEmpty());
+        assertEquals(PENDING,receive("next","next","other","other").selections().getFirst().state());
+    }
+
+    @Test void possibleLateSubmissionBlocksTerminationEvenWithMissingCoreReceipt() {
+        open("account","b");
+        publish("a",100,100L);
+        var plan=receive("m","f","b","account").selections().getFirst().plan();
+        repo().begin(fact("f"),"a"); // a claimed attempt may still issue a grant; no proof of return
+        var expiry=T.plus(Duration.ofDays(30));
+        var request=PersistentRewardFulfillment.requestFor(plan);
+        assertTrue(core(expiry).findGrant(request.caller(),request.requestId()).isEmpty());
+        assertEquals("REWARD_EXECUTION_IN_PROGRESS",assertThrows(EventException.class,()->terminationAt(expiry).terminateExpired(fact("f"),"a")).code());
+        assertEquals(UNKNOWN,receive("m","f","b","account").selections().getFirst().state());
+        assertEquals(BUDGET_INSUFFICIENT,receive("next","next","other","other").selections().getFirst().state());
+        // Simulate a late completion from the original executor using the original request.
+        var late=core(T.plusSeconds(3)).grant(request);
+        assertEquals(late,fulfillment(expiry).recover(fact("f"),"a"));
+        assertEquals(SUCCEEDED,terminationAt(expiry).terminateExpired(fact("f"),"a"));
+        assertEquals(1,core(expiry).assets("account").size());
+    }
+
+    @Test void expiryFindsPreviouslyCommittedCoreAndNeverReleasesSuccessfulReward() throws Exception {
+        open("account","b");
+        publish("a",100,100L);
+        var plan=receive("m","f","b","account").selections().getFirst().plan();
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("CREATE TRIGGER fail_termination_recovery BEFORE UPDATE OF state ON marketing_reward_selection WHEN NEW.state='SUCCEEDED' BEGIN SELECT RAISE(ABORT,'injected'); END");
+        }
+        assertEquals("EVENT_STORAGE_FAILURE",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a")).code());
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("DROP TRIGGER fail_termination_recovery");
+        }
+        var expiry=T.plus(Duration.ofDays(30));
+        var request=PersistentRewardFulfillment.requestFor(plan);
+        var original=core(expiry).findGrant(request.caller(),request.requestId()).orElseThrow();
+        assertEquals(SUCCEEDED,terminationAt(expiry).terminateExpired(fact("f"),"a"));
+        assertEquals(original,fulfillment(expiry).recover(fact("f"),"a"));
+        assertEquals(1,rows("marketing_reward_completion"));
+        assertEquals(BUDGET_INSUFFICIENT,receive("next","next","other","other").selections().getFirst().state());
+    }
+
+    @Test void legacyUnknownWithoutTrackedAttemptCannotBeAssumedSafe() {
+        publish("a",100,100L);
+        receive("m","f","b","account");
+        // An UNKNOWN created by the pre-B2 path contains no tracked proof.
+        repo().recordTrustedOutcome(fact("f"),"a",SqliteRewardRepository.TrustedOutcome.UNKNOWN);
+        var expiry=T.plus(Duration.ofDays(30));
+        assertEquals("REWARD_TERMINATION_UNPROVEN",assertThrows(EventException.class,()->terminationAt(expiry).terminateExpired(fact("f"),"a")).code());
+        assertEquals("ACCOUNT_NOT_FOUND",assertThrows(DomainException.class,()->fulfillment(T.plusSeconds(3)).recover(fact("f"),"a")).code());
+        assertEquals("REWARD_TERMINATION_UNPROVEN",assertThrows(EventException.class,()->terminationAt(expiry).terminateExpired(fact("f"),"a")).code());
+        assertEquals(UNKNOWN,receive("m","f","b","account").selections().getFirst().state());
+    }
+
+    @Test void terminationAndClaimRaceCannotReleaseRewardWithAnActiveAttempt() throws Exception {
+        open("account","b");
+        publish("a",100,100L);
+        receive("m","f","b","account");
+        var expiry=T.plus(Duration.ofDays(30));
+        var start=new java.util.concurrent.CountDownLatch(1);
+        var claimant=repo();
+        var terminator=terminationAt(expiry);
+        try (var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var claim=pool.submit(()->{
+                start.await();
+                try {
+                    claimant.begin(fact("f"),"a");
+                    return "CLAIMED";
+                } catch (EventException ex) {
+                    return ex.code();
+                }
+            });
+            var terminate=pool.submit(()->{
+                start.await();
+                try {
+                    return terminator.terminateExpired(fact("f"),"a").name();
+                } catch (EventException ex) {
+                    return ex.code();
+                }
+            });
+            start.countDown();
+            var first=claim.get(20,java.util.concurrent.TimeUnit.SECONDS);
+            var second=terminate.get(20,java.util.concurrent.TimeUnit.SECONDS);
+            if (first.equals("CLAIMED")) {
+                assertEquals("REWARD_EXECUTION_IN_PROGRESS",second);
+                assertEquals(UNKNOWN,receive("m","f","b","account").selections().getFirst().state());
+            } else {
+                assertTrue(Set.of("REWARD_TERMINATION_FENCED","REWARD_NOT_EXECUTABLE").contains(first));
+                assertEquals("FAILED_FINAL",second);
+                assertEquals(FAILED_FINAL,receive("m","f","b","account").selections().getFirst().state());
+            }
+        }
+        assertTrue(core(expiry).assets("account").isEmpty());
+    }
+
+    @Test void crashAfterDurableFenceCanResumeTerminationWithoutReopeningSubmission() {
+        open("account","b");
+        publish("a",100,100L);
+        receive("m","f","b","account");
+        var expiry=T.plus(Duration.ofDays(30));
+        var fenced=new SqliteRewardRepository(marketingDb(),clock(expiry)).fenceExpired(fact("f"),"a");
+        assertEquals(UNKNOWN,fenced.state());
+        // Crash after fence commit, before the core query.
+        assertEquals("REWARD_TERMINATION_FENCED",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(2)).recover(fact("f"),"a")).code());
+        assertEquals("REWARD_TERMINATION_FENCED",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a")).code());
+        assertEquals("REWARD_OUTCOME_CONFLICT",assertThrows(EventException.class,()->repo().recordTrustedOutcome(fact("f"),"a",
+                SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED)).code());
+        assertEquals(FAILED_FINAL,terminationAt(expiry).terminateExpired(fact("f"),"a"));
+        assertTrue(core(expiry).assets("account").isEmpty());
+    }
+
+    @Test void repeatedAttemptEndCannotClearAnotherExecutionMarker() {
+        publish("a",100,100L);
+        receive("m","f","b","account");
+        var first=repo().begin(fact("f"),"a");
+        var second=repo().resume(fact("f"),"a");
+        assertNotEquals(first.attemptId(),second.attemptId());
+        repo().endAttempt(fact("f"),"a",first.attemptId());
+        repo().endAttempt(fact("f"),"a",first.attemptId());
+        var expiry=T.plus(Duration.ofDays(30));
+        assertEquals("REWARD_EXECUTION_IN_PROGRESS",assertThrows(EventException.class,()->terminationAt(expiry).terminateExpired(fact("f"),"a")).code());
+        repo().endAttempt(fact("f"),"a",second.attemptId());
+        assertEquals(FAILED_FINAL,terminationAt(expiry).terminateExpired(fact("f"),"a"));
+    }
+
 }

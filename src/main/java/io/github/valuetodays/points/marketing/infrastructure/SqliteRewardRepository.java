@@ -19,8 +19,10 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
     private static final ObjectMapper JSON=new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private final SqliteQualificationRepository qualifications;
     private final SqliteEventReceiptRepository receipts;
+    private final Clock clock;
 
     public SqliteRewardRepository(Path db,Clock clock) {
+        this.clock=Objects.requireNonNull(clock);
         qualifications=new SqliteQualificationRepository(db,clock);
         receipts=new SqliteEventReceiptRepository(db,clock);
         try (var c=receipts.connect();var s=c.createStatement()) {
@@ -50,6 +52,14 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
                     domain TEXT NOT NULL, fact_id TEXT NOT NULL, campaign_id TEXT NOT NULL,
                     grant_id TEXT NOT NULL UNIQUE, batch_id TEXT NOT NULL UNIQUE,
                     PRIMARY KEY(domain,fact_id,campaign_id),
+                    FOREIGN KEY(domain,fact_id,campaign_id) REFERENCES marketing_reward_selection(domain,fact_id,campaign_id)
+                ) STRICT
+                """);
+            s.executeUpdate("""
+                CREATE TABLE IF NOT EXISTS marketing_reward_execution (
+                    domain TEXT NOT NULL, fact_id TEXT NOT NULL, campaign_id TEXT NOT NULL,
+                    marker TEXT NOT NULL CHECK(marker IN ('TRACKED','FENCED') OR marker LIKE 'A:%'),
+                    PRIMARY KEY(domain,fact_id,campaign_id,marker),
                     FOREIGN KEY(domain,fact_id,campaign_id) REFERENCES marketing_reward_selection(domain,fact_id,campaign_id)
                 ) STRICT
                 """);
@@ -118,6 +128,10 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
                     }
                 }
                 if (current!=target) {
+                    if (target!=UNKNOWN && (hasMarker(c,fact,campaignId,"TRACKED")
+                            || hasMarker(c,fact,campaignId,"FENCED") || hasActive(c,fact,campaignId))) {
+                        throw new EventException("REWARD_OUTCOME_CONFLICT");
+                    }
                     if (current!=PENDING && current!=UNKNOWN) {
                         throw new EventException("REWARD_OUTCOME_CONFLICT");
                     }
@@ -168,22 +182,137 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
                 if (completion==null) {
                     throw new EventException("REWARD_COMPLETION_NOT_FOUND");
                 }
-                return new RewardFulfillmentRepository.Work(selection.plan(),completion);
+                return new RewardFulfillmentRepository.Work(selection.plan(),completion,null);
             }
             if (completion!=null) {
                 throw new EventException("EVENT_STORAGE_FAILURE");
             }
             if (selection.state()==UNKNOWN) {
+                if (hasMarker(c,fact,campaignId,"FENCED")) {
+                    throw new EventException("REWARD_TERMINATION_FENCED");
+                }
                 if (recovery) {
-                    return new RewardFulfillmentRepository.Work(selection.plan(),null);
+                    return registerAttempt(c,fact,campaignId,selection.plan());
                 }
                 throw new EventException("REWARD_OUTCOME_UNKNOWN");
             }
             if (recovery || selection.state()!=PENDING) {
                 throw new EventException("REWARD_NOT_EXECUTABLE");
             }
+            addMarker(c,fact,campaignId,"TRACKED");
             updateState(c,fact,campaignId,PENDING,UNKNOWN);
-            return new RewardFulfillmentRepository.Work(selection.plan(),null);
+            return registerAttempt(c,fact,campaignId,selection.plan());
+        });
+    }
+
+
+    private static RewardFulfillmentRepository.Work registerAttempt(Connection c,BusinessEvent.FactIdentity fact,String campaignId,
+                                                                      RewardPlanner.Plan plan) throws SQLException {
+        var attempt="A:"+UUID.randomUUID();
+        addMarker(c,fact,campaignId,attempt);
+        return new RewardFulfillmentRepository.Work(plan,null,attempt);
+    }
+
+    private static void addMarker(Connection c,BusinessEvent.FactIdentity fact,String campaignId,String marker) throws SQLException {
+        try (var s=c.prepareStatement("INSERT INTO marketing_reward_execution(domain,fact_id,campaign_id,marker) VALUES (?,?,?,?)")) {
+            bind(s,fact);
+            s.setString(3,campaignId);
+            s.setString(4,marker);
+            s.executeUpdate();
+        }
+    }
+
+    private static boolean hasMarker(Connection c,BusinessEvent.FactIdentity fact,String campaignId,String marker) throws SQLException {
+        try (var s=c.prepareStatement("SELECT 1 FROM marketing_reward_execution WHERE domain=? AND fact_id=? AND campaign_id=? AND marker=?")) {
+            bind(s,fact);
+            s.setString(3,campaignId);
+            s.setString(4,marker);
+            try (var rows=s.executeQuery()) {
+                return rows.next();
+            }
+        }
+    }
+
+    private static boolean hasActive(Connection c,BusinessEvent.FactIdentity fact,String campaignId) throws SQLException {
+        try (var s=c.prepareStatement("SELECT 1 FROM marketing_reward_execution WHERE domain=? AND fact_id=? AND campaign_id=? AND marker LIKE 'A:%'")) {
+            bind(s,fact);
+            s.setString(3,campaignId);
+            try (var rows=s.executeQuery()) {
+                return rows.next();
+            }
+        }
+    }
+
+    @Override
+    public void endAttempt(BusinessEvent.FactIdentity fact,String campaignId,String attemptId) {
+        if (attemptId==null || !attemptId.startsWith("A:")) {
+            throw new EventException("INVALID_REWARD_OUTCOME");
+        }
+        fulfillmentWrite(c->{
+            try (var s=c.prepareStatement("DELETE FROM marketing_reward_execution WHERE domain=? AND fact_id=? AND campaign_id=? AND marker=?")) {
+                bind(s,fact);
+                s.setString(3,campaignId);
+                s.setString(4,attemptId);
+                s.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    @Override
+    public RewardFulfillmentRepository.Termination fenceExpired(BusinessEvent.FactIdentity fact,String campaignId) {
+        return fulfillmentWrite(c->{
+            var selection=selection(c,fact,campaignId);
+            var link=completion(c,fact,campaignId);
+            var state=selection.state();
+            if (state==SUCCEEDED) {
+                if (link==null) {
+                    throw new EventException("REWARD_COMPLETION_NOT_FOUND");
+                }
+                return new RewardFulfillmentRepository.Termination(state,selection.plan(),link);
+            }
+            if (link!=null) {
+                throw new EventException("EVENT_STORAGE_FAILURE");
+            }
+            if (state==FAILED_FINAL) {
+                return new RewardFulfillmentRepository.Termination(state,selection.plan(),null);
+            }
+            if (state!=PENDING && state!=UNKNOWN) {
+                throw new EventException("REWARD_NOT_EXECUTABLE");
+            }
+            var expires=selection.plan().item().validity().expiresAt();
+            if (expires==null || clock.instant().isBefore(expires)) {
+                throw new EventException("REWARD_NOT_EXPIRED");
+            }
+            if (hasActive(c,fact,campaignId)) {
+                throw new EventException("REWARD_EXECUTION_IN_PROGRESS");
+            }
+            if (!hasMarker(c,fact,campaignId,"FENCED")) {
+                if (state==UNKNOWN && !hasMarker(c,fact,campaignId,"TRACKED")) {
+                    throw new EventException("REWARD_TERMINATION_UNPROVEN");
+                }
+                addMarker(c,fact,campaignId,"FENCED");
+                if (state==PENDING) {
+                    updateState(c,fact,campaignId,PENDING,UNKNOWN);
+                }
+            }
+            return new RewardFulfillmentRepository.Termination(UNKNOWN,selection.plan(),null);
+        });
+    }
+
+    @Override
+    public RewardIntakeResult.State confirmFencedUngrant(BusinessEvent.FactIdentity fact,String campaignId) {
+        return fulfillmentWrite(c->{
+            var current=selection(c,fact,campaignId).state();
+            if (current==FAILED_FINAL) {
+                return FAILED_FINAL;
+            }
+            if (current!=UNKNOWN || !hasMarker(c,fact,campaignId,"FENCED") || hasActive(c,fact,campaignId)
+                    || completion(c,fact,campaignId)!=null) {
+                throw new EventException("REWARD_OUTCOME_CONFLICT");
+            }
+            updateState(c,fact,campaignId,UNKNOWN,FAILED_FINAL);
+            return FAILED_FINAL;
         });
     }
 
