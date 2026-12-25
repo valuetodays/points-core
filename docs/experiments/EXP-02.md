@@ -25,4 +25,4 @@ Java 集成测试额外验证持久化重开、跨账户冲突、并发、事务
 
 ## 验收证据
 - [RED CI #14](https://github.com/valuetodays/points-core/actions/runs/51700361978)：46 项，3 失败、10 错误、0 跳过；均来自未启用发放入口的 UnsupportedOperationException，编译成功。耗时 10 秒。此负对照仅在开发分支。
-- GREEN：待实际 CI。
+- GREEN：实现提交 `e7d55f3e520eabd7c6c513dc6bba3ae51a6fdd79` 的 [Push CI #15](https://github.com/valuetodays/points-core/actions/runs/51700458793) 与 [PR CI #16](https://github.com/valuetodays/points-core/actions/runs/51700473447) 均成功，实际 Maven 日志均为 46 项、0 失败/错误/跳过，分别耗时 12 秒与 4 秒。含 8 个新 JSON 场景及 7 个新集成测试。仅在 CI 环境验证，未进行生产迁移或性能基准测试。

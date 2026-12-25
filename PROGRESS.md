@@ -15,4 +15,4 @@ main 合并提交 `ead5448bbfef3de59e73327998657194e6983f08`。
 
 ## EXP-02 — 积分发放与余额查询
 
-[已确认决策](docs/decisions/0003-grant.md)；[场景和验收](docs/experiments/EXP-02.md)。分支开发中，待真实 RED/GREEN CI 验证。
+[已确认决策](docs/decisions/0003-grant.md)；[场景和验收](docs/experiments/EXP-02.md)。[PR #4](https://github.com/valuetodays/points-core/pull/4) 已提交。RED CI #14 确认负对照；GREEN Push CI #15 与 PR CI #16 均为 46/46 全部通过，零失败、错误及跳过。待阶段合并。
