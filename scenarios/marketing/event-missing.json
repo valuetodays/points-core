@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-02A1-missing",
+  "description": "Trusted event protocol: missing",
+  "given": {
+    "source": "payment-service",
+    "eventId": "message-1",
+    "factDomain": "payments",
+    "factId": "payment-9",
+    "type": "payment.confirmed",
+    "version": 1,
+    "at": "2026-12-25T00:00:00.123456Z",
+    "now": "2026-12-25T00:00:00.123456Z",
+    "subject": "user-1",
+    "beneficiary": "user-1",
+    "account": "account-1",
+    "attributes": {
+      "currency": "CNY"
+    }
+  },
+  "when": {
+    "action": "event.validate"
+  },
+  "then": {
+    "result": "MISSING_EVENT_ATTRIBUTE"
+  }
+}

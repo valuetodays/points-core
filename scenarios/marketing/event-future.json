@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-02A1-future",
+  "description": "Trusted event protocol: future",
+  "given": {
+    "source": "payment-service",
+    "eventId": "message-1",
+    "factDomain": "payments",
+    "factId": "payment-9",
+    "type": "payment.confirmed",
+    "version": 1,
+    "at": "2026-12-25T00:00:00.123457Z",
+    "now": "2026-12-25T00:00:00.123456Z",
+    "subject": "user-1",
+    "beneficiary": "user-1",
+    "account": "account-1",
+    "attributes": {
+      "units": 123456789,
+      "currency": "CNY"
+    }
+  },
+  "when": {
+    "action": "event.validate"
+  },
+  "then": {
+    "result": "FUTURE_EVENT"
+  }
+}
