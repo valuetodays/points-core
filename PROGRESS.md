@@ -23,4 +23,10 @@ main 合并提交 `ead5448bbfef3de59e73327998657194e6983f08`。
 
 ## EXP-04 — 积分使用范围与即时扣减
 
-[已确认决策](docs/decisions/0005-consumption.md)；[场景及验收](docs/experiments/EXP-04.md)。[PR #8](https://github.com/valuetodays/points-core/pull/8) 已提交；RED #28 负对照，GREEN #29、#30 均 123/123，零失败、错误及跳过。待阶段合并。
+[已确认决策](docs/decisions/0005-consumption.md)；[场景及验收](docs/experiments/EXP-04.md)。[PR #8](https://github.com/valuetodays/points-core/pull/8) 已提交；RED #28 负对照，GREEN #29、#30 均 123/123，零失败、错误及跳过。已合并至 main `f30c64bc738d0e3ed60c9a081cda95f90c1a3d1d`；Main CI #33 123/123，零失败、错误及跳过。
+
+## EXP-05 — 冻结、结算、释放
+
+DEC-19～24 已确认，见 [Issue #9](https://github.com/valuetodays/points-core/issues/9)。
+[决策](docs/decisions/0006-reservation.md) / [实验](docs/experiments/EXP-05.md)。
+首批场景测试进入 RED，尚未合并。

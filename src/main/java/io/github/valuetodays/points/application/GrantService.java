@@ -206,6 +206,18 @@ public final class GrantService {
         return store.read(tx -> tx.consumption(caller, requestId));
     }
 
+    public Reservation.FreezeReceipt freeze(Reservation.Freeze request) {
+        throw new UnsupportedOperationException("EXP-05 RED");
+    }
+
+    public Reservation.ActionReceipt act(Reservation.Action request) {
+        throw new UnsupportedOperationException("EXP-05 RED");
+    }
+
+    public Optional<Reservation.Facts> findReservation(String id) {
+        throw new UnsupportedOperationException("EXP-05 RED");
+    }
+
     private Instant now() {
         return clock.instant().truncatedTo(ChronoUnit.MICROS);
     }
