@@ -216,3 +216,7 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-07 — 运营应用契约与营销整体功能验收
 
 基线 PR #54，main `5b80d1d210c316923bad0453f99a0bcfd42cf939`，[Main #288](https://github.com/valuetodays/points-core/actions/runs/51815590882) 650/650。新增 2 Java + 1 独立 JSON：[RED #290](https://github.com/valuetodays/points-core/actions/runs/51817853224) 新查询接口缺失导致预期 testCompile 失败；[GREEN #291](https://github.com/valuetodays/points-core/actions/runs/51818003473) 653/653，零失败、错误、跳过，Maven 27.318s。已发布活动 READ 授权的只读奖励状态及预算汇总，跨版本、精确最小单位、全部五种选择状态、成功撤销不释放预算，独立于核心余额。正式[实施记录](docs/experiments/MKT-07.md)及[整体验收](docs/acceptance/marketing-mkt-07.md)串联 S001～72、DEC-43～57 已确认范围。对比 MKT-00 基线积分核心生产 Java 未改变，原核心测试与场景保留。最终 PR/Main CI 见对应 PR 与 Issue #20；通过后结束本次营销阶段功能验收，不宣称生产就绪，不自动进入 UI/邀请关系等未确认阶段。
+
+## 研发路线调整 — 先充值域，再邀请推广域（2026-12-26）
+
+MKT-07 已完成：PR #55 合并 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`，[Main CI #294](https://github.com/valuetodays/points-core/actions/runs/51818434360) 653/653，零失败、错误、跳过，Maven 24.723s；Issue #20 已关闭。所有者确认在已完成的核心域与营销域之后增加充值域（RECHARGE/RCH），再开展邀请推广域及跨领域综合验收。充值负责套餐、订单、可信支付事实、购买积分独立履约、充值赠送联动、退款关联撤销及对账，具体细则下一阶段集中确认；不建设真实支付渠道、货币账户、清结算或财务管理。见 [RCH-00](docs/experiments/RCH-00.md)。本轮仅更新正式规划，不新增生产代码、测试或已确认业务决策；下一步 RCH-00 具体场景及集中决策。
