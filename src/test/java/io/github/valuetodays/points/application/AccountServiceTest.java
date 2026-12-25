@@ -137,4 +137,40 @@ class AccountServiceTest {
             return e.code();
         }
     }
+
+    @Test void failedReceiptWriteRollsBackAccountAndAllowsOriginalRequestRetry() throws Exception {
+        var service=at(T);
+        var request=open("external","rollback","rollback-account",0);
+        try (var cn=java.sql.DriverManager.getConnection("jdbc:sqlite:"+db()); var s=cn.createStatement()) {
+            s.executeUpdate("CREATE TRIGGER reject_open_receipt BEFORE INSERT ON account_open BEGIN SELECT RAISE(ABORT,'injected failure'); END");
+        }
+        assertThrows(io.github.valuetodays.points.application.port.StorageException.class,()->service.open(request));
+        error("ACCOUNT_NOT_FOUND",()->service.account("rollback-account"));
+        assertTrue(service.findOpen("external","rollback").isEmpty());
+        try (var cn=java.sql.DriverManager.getConnection("jdbc:sqlite:"+db()); var s=cn.createStatement()) {
+            s.executeUpdate("DROP TRIGGER reject_open_receipt");
+        }
+        var success=at(T.plusSeconds(1)).open(request);
+        assertEquals(T.plusSeconds(1),success.occurredAt());
+        assertEquals(success,at(T.plusSeconds(2)).findOpen("external","rollback").orElseThrow());
+    }
+
+    @Test void concurrentSameRequestReturnsOneOriginalReceipt() throws Exception {
+        var a=at(T); var b=at(T.plusSeconds(1));
+        var request=open("external","shared","account",2);
+        var pool=Executors.newFixedThreadPool(2);
+        var start=new CountDownLatch(1);
+        try {
+            var first=pool.submit(()->{ start.await(); return a.open(request); });
+            var second=pool.submit(()->{ start.await(); return b.open(request); });
+            start.countDown();
+            var original=first.get(20,TimeUnit.SECONDS);
+            assertEquals(original,second.get(20,TimeUnit.SECONDS));
+            assertEquals(original,a.findOpen("external","shared").orElseThrow());
+            assertEquals(original.account(),b.account("account"));
+            assertTrue(ledger(T.plusSeconds(2)).page(new Ledger.Filter("account")).transactions().isEmpty());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
 }

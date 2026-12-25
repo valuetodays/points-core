@@ -85,3 +85,9 @@
 - EXP-09E：升级旧库兼容、审计与真实 SQLite 事务竞争、更新外部接入测试使用正式开户；执行全量 CI；记录通过数和未覆盖边界。
 
 严格按 AGENTS.md：上述 L2 已确认，先新增 RED 场景再实现；内部表结构及代码组织由研发自行决定，最终测试数量以 CI 实际报告为准。
+
+## EXP-09A 实现及验证
+
+- 实现独立 `AccountLifecycle`/`AccountService` 开户和查询契约，使用原写事务保存账户及原始开户回执；旧账户保持 ACTIVE/修订号 0 和未知开户时间。不产生积分交易。
+- 新增 `AccountServiceTest` 首批 8 项；[RED #66](https://github.com/valuetodays/points-core/actions/runs/51727669892) 224 旧测试通过、8 项预期未实现失败（1 failure、7 errors）；[GREEN #67](https://github.com/valuetodays/points-core/actions/runs/51727758155) 232/232，零失败、错误及跳过。
+- 补测真实 SQLite 事务回滚（注入回执写入失败）与并发相同身份重放，待 CI。状态转换、状态门禁、关闭条件及旧库完整验收留待 EXP-09B～E，不把开户成功误称完整生命周期完成。

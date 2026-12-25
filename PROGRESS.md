@@ -49,4 +49,4 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 
 ## EXP-09 — 积分账户完整生命周期（研发中）
 
-[Issue #17](https://github.com/valuetodays/points-core/issues/17)、[实验草案](docs/experiments/EXP-09.md)。DEC-37～42 已确认；[正式决策](docs/decisions/0009-account-lifecycle.md)。EXP-09A 开户 RED 测试提交，实际 CI 待核查。
+[Issue #17](https://github.com/valuetodays/points-core/issues/17)、[实验草案](docs/experiments/EXP-09.md)。DEC-37～42 已确认；[正式决策](docs/decisions/0009-account-lifecycle.md)。EXP-09A 正式开户：[RED CI #66](https://github.com/valuetodays/points-core/actions/runs/51727669892) 224 旧测试通过、8 新测试预期未实现失败（1 failure、7 errors）；[GREEN CI #67](https://github.com/valuetodays/points-core/actions/runs/51727758155) 实际 232/232，零失败、错误、跳过。新增开户原子回滚、并发原请求两项补测待 CI。EXP-09B～E 尚未实施。
