@@ -156,4 +156,21 @@ class RewardFulfillmentTest {
         assertEquals(PersistentRewardFulfillment.requestFor(first),PersistentRewardFulfillment.requestFor(revision));
         assertNotEquals(PersistentRewardFulfillment.requestFor(first).requestId(),PersistentRewardFulfillment.requestFor(other).requestId());
     }
+    @Test void failedCompletionWriteLeavesRealCoreGrantAndUnknownOccupation() throws Exception {
+        open("account","b");
+        publish("a",100,100L);
+        var plan=receive("m","f","b","account").selections().getFirst().plan();
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("CREATE TRIGGER fail_success BEFORE UPDATE OF state ON marketing_reward_selection WHEN NEW.state='SUCCEEDED' BEGIN SELECT RAISE(ABORT,'injected'); END");
+        }
+        assertEquals("EVENT_STORAGE_FAILURE",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a")).code());
+        var request=PersistentRewardFulfillment.requestFor(plan);
+        assertEquals(request,core(T.plusSeconds(3)).findGrant(request.caller(),request.requestId()).orElseThrow().request());
+        assertEquals(new Quantity(100,2),core(T.plusSeconds(3)).balance("account"));
+        assertEquals(UNKNOWN,receive("alias","f","b","account").selections().getFirst().state());
+        assertEquals(0,rows("marketing_reward_completion"));
+        assertEquals("REWARD_OUTCOME_UNKNOWN",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(3)).fulfill(fact("f"),"a")).code());
+        assertEquals(1,core(T.plusSeconds(3)).assets("account").size());
+    }
+
 }

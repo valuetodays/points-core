@@ -154,7 +154,7 @@ public final class SqliteEventReceiptRepository implements EventReceiptRepositor
         }
     }
 
-    private static EventReceipt findFact(Connection c,BusinessEvent.FactIdentity fact) throws SQLException {
+    static EventReceipt findFact(Connection c,BusinessEvent.FactIdentity fact) throws SQLException {
         try (var s=c.prepareStatement("""
                 SELECT source,event_id,event_type,schema_version,occurred_at,validated_at,received_at,
                        subject_id,beneficiary_id,account_id
