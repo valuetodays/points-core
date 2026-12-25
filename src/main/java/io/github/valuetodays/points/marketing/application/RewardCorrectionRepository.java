@@ -1,0 +1,9 @@
+package io.github.valuetodays.points.marketing.application;
+
+import io.github.valuetodays.points.marketing.domain.BusinessEvent;
+import io.github.valuetodays.points.marketing.domain.EventReceiptResult;
+
+public interface RewardCorrectionRepository extends RewardFulfillmentRepository {
+    EventReceiptResult recordCorrection(BusinessEvent event,BusinessEvent.FactIdentity original,String campaignId);
+    Termination fenceCorrection(BusinessEvent.FactIdentity fact,String campaignId);
+}

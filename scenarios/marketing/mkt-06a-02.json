@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-06A-02",
+  "description": "Pending reward is cancelled and budget released once",
+  "given": {
+    "budget": 100,
+    "steps": [
+      {
+        "op": "open",
+        "account": "u"
+      },
+      {
+        "op": "receive",
+        "fact": "f",
+        "message": "m",
+        "account": "u"
+      },
+      {
+        "op": "correct",
+        "fact": "f",
+        "message": "c",
+        "correction": "c1",
+        "account": "u"
+      },
+      {
+        "op": "fulfill",
+        "fact": "f"
+      },
+      {
+        "op": "reconcileCorrection",
+        "fact": "f"
+      },
+      {
+        "op": "reconcileCorrection",
+        "fact": "f"
+      },
+      {
+        "op": "balance",
+        "account": "u"
+      },
+      {
+        "op": "receive",
+        "fact": "next",
+        "message": "next",
+        "account": "u"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.fulfill"
+  },
+  "then": {
+    "results": [
+      "OPEN",
+      "RECEIVED:PENDING",
+      "RECEIVED",
+      "REWARD_CORRECTED",
+      "FAILED_FINAL",
+      "FAILED_FINAL",
+      "BALANCE:0:0",
+      "RECEIVED:PENDING"
+    ]
+  }
+}

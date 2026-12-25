@@ -66,6 +66,18 @@ final class RewardFulfillmentScenarios {
                         }
                         actual.add("GRANT:"+grant.accountId()+":"+grant.batches().getFirst().originalQuantity().units());
                     }
+                    case "correct" -> {
+                        var correctionSchema=PersistentRewardCorrection.SCHEMA;
+                        var correction=new PersistentRewardCorrection(new BusinessEventValidator((s,e)->s.equals("trusted"),stepClock,
+                                List.of(correctionSchema)),repo,core);
+                        actual.add(correction.receive(step.path("source").asText("trusted"),new EventSubmission(
+                                step.required("message").textValue(),correctionSchema.factDomain(),step.required("correction").textValue(),
+                                correctionSchema.eventType(),1,at,"subject",account,account,
+                                Map.of("originalDomain","registration","originalFact",fact,"campaign","a"))).disposition().name());
+                    }
+                    case "reconcileCorrection" -> actual.add(new PersistentRewardCorrection(
+                            new BusinessEventValidator((s,e)->s.equals("trusted"),stepClock,List.of(PersistentRewardCorrection.SCHEMA)),
+                            repo,core).reconcile(new BusinessEvent.FactIdentity("registration",fact),"a").name());
                     case "terminate" -> actual.add(new PersistentRewardFulfillment(repo,core).terminateExpired(new BusinessEvent.FactIdentity("registration",fact),"a").name());
                     case "balance" -> actual.add("BALANCE:"+core.balance(account).units()+":"+core.assets(account).size());
                     default -> throw new IllegalArgumentException("Unknown step");

@@ -501,4 +501,82 @@ class RewardFulfillmentTest {
         assertEquals(1,ledger(T.plusSeconds(3)).page(new Ledger.Filter("account")).transactions().size());
     }
 
+
+    private PersistentRewardCorrection correction() {
+        var at=T.plusSeconds(1);
+        return new PersistentRewardCorrection(new BusinessEventValidator((s,e)->s.equals("trusted"),clock(at),
+                List.of(PersistentRewardCorrection.SCHEMA)),repo(),core(at));
+    }
+
+    private EventReceiptResult correct(String source,String message,String correctionId,String original,String beneficiary,String account) {
+        var schema=PersistentRewardCorrection.SCHEMA;
+        return correction().receive(source,new EventSubmission(message,schema.factDomain(),correctionId,schema.eventType(),1,T,
+                "subject",beneficiary,account,Map.of("originalDomain","registration","originalFact",original,"campaign","a")));
+    }
+
+    @Test void correctionBeforeOriginalBlocksOnlyTargetAndPersistsAcrossReopen() {
+        open("account","b");
+        publish("a",100,100L);
+        publish("b",200,200L);
+        assertEquals(EventReceiptResult.Disposition.RECEIVED,correct("trusted","c","c","f","b","account").disposition());
+        var selections=receive("m","f","b","account").selections();
+        assertEquals(List.of(FAILED_FINAL,PENDING),selections.stream().map(RewardIntakeResult.Selection::state).toList());
+        assertEquals("REWARD_CORRECTED",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a")).code());
+        assertEquals(200,fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"b").batches().getFirst().originalQuantity().units());
+        assertEquals(PENDING,receive("other","other","other","other").selections().getFirst().state());
+    }
+
+    @Test void correctionBlocksPendingExecutionAndReleasesOnlyAfterAuthoritativeLookup() {
+        open("account","b");
+        publish("a",100,100L);
+        receive("m","f","b","account");
+        correct("trusted","c","c","f","b","account");
+        assertEquals("REWARD_CORRECTED",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a")).code());
+        assertEquals(FAILED_FINAL,correction().reconcile(fact("f"),"a"));
+        assertEquals(FAILED_FINAL,correction().reconcile(fact("f"),"a"));
+        assertEquals(FAILED_FINAL,receive("m","f","b","account").selections().getFirst().state());
+        assertTrue(core(T.plusSeconds(2)).assets("account").isEmpty());
+        assertEquals(PENDING,receive("other","other","other","other").selections().getFirst().state());
+    }
+
+    @Test void correctionFindsCommittedGrantAndNeverReleasesSuccessfulOccupation() {
+        open("account","b");
+        publish("a",100,100L);
+        var plan=receive("m","f","b","account").selections().getFirst().plan();
+        var work=repo().begin(fact("f"),"a");
+        var original=core(T.plusSeconds(1)).grant(PersistentRewardFulfillment.requestFor(plan));
+        repo().endAttempt(fact("f"),"a",work.attemptId());
+        correct("trusted","c","c","f","b","account");
+        assertEquals("REWARD_CORRECTED",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(2)).recover(fact("f"),"a")).code());
+        assertEquals(SUCCEEDED,correction().reconcile(fact("f"),"a"));
+        assertEquals(original,fulfillment(T.plusSeconds(2)).recover(fact("f"),"a"));
+        assertEquals(BUDGET_INSUFFICIENT,receive("other","other","other","other").selections().getFirst().state());
+        assertEquals(100,core(T.plusSeconds(2)).balance("account").units());
+    }
+
+    @Test void correctionWithLiveAttemptCannotReleaseOrStartAnotherAttempt() {
+        open("account","b");
+        publish("a",100,100L);
+        receive("m","f","b","account");
+        var work=repo().begin(fact("f"),"a");
+        correct("trusted","c","c","f","b","account");
+        assertEquals("REWARD_EXECUTION_IN_PROGRESS",assertThrows(EventException.class,()->correction().reconcile(fact("f"),"a")).code());
+        assertEquals("REWARD_CORRECTED",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(2)).recover(fact("f"),"a")).code());
+        assertEquals(UNKNOWN,receive("m","f","b","account").selections().getFirst().state());
+        repo().endAttempt(fact("f"),"a",work.attemptId());
+        assertEquals(FAILED_FINAL,correction().reconcile(fact("f"),"a"));
+    }
+
+    @Test void untrustedMismatchAndConflictCannotCancelAnotherReward() {
+        open("account","b");
+        publish("a",100,100L);
+        receive("m","f","b","account");
+        assertEquals("UNTRUSTED_EVENT",assertThrows(EventException.class,()->correct("outsider","c","c","f","b","account")).code());
+        assertEquals("CORRECTION_ORIGINAL_MISMATCH",assertThrows(EventException.class,()->correct("trusted","c","c","f","other","account")).code());
+        assertEquals("CORRECTION_NOT_FOUND",assertThrows(EventException.class,()->correction().reconcile(fact("f"),"a")).code());
+        assertEquals(EventReceiptResult.Disposition.RECEIVED,correct("trusted","c","c","f","b","account").disposition());
+        assertEquals(EventReceiptResult.Disposition.MESSAGE_REPLAY,correct("trusted","c","c","f","b","account").disposition());
+        assertEquals(EventReceiptResult.Disposition.FACT_REPLAY,correct("trusted","alias","c","f","b","account").disposition());
+        assertEquals("FACT_CONFLICT",assertThrows(EventException.class,()->correct("trusted","different","c","other","b","account")).code());
+    }
 }

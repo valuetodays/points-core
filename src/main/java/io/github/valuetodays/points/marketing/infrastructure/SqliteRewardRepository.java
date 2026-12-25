@@ -15,7 +15,7 @@ import static io.github.valuetodays.points.marketing.application.RewardIntakeRes
 import static io.github.valuetodays.points.marketing.domain.EventReceiptResult.Disposition.RECEIVED;
 
 /** The qualification transaction owns the same writer lock as budget and frequency occupation. */
-public final class SqliteRewardRepository implements RewardIntakeRepository, RewardFulfillmentRepository {
+public final class SqliteRewardRepository implements RewardIntakeRepository, RewardCorrectionRepository {
     private static final ObjectMapper JSON=new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private final SqliteQualificationRepository qualifications;
     private final SqliteEventReceiptRepository receipts;
@@ -66,6 +66,16 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
         } catch (SQLException ex) {
             throw failure(ex);
         }
+    }
+
+    @Override
+    public EventReceiptResult recordCorrection(BusinessEvent event,BusinessEvent.FactIdentity original,String campaignId) {
+        throw new EventException("CORRECTION_NOT_IMPLEMENTED");
+    }
+
+    @Override
+    public RewardFulfillmentRepository.Termination fenceCorrection(BusinessEvent.FactIdentity fact,String campaignId) {
+        throw new EventException("CORRECTION_NOT_IMPLEMENTED");
     }
 
     @Override
