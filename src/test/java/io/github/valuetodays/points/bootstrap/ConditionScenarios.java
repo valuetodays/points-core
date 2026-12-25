@@ -35,7 +35,7 @@ final class ConditionScenarios {
         assertEquals(text(scenario.then().required("result")),result);
     }
 
-    private static Condition condition(JsonNode node) {
+    static Condition condition(JsonNode node) {
         var op = text(node.required("op"));
         if (op.equals("AND") || op.equals("OR")) {
             fields(node,Set.of("op","children"));

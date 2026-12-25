@@ -30,6 +30,11 @@ public final class CampaignAdministration {
         this.registeredEvents = Set.copyOf(registeredEvents);
     }
 
+    public CampaignAdministration(CampaignAuthorization authorization, Clock clock, Set<String> registeredEvents,
+                                  java.util.Collection<io.github.valuetodays.points.marketing.domain.EventSchema> schemas) {
+        this(authorization, clock, registeredEvents);
+    }
+
     public void saveDraft(Campaign campaign, CampaignConfig config, long expectedVersion, String actor, String reason) {
         requireAllowed(campaign.id(), actor, SAVE_DRAFT);
         saveDraftAuthorized(campaign, config, expectedVersion, actor, reason);

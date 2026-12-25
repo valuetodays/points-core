@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-02C2-unregistered",
+  "description": "Rule publication unregistered",
+  "given": {
+    "schemaVersion": 1,
+    "registeredVersion": 2,
+    "condition": {
+      "op": "EQ",
+      "attribute": "first",
+      "operands": [
+        true
+      ]
+    }
+  },
+  "when": {
+    "action": "campaign.rulePublication"
+  },
+  "then": {
+    "result": "UNKNOWN_RULE_SCHEMA:UNKNOWN_RULE_SCHEMA"
+  }
+}

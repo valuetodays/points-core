@@ -25,6 +25,13 @@ public final class PersistentCampaignAdministration {
         this.administration = new CampaignAdministration(authorization, clock, registeredEvents);
     }
 
+    public PersistentCampaignAdministration(CampaignRepository repository, CampaignAuthorization authorization,
+                                            Clock clock, Set<String> registeredEvents,
+                                            java.util.Collection<io.github.valuetodays.points.marketing.domain.EventSchema> schemas) {
+        this.repository = Objects.requireNonNull(repository);
+        this.administration = new CampaignAdministration(authorization, clock, registeredEvents, schemas);
+    }
+
     public void createDraft(String id, CampaignConfig config, String actor, String reason) {
         administration.requireAllowed(id, actor, SAVE_DRAFT);
         repository.createWithOperation(id, campaign -> {
