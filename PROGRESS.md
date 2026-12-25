@@ -47,6 +47,6 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 [Issue #15](https://github.com/valuetodays/points-core/issues/15)、[验收计划](docs/experiments/EXP-08.md)。新增 8 项外部业务契约集成测试，仅测试及文档；识别未实现的正式开户、账户状态、可靠事件和迁移等边界，[Push CI #59](https://github.com/valuetodays/points-core/actions/runs/51722749233) 和 [PR CI #60](https://github.com/valuetodays/points-core/actions/runs/51722772446) 实际 224/224，零失败、错误及跳过。最终 [Push CI #61](https://github.com/valuetodays/points-core/actions/runs/51722889151)、[PR CI #62](https://github.com/valuetodays/points-core/actions/runs/51722896254) 均 224/224。PR #16 已合并至 main `a2b842aca79cef8db4cbdcf78daed50addefb712`；[Main CI #63](https://github.com/valuetodays/points-core/actions/runs/51726708371) 实测 224/224，零失败、错误及跳过，18 秒。Issue #15 已关闭。
 
 
-## EXP-09 — 积分账户完整生命周期（L2 决策待确认）
+## EXP-09 — 积分账户完整生命周期（研发中）
 
-[Issue #17](https://github.com/valuetodays/points-core/issues/17)、[实验草案](docs/experiments/EXP-09.md)。DEC-37～42 为候选规则，尚未确认；未新增生产代码或测试。
+[Issue #17](https://github.com/valuetodays/points-core/issues/17)、[实验草案](docs/experiments/EXP-09.md)。DEC-37～42 已确认；[正式决策](docs/decisions/0009-account-lifecycle.md)。EXP-09A 开户 RED 测试提交，实际 CI 待核查。
