@@ -84,6 +84,6 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 
 [阶段计划](docs/experiments/MKT-01.md) / [验收矩阵](docs/acceptance/marketing-mkt-01.md)。原子创建首份草稿、授权优先、独立读权限、不可变读视图、持久化全生命周期。7 项 Java 应用集成 + 2 项 JSON 场景；[RED #127](https://github.com/valuetodays/points-core/actions/runs/51752213032) 原 308 通过、新增 9 项预期失败。[GREEN Push #128](https://github.com/valuetodays/points-core/actions/runs/51752449478)、[GREEN PR #129](https://github.com/valuetodays/points-core/actions/runs/51752454425) 均实测 317/317，零失败、错误、跳过（Maven 18.582s / 10.630s）。 [PR #27](https://github.com/valuetodays/points-core/pull/27)；最终合并及 Main CI 见 PR/Issue #20。MKT-02 后续业务事件与条件，未覆盖边界留在验收矩阵。
 
-## MKT-02A1 — 可信事件协议与来源边界（研发中）
+## MKT-02A1 — 可信事件协议与来源边界（实现及测试完成）
 
-[阶段计划](docs/experiments/MKT-02.md)。基线 [Main #132](https://github.com/valuetodays/points-core/actions/runs/51752728107) 317/317。10 项 Java、4 项 JSON；独立消息/事实身份、注册 schema、来源/归属授权、精确属性及可信时钟验证。[RED #135](https://github.com/valuetodays/points-core/actions/runs/51753990521) 原 317 通过、新增 14 预期失败，GREEN 待核查。下一步 A2 SQLite 去重，不宣称已完成持久化受理或条件规则。
+[阶段计划](docs/experiments/MKT-02.md)。基线 [Main #132](https://github.com/valuetodays/points-core/actions/runs/51752728107) 317/317。10 项 Java、4 项 JSON；独立消息/事实身份、注册 schema、来源/归属授权、精确属性及可信时钟验证。[RED #135](https://github.com/valuetodays/points-core/actions/runs/51753990521) 原 317 通过、新增 14 预期失败，[GREEN Push #136](https://github.com/valuetodays/points-core/actions/runs/51754203064)、[GREEN PR #137](https://github.com/valuetodays/points-core/actions/runs/51754206610) 实测 331/331，零失败、错误、跳过（Maven 13.410s / 10.275s）。[PR #28](https://github.com/valuetodays/points-core/pull/28)；最终合并及 main CI 见 Issue #20。下一步 A2 SQLite 去重，不宣称已完成持久化受理或条件规则。

@@ -17,4 +17,4 @@
 - 发生时间为 UTC 绝对微秒，未来或超精度拒绝；可信 Clock 截断到微秒，验证时间不是首次持久化受理时间，不进入事实身份。活动时效另行判定。
 - A1 返回不可变验证快照，不持久化、不分配积分、不判断活动是否命中。内部 Java 记录不是安全凭证，对外只暴露认证适配器包装的验证/受理入口；不能接受调用方自行构造的快照绕过校验。
 
-[RED #135](https://github.com/valuetodays/points-core/actions/runs/51753990521)：331 项，原 317 项通过，新增 14 项预期失败（6 failures、8 errors），零跳过。10 项 Java 测试、4 项独立 JSON 场景。GREEN 待核查。
+[RED #135](https://github.com/valuetodays/points-core/actions/runs/51753990521)：331 项，原 317 项通过，新增 14 项预期失败（6 failures、8 errors），零跳过。10 项 Java 测试、4 项独立 JSON 场景。[GREEN Push #136](https://github.com/valuetodays/points-core/actions/runs/51754203064)、[GREEN PR #137](https://github.com/valuetodays/points-core/actions/runs/51754206610) 实测 331/331，零失败、错误、跳过（Maven 13.410s / 10.275s）。[PR #28](https://github.com/valuetodays/points-core/pull/28)；最终合并及 main CI 见 Issue #20。
