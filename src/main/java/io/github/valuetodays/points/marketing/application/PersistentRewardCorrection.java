@@ -114,7 +114,7 @@ public final class PersistentRewardCorrection {
                 new RewardRevocationResult(allocation.quantity(),receipt.id(),null));
     }
 
-    private static void verifyRevocation(Correction.Revoke request,Correction.RevokeReceipt receipt) {
+    static void verifyRevocation(Correction.Revoke request,Correction.RevokeReceipt receipt) {
         var allocation=request.allocations().getFirst();
         if (!request.equals(receipt.request()) || receipt.effects().size()!=1) {
             throw new EventException("REWARD_REVOCATION_MISMATCH");
