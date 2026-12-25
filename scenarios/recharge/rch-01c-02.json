@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-01C-02",
+  "description": "Restricted and closed accounts reject new orders; restore allows retry",
+  "given": {
+    "steps": [
+      {
+        "op": "package",
+        "at": 0
+      },
+      {
+        "op": "open",
+        "at": 0,
+        "account": "a",
+        "ownerType": "user",
+        "ownerId": "u",
+        "scale": 0
+      },
+      {
+        "op": "open",
+        "at": 0,
+        "account": "b",
+        "ownerType": "user",
+        "ownerId": "u",
+        "scale": 0
+      },
+      {
+        "op": "transition",
+        "at": 1,
+        "account": "a",
+        "action": "RESTRICT",
+        "revision": 0
+      },
+      {
+        "op": "transition",
+        "at": 1,
+        "account": "b",
+        "action": "CLOSE",
+        "revision": 0
+      },
+      {
+        "op": "create",
+        "at": 2,
+        "key": "q1",
+        "order": "o1",
+        "account": "a"
+      },
+      {
+        "op": "create",
+        "at": 2,
+        "key": "q2",
+        "order": "o2",
+        "account": "b"
+      },
+      {
+        "op": "transition",
+        "at": 3,
+        "account": "a",
+        "action": "RESTORE",
+        "revision": 1
+      },
+      {
+        "op": "create",
+        "at": 4,
+        "key": "q1",
+        "order": "o1",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.accountGate"
+  },
+  "then": {
+    "results": [
+      "PACKAGE",
+      "OPEN",
+      "OPEN",
+      "RESTRICTED",
+      "CLOSED",
+      "ACCOUNT_RESTRICTED",
+      "ACCOUNT_CLOSED",
+      "ACTIVE",
+      "o1:a:1000:WAITING:1804"
+    ]
+  }
+}
