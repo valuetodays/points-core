@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP02-S007",
+  "description": "累计溢出回滚",
+  "given": {
+    "accounts": [
+      {
+        "id": "a",
+        "ownerType": "subject",
+        "ownerId": "one",
+        "scale": 2
+      },
+      {
+        "id": "b",
+        "ownerType": "subject",
+        "ownerId": "one",
+        "scale": 2
+      }
+    ],
+    "requests": [
+      {
+        "caller": "c",
+        "requestId": "max",
+        "accountId": "a",
+        "items": [
+          {
+            "nature": "gift",
+            "sourceDomain": "external",
+            "sourceType": "new-event",
+            "sourceReference": "r",
+            "units": "9223372036854775807",
+            "scale": 2
+          }
+        ]
+      },
+      {
+        "caller": "c",
+        "requestId": "over",
+        "accountId": "a",
+        "items": [
+          {
+            "nature": "gift",
+            "sourceDomain": "external",
+            "sourceType": "new-event",
+            "sourceReference": "r",
+            "units": "1",
+            "scale": 2
+          }
+        ]
+      }
+    ]
+  },
+  "when": {
+    "action": "grant.sequence"
+  },
+  "then": {
+    "results": [
+      "APPLIED",
+      "QUANTITY_OVERFLOW"
+    ],
+    "balances": [
+      "9223372036854775807",
+      "0"
+    ],
+    "assetCounts": [
+      1,
+      0
+    ]
+  }
+}

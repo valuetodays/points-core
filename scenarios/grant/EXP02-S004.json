@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP02-S004",
+  "description": "空账户查询",
+  "given": {
+    "accounts": [
+      {
+        "id": "a",
+        "ownerType": "subject",
+        "ownerId": "one",
+        "scale": 2
+      },
+      {
+        "id": "b",
+        "ownerType": "subject",
+        "ownerId": "one",
+        "scale": 2
+      }
+    ],
+    "requests": []
+  },
+  "when": {
+    "action": "grant.sequence"
+  },
+  "then": {
+    "results": [],
+    "balances": [
+      "0",
+      "0"
+    ],
+    "assetCounts": [
+      0,
+      0
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+package io.github.valuetodays.points.application.port;
+
+import io.github.valuetodays.points.application.GrantReceipt;
+import io.github.valuetodays.points.domain.*;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
+
+/** Transaction-scoped ports. Implementations must serialize competing account writes and request identity checks. */
+public interface GrantStore {
+    interface Read {
+        Optional<PointsAccount> account(String id);
+        Optional<GrantReceipt> grant(String caller, String requestId);
+        List<AssetBatch> assets(String accountId);
+        Quantity balance(PointsAccount account);
+    }
+
+    interface Write extends Read {
+        void append(GrantReceipt receipt);
+    }
+
+    <T> T write(Function<Write, T> fn);
+    <T> T read(Function<Read, T> fn);
+}

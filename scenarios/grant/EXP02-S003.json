@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP02-S003",
+  "description": "调用方隔离",
+  "given": {
+    "accounts": [
+      {
+        "id": "a",
+        "ownerType": "subject",
+        "ownerId": "one",
+        "scale": 2
+      },
+      {
+        "id": "b",
+        "ownerType": "subject",
+        "ownerId": "one",
+        "scale": 2
+      }
+    ],
+    "requests": [
+      {
+        "caller": "c",
+        "requestId": "r",
+        "accountId": "a",
+        "items": [
+          {
+            "nature": "paid",
+            "sourceDomain": "external",
+            "sourceType": "new-event",
+            "sourceReference": "r",
+            "units": "125",
+            "scale": 2
+          },
+          {
+            "nature": "gift",
+            "sourceDomain": "external",
+            "sourceType": "new-event",
+            "sourceReference": "r",
+            "units": "50",
+            "scale": 2
+          }
+        ]
+      },
+      {
+        "caller": "other",
+        "requestId": "r",
+        "accountId": "b",
+        "items": [
+          {
+            "nature": "gift",
+            "sourceDomain": "external",
+            "sourceType": "new-event",
+            "sourceReference": "r",
+            "units": "50",
+            "scale": 2
+          }
+        ]
+      }
+    ]
+  },
+  "when": {
+    "action": "grant.sequence"
+  },
+  "then": {
+    "results": [
+      "APPLIED",
+      "APPLIED"
+    ],
+    "balances": [
+      "175",
+      "50"
+    ],
+    "assetCounts": [
+      2,
+      1
+    ]
+  }
+}

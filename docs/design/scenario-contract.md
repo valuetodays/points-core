@@ -14,3 +14,8 @@ EXP-00 唯一动作是测试基础设施用的 bootstrap.sqliteRoundTrip：given
 - quantity.parse：given = {scale, amount}；quantity.add / quantity.subtract 增加 operand。amount/operand 是无符号十进制字符串，scale 是 0～18 整数；then 为 {units, decimal}（字符串）或 {error}（稳定领域错误代码）。拒绝指数、负数、前置零及超过约定精度的小数位；不隐式舍入。
 - foundation.persistBatch：验证账户及独立批次的原始元数据保存并重开读取；明确给出 accountId、ownerType、ownerId、scale、batchId、nature、sourceDomain、sourceType、sourceReference、amount；then 给出相同标识、状态及精确最小单位 units。它不是发放操作，尚不形成余额或交易流水。
 - Java 以独立的实际输入解析和业务计算对比 then；不以 then 生成实际输出。
+
+## EXP-02 扩展
+
+- grant.sequence：given.accounts 是账户数组（id、ownerType、ownerId、scale）；given.requests 是按顺序执行的发放请求数组（caller、requestId、accountId、items）。每个 item 包含 nature、sourceDomain、sourceType、sourceReference、units（最小单位的无符号十进制字符串）、scale（整数）。when 仅包含 action。
+- then.results 对应各请求，值为 APPLIED、REPLAY 或稳定领域错误代码；then.balances（最小单位字符串）、then.assetCounts（整数）均按给定账户顺序排列。最终结果从重开 SQLite 后真实查询取得，不从 then 推算。

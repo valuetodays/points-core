@@ -76,6 +76,10 @@ final class ScenarioRunner {
 
     static void execute(Scenario scenario, Path db) throws Exception {
         String action = scenario.when().get("action").asText();
+        if ("grant.sequence".equals(action)) {
+            GrantScenarios.execute(scenario, db);
+            return;
+        }
         if (FoundationScenarios.handles(action)) {
             FoundationScenarios.execute(scenario, db);
             return;
