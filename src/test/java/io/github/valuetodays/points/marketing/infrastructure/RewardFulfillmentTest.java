@@ -579,4 +579,57 @@ class RewardFulfillmentTest {
         assertEquals(EventReceiptResult.Disposition.FACT_REPLAY,correct("trusted","alias","c","f","b","account").disposition());
         assertEquals("FACT_CONFLICT",assertThrows(EventException.class,()->correct("trusted","different","c","other","b","account")).code());
     }
+
+    @Test void correctionLookupFindsCoreCommitEvenWhenOriginalAttemptMarkerSurvives() {
+        open("account","b");
+        publish("a",100,100L);
+        receive("m","f","b","account");
+        var work=repo().begin(fact("f"),"a");
+        var grant=core(T.plusSeconds(1)).grant(PersistentRewardFulfillment.requestFor(work.plan()));
+        correct("trusted","c","c","f","b","account");
+        assertEquals(SUCCEEDED,correction().reconcile(fact("f"),"a"));
+        assertEquals(grant,fulfillment(T.plusSeconds(2)).recover(fact("f"),"a"));
+        assertEquals(100,core(T.plusSeconds(2)).balance("account").units());
+        assertEquals(BUDGET_INSUFFICIENT,receive("next","next","other","other").selections().getFirst().state());
+    }
+
+    @Test void correctionDoesNotTreatLegacyUnknownAsEmptyProof() {
+        open("account","b");
+        publish("a",100,100L);
+        receive("m","f","b","account");
+        repo().recordTrustedOutcome(fact("f"),"a",SqliteRewardRepository.TrustedOutcome.UNKNOWN);
+        correct("trusted","c","c","f","b","account");
+        assertEquals("REWARD_TERMINATION_UNPROVEN",assertThrows(EventException.class,()->correction().reconcile(fact("f"),"a")).code());
+        assertEquals("REWARD_CORRECTED",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(2)).recover(fact("f"),"a")).code());
+        assertEquals(UNKNOWN,receive("m","f","b","account").selections().getFirst().state());
+        assertEquals(BUDGET_INSUFFICIENT,receive("next","next","other","other").selections().getFirst().state());
+    }
+
+    @Test void correctionReceiptAndAssociationRollbackTogether() throws Exception {
+        open("account","b");
+        publish("a",100,100L);
+        repo();
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("CREATE TRIGGER fail_correction BEFORE INSERT ON marketing_reward_correction BEGIN SELECT RAISE(ABORT,'injected'); END");
+        }
+        assertEquals("EVENT_STORAGE_FAILURE",assertThrows(EventException.class,()->correct("trusted","c","c","f","b","account")).code());
+        assertEquals(0,rows("marketing_event_fact"));
+        assertEquals(0,rows("marketing_event_message"));
+        assertEquals(0,rows("marketing_reward_correction"));
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("DROP TRIGGER fail_correction");
+        }
+        assertEquals(EventReceiptResult.Disposition.RECEIVED,correct("trusted","c","c","f","b","account").disposition());
+        assertEquals(FAILED_FINAL,receive("m","f","b","account").selections().getFirst().state());
+    }
+
+    @Test void earlyCorrectionForDifferentAccountDoesNotBlockOriginal() {
+        open("account","b");
+        publish("a",100,100L);
+        correct("trusted","c","c","f","b","other");
+        assertEquals(PENDING,receive("m","f","b","account").selections().getFirst().state());
+        assertEquals("CORRECTION_NOT_FOUND",assertThrows(EventException.class,()->correction().reconcile(fact("f"),"a")).code());
+        correct("trusted","c2","c2","f","b","account");
+        assertEquals(FAILED_FINAL,correction().reconcile(fact("f"),"a"));
+    }
 }
