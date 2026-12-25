@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP02-S005",
+  "description": "缺失账户拒绝",
+  "given": {
+    "accounts": [
+      {
+        "id": "a",
+        "ownerType": "subject",
+        "ownerId": "one",
+        "scale": 2
+      },
+      {
+        "id": "b",
+        "ownerType": "subject",
+        "ownerId": "one",
+        "scale": 2
+      }
+    ],
+    "requests": [
+      {
+        "caller": "c",
+        "requestId": "r",
+        "accountId": "missing",
+        "items": [
+          {
+            "nature": "gift",
+            "sourceDomain": "external",
+            "sourceType": "new-event",
+            "sourceReference": "r",
+            "units": "50",
+            "scale": 2
+          }
+        ]
+      }
+    ]
+  },
+  "when": {
+    "action": "grant.sequence"
+  },
+  "then": {
+    "results": [
+      "ACCOUNT_NOT_FOUND"
+    ],
+    "balances": [
+      "0",
+      "0"
+    ],
+    "assetCounts": [
+      0,
+      0
+    ]
+  }
+}

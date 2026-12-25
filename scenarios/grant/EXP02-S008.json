@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP02-S008",
+  "description": "同来源不同请求分别生效",
+  "given": {
+    "accounts": [
+      {
+        "id": "a",
+        "ownerType": "subject",
+        "ownerId": "one",
+        "scale": 2
+      },
+      {
+        "id": "b",
+        "ownerType": "subject",
+        "ownerId": "one",
+        "scale": 2
+      }
+    ],
+    "requests": [
+      {
+        "caller": "c",
+        "requestId": "r1",
+        "accountId": "a",
+        "items": [
+          {
+            "nature": "gift",
+            "sourceDomain": "external",
+            "sourceType": "new-event",
+            "sourceReference": "r",
+            "units": "20",
+            "scale": 2
+          }
+        ]
+      },
+      {
+        "caller": "c",
+        "requestId": "r2",
+        "accountId": "a",
+        "items": [
+          {
+            "nature": "gift",
+            "sourceDomain": "external",
+            "sourceType": "new-event",
+            "sourceReference": "r",
+            "units": "30",
+            "scale": 2
+          }
+        ]
+      }
+    ]
+  },
+  "when": {
+    "action": "grant.sequence"
+  },
+  "then": {
+    "results": [
+      "APPLIED",
+      "APPLIED"
+    ],
+    "balances": [
+      "50",
+      "0"
+    ],
+    "assetCounts": [
+      2,
+      0
+    ]
+  }
+}
