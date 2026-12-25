@@ -224,12 +224,11 @@ public final class Campaign {
                     problems.add("PAYMENT_RULE_SCHEMA_MISMATCH");
                 }
             }
-            for (var revision:revisions) {
-                var previous=revision.config().proportionalReward();
-                if (previous!=null && (!previous.currency().equals(draft.proportionalReward().currency())
-                        || previous.paymentScale()!=draft.proportionalReward().paymentScale())) {
+            if (!revisions.isEmpty()) {
+                var first=revisions.getFirst().config().proportionalReward();
+                if (first!=null && (!first.currency().equals(draft.proportionalReward().currency())
+                        || first.paymentScale()!=draft.proportionalReward().paymentScale())) {
                     problems.add("PAYMENT_UNIT_CHANGE");
-                    break;
                 }
             }
         }

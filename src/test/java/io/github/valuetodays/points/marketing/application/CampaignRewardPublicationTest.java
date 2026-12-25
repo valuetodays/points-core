@@ -105,6 +105,42 @@ class CampaignRewardPublicationTest {
             assertEquals(1,c.revisions().size());
         }
     }
+    @Test void fixedRewardCanChangeQuantityButCannotBecomeProportional() {
+        var a=app(T,BINDING);
+        var first=new CampaignConfig(TYPE,100L,2,T,T.plusSeconds(60));
+        var second=new CampaignConfig(TYPE,200L,2,T,T.plusSeconds(60));
+        a.createDraft("a",first,"ops","draft");
+        a.publish("a",1,"ops","publish");
+        var b=app(T.plusSeconds(1),BINDING);
+        b.saveDraft("a",second,2,"ops","change quantity");
+        assertTrue(b.preview("a",3,"ops").valid());
+        b.publish("a",3,"ops","publish");
+        b.saveDraft("a",cfg(ratio(5,"CNY",2),BINDING),4,"ops","try switch");
+        assertEquals(List.of("REWARD_TYPE_CHANGE"),b.preview("a",5,"ops").problems());
+        assertEquals("INVALID_CONFIG",campaignError(()->b.publish("a",5,"ops","reject")));
+        var history=repo().find("a").orElseThrow();
+        assertEquals(List.of(first,second),history.revisions().stream().map(CampaignRevision::config).toList());
+        assertEquals(5,history.version());
+    }
+
+    @Test void proportionalRewardCanChangeParametersButCannotBecomeFixed() {
+        var a=app(T,BINDING);
+        var first=cfg(ratio(5,"CNY",2),BINDING);
+        var second=cfg(new RewardPolicy.Proportional("CNY",2,2,7,3,200L,4000L),BINDING);
+        a.createDraft("a",first,"ops","draft");
+        a.publish("a",1,"ops","publish");
+        var b=app(T.plusSeconds(1),BINDING);
+        b.saveDraft("a",second,2,"ops","change ratio threshold cap");
+        assertTrue(b.preview("a",3,"ops").valid());
+        b.publish("a",3,"ops","publish");
+        b.saveDraft("a",new CampaignConfig(TYPE,100L,2,T,T.plusSeconds(60)),4,"ops","try switch");
+        assertEquals(List.of("REWARD_TYPE_CHANGE"),b.preview("a",5,"ops").problems());
+        assertEquals("INVALID_CONFIG",campaignError(()->b.publish("a",5,"ops","reject")));
+        var history=repo().find("a").orElseThrow();
+        assertEquals(List.of(first,second),history.revisions().stream().map(CampaignRevision::config).toList());
+        assertEquals(5,history.version());
+    }
+
     @Test void actualPaymentFactMustHaveExactSchemaAndValues() {
         var c=new Campaign("a");
         c.saveDraft(cfg(ratio(5,"CNY",2),BINDING),0,T);
