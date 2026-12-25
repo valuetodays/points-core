@@ -7,18 +7,36 @@ import java.util.List;
 public final class FrequencyEvaluator {
     public List<FrequencyAssessment> assessAll(String campaignId, BusinessEvent candidate,
                                                List<FrequencyPolicy> policies, List<FrequencyParticipation> history) {
-        throw new UnsupportedOperationException("RED: combined frequency evaluation");
+        var problems=FrequencyConfiguration.problems(policies);
+        if (!problems.isEmpty()) {
+            throw new CampaignException(problems.getFirst());
+        }
+        // Validate the candidate/history even when no limits are configured.
+        validate(campaignId,candidate,history);
+        if (policies.isEmpty()) {
+            assess(campaignId,candidate,new FrequencyPolicy(FrequencyPolicy.Period.CAMPAIGN,Long.MAX_VALUE,"UTC"),history);
+            return List.of();
+        }
+        return policies.stream().sorted(java.util.Comparator.comparing(FrequencyPolicy::period))
+                .map(policy->assess(campaignId,candidate,policy,history)).toList();
     }
 
-    public FrequencyAssessment assess(String campaignId, BusinessEvent candidate, FrequencyPolicy policy,
-                                      List<FrequencyParticipation> history) {
+    private static void validate(String campaignId,BusinessEvent candidate,List<FrequencyParticipation> history) {
         if (FrequencyParticipation.blank(campaignId) || candidate == null
                 || FrequencyParticipation.blank(candidate.beneficiaryId())
-                || !FrequencyParticipation.validFact(candidate.fact()) || policy == null) {
+                || !FrequencyParticipation.validFact(candidate.fact())) {
             throw new EventException("INVALID_FREQUENCY_CANDIDATE");
         }
         if (history == null) {
             throw new EventException("INVALID_FREQUENCY_HISTORY");
+        }
+    }
+
+    public FrequencyAssessment assess(String campaignId, BusinessEvent candidate, FrequencyPolicy policy,
+                                      List<FrequencyParticipation> history) {
+        validate(campaignId,candidate,history);
+        if (policy == null) {
+            throw new EventException("INVALID_FREQUENCY_CANDIDATE");
         }
         var bucket = policy.bucketStart(candidate.occurredAt());
         var seen = new HashSet<BusinessEvent.FactIdentity>();

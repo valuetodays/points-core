@@ -225,6 +225,11 @@ public final class Campaign {
         if (validScale && !revisions.isEmpty() && draft.scale() != revisions.get(0).config().scale()) {
             problems.add("SCALE_CHANGE");
         }
+        problems.addAll(FrequencyConfiguration.problems(draft.frequencyPolicies()));
+        if (!revisions.isEmpty() && !FrequencyConfiguration.sameStructure(
+                revisions.getFirst().config().frequencyPolicies(), draft.frequencyPolicies())) {
+            problems.add("FREQUENCY_STRUCTURE_CHANGE");
+        }
         if (draft.ruleSchema() != null || draft.condition() != null) {
             if (draft.ruleSchema() == null || draft.condition() == null) {
                 problems.add("INCOMPLETE_RULE_CONFIG");
