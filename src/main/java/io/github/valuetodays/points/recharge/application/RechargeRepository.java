@@ -29,5 +29,9 @@ public interface RechargeRepository {
         boolean hasAcceptedPayment(OwnerRef beneficiary);
         void insertPayment(PaymentReceipt receipt);
         void insertPaymentMessage(String source,String messageId,String paymentId);
+        Optional<PurchaseWork> purchaseByPayment(String paymentId);
+        void insertPurchase(PurchaseWork work);
+        void markPurchaseUnknown(String paymentId);
+        void completePurchase(String paymentId,String grantId,String batchId);
     }
 }

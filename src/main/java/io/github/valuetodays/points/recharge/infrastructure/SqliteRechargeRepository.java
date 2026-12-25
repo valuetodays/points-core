@@ -3,6 +3,7 @@ package io.github.valuetodays.points.recharge.infrastructure;
 import io.github.valuetodays.points.domain.OwnerRef;
 import io.github.valuetodays.points.domain.Quantity;
 import io.github.valuetodays.points.recharge.application.RechargeRepository;
+import io.github.valuetodays.points.recharge.application.PurchaseWork;
 import io.github.valuetodays.points.recharge.domain.*;
 import java.nio.file.Path;
 import java.sql.*;
@@ -83,6 +84,30 @@ public final class SqliteRechargeRepository implements RechargeRepository {
                         PRIMARY KEY(source,message_id)
                     ) STRICT
                     """);
+                // A pre-RCH-03 database has immutable accepted payments but no purchase table.
+                boolean newPurchaseTable;
+                try (var rows=st.executeQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='recharge_purchase'")) {
+                    newPurchaseTable=!rows.next();
+                }
+                st.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS recharge_purchase (
+                        payment_id TEXT PRIMARY KEY NOT NULL REFERENCES recharge_payment(payment_id),
+                        request_id TEXT NOT NULL UNIQUE, account_id TEXT NOT NULL,
+                        point_units INTEGER NOT NULL CHECK(point_units>0),
+                        point_scale INTEGER NOT NULL CHECK(point_scale BETWEEN 0 AND 18),
+                        state TEXT NOT NULL CHECK(state IN ('PENDING','UNKNOWN','SUCCEEDED')),
+                        grant_id TEXT, batch_id TEXT,
+                        CHECK((state='SUCCEEDED' AND grant_id IS NOT NULL AND batch_id IS NOT NULL)
+                              OR (state!='SUCCEEDED' AND grant_id IS NULL AND batch_id IS NULL))
+                    ) STRICT
+                    """);
+                if (newPurchaseTable) {
+                    st.executeUpdate("""
+                        INSERT INTO recharge_purchase(payment_id,request_id,account_id,point_units,point_scale,state)
+                        SELECT p.payment_id,'purchase:v1:'||p.payment_id,o.account_id,o.point_units,o.point_scale,'PENDING'
+                        FROM recharge_payment p JOIN recharge_order o ON o.id=p.order_id WHERE p.outcome='ACCEPTED'
+                        """);
+                }
                 return null;
             } catch (SQLException e) {
                 throw failure(e);
@@ -306,6 +331,34 @@ public final class SqliteRechargeRepository implements RechargeRepository {
         public void insertPaymentMessage(String source,String messageId,String paymentId) {
             mutate("INSERT INTO recharge_payment_message(source,message_id,payment_id) VALUES(?,?,?)",
                     source,messageId,paymentId);
+        }
+        @Override
+        public Optional<PurchaseWork> purchaseByPayment(String paymentId) {
+            return query("SELECT * FROM recharge_purchase WHERE payment_id=?",
+                    row -> new PurchaseWork(row.getString("payment_id"),row.getString("request_id"),
+                            row.getString("account_id"),points(row),PurchaseWork.State.valueOf(row.getString("state")),
+                            row.getString("grant_id"),row.getString("batch_id")),paymentId);
+        }
+
+        @Override
+        public void insertPurchase(PurchaseWork work) {
+            mutate("""
+                INSERT INTO recharge_purchase(payment_id,request_id,account_id,point_units,point_scale,state)
+                VALUES(?,?,?,?,?,'PENDING')
+                """,work.paymentId(),work.requestId(),work.accountId(),work.points().units(),work.points().scale());
+        }
+
+        @Override
+        public void markPurchaseUnknown(String paymentId) {
+            mutate("UPDATE recharge_purchase SET state='UNKNOWN' WHERE payment_id=? AND state='PENDING'",paymentId);
+        }
+
+        @Override
+        public void completePurchase(String paymentId,String grantId,String batchId) {
+            mutate("""
+                UPDATE recharge_purchase SET state='SUCCEEDED',grant_id=?,batch_id=?
+                WHERE payment_id=? AND state='UNKNOWN'
+                """,grantId,batchId,paymentId);
         }
     }
 }

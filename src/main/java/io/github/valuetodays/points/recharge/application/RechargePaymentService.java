@@ -44,6 +44,9 @@ public final class RechargePaymentService {
             boolean first=outcome==PaymentReceipt.Outcome.ACCEPTED && !tx.hasAcceptedPayment(order.beneficiary());
             var receipt=new PaymentReceipt(fact,outcome,now,first);
             tx.insertPayment(receipt);
+            if (outcome==PaymentReceipt.Outcome.ACCEPTED) {
+                tx.insertPurchase(PurchaseWork.pending(fact.paymentId(),order));
+            }
             tx.insertPaymentMessage(source,messageId,fact.paymentId());
             return receipt;
         });

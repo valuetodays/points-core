@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-03-03",
+  "description": "Anomalous payment creates no purchase and closed account cannot grant",
+  "given": {
+    "steps": [
+      {
+        "op": "package",
+        "at": 0,
+        "key": "p1",
+        "money": 10000,
+        "points": 1000
+      },
+      {
+        "op": "create",
+        "at": 0,
+        "key": "o1",
+        "order": "o1",
+        "account": "a"
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "source": "trusted",
+        "message": "m0",
+        "payment": "bad",
+        "order": "o1",
+        "currency": "CNY",
+        "money": 9999,
+        "scale": 2,
+        "occurred": 10
+      },
+      {
+        "op": "purchase",
+        "at": 20,
+        "payment": "bad"
+      },
+      {
+        "op": "payment",
+        "at": 21,
+        "source": "trusted",
+        "message": "m1",
+        "payment": "p1",
+        "order": "o1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 10
+      },
+      {
+        "op": "transition",
+        "at": 22,
+        "action": "CLOSE",
+        "revision": 0
+      },
+      {
+        "op": "recover",
+        "at": 23,
+        "payment": "p1"
+      },
+      {
+        "op": "purchase",
+        "at": 23,
+        "payment": "p1"
+      },
+      {
+        "op": "balance",
+        "at": 23,
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.persistedOrder"
+  },
+  "then": {
+    "results": [
+      "PACKAGE:10000:1000",
+      "o1:10000:1000:1800:WAITING:-",
+      "bad:AMOUNT_MISMATCH:false:20",
+      "PURCHASE_NOT_FOUND",
+      "p1:ACCEPTED:true:21",
+      "CLOSED",
+      "ACCOUNT_CLOSED",
+      "UNKNOWN:1000",
+      "BALANCE:0"
+    ]
+  }
+}

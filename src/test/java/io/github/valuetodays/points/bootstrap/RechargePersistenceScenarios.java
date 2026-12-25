@@ -12,6 +12,9 @@ import io.github.valuetodays.points.recharge.domain.*;
 import io.github.valuetodays.points.recharge.application.RechargeService;
 import io.github.valuetodays.points.recharge.infrastructure.SqliteRechargeRepository;
 import io.github.valuetodays.points.recharge.application.RechargePaymentService;
+import io.github.valuetodays.points.recharge.application.RechargePurchaseService;
+import io.github.valuetodays.points.domain.AccountAction;
+import io.github.valuetodays.points.domain.DomainException;
 import java.nio.file.Path;
 import java.time.*;
 import java.util.ArrayList;
@@ -107,6 +110,33 @@ final class RechargePersistenceScenarios {
                         actual.add(receipt.fact().paymentId()+":"+receipt.outcome()+":"+receipt.first()+":"
                                 +receipt.receivedAt().getEpochSecond());
                     }
+                    case "purchase", "fulfill", "recover" -> {
+                        fields(step,"op","at","payment");
+                        var purchases=new RechargePurchaseService(new SqliteRechargeRepository(db),
+                                new io.github.valuetodays.points.application.GrantService(
+                                        new SqliteGrantStore(coreDb),Clock.fixed(now,ZoneOffset.UTC)));
+                        var payment=string(step.get("payment"));
+                        var op=string(step.get("op"));
+                        if ("purchase".equals(op)) {
+                            var work=purchases.purchase(payment);
+                            actual.add(work.state()+":"+work.points().units());
+                        } else {
+                            var result="fulfill".equals(op)?purchases.fulfill(payment):purchases.recover(payment);
+                            var batch=result.batches().getFirst();
+                            actual.add("GRANT:"+result.accountId()+":"+batch.originalQuantity().units()+":"+batch.nature()
+                                    +":"+batch.source().domain()+":"+batch.source().reference()
+                                    +":"+(result.windows().getFirst().intent().expiresAt()==null?"PERMANENT":"EXPIRING"));
+                        }
+                    }
+                    case "transition" -> {
+                        fields(step,"op","at","action","revision");
+                        var action=AccountAction.valueOf(string(step.get("action")));
+                        var revision=integer(step.get("revision"));
+                        var coreAccounts=new AccountService(new SqliteGrantStore(coreDb),Clock.fixed(now,ZoneOffset.UTC));
+                        var changed=coreAccounts.transition(new AccountLifecycle.Transition("fixture","transition"+revision,
+                                "a",action,revision,new SourceRef("test","fixture","recharge"),"scenario"));
+                        actual.add(changed.after().name());
+                    }
                     case "balance" -> {
                         fields(step,"op","at","account");
                         var core=new io.github.valuetodays.points.application.GrantService(
@@ -120,6 +150,8 @@ final class RechargePersistenceScenarios {
                     default -> throw new IllegalArgumentException("Unknown operation");
                 }
             } catch (RechargeException ex) {
+                actual.add(ex.code());
+            } catch (DomainException ex) {
                 actual.add(ex.code());
             }
         }
