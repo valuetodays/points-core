@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-02A2-conflict",
+  "description": "Durable event receipt: conflict",
+  "given": {
+    "steps": [
+      {
+        "source": "a",
+        "message": "m",
+        "fact": "f",
+        "units": 100,
+        "now": "2026-12-25T00:00:01Z"
+      },
+      {
+        "source": "a",
+        "message": "m",
+        "fact": "g",
+        "units": 100,
+        "now": "2026-12-25T00:00:02Z"
+      },
+      {
+        "source": "a",
+        "message": "n",
+        "fact": "f",
+        "units": 200,
+        "now": "2026-12-25T00:00:02Z"
+      },
+      {
+        "source": "a",
+        "message": "n",
+        "fact": "g",
+        "units": 200,
+        "now": "2026-12-25T00:00:02Z"
+      }
+    ]
+  },
+  "when": {
+    "action": "event.receive"
+  },
+  "then": {
+    "results": [
+      "RECEIVED:a:m:100:2026-12-25T00:00:01Z",
+      "MESSAGE_CONFLICT",
+      "FACT_CONFLICT",
+      "RECEIVED:a:n:200:2026-12-25T00:00:02Z"
+    ]
+  }
+}

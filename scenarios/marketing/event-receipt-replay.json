@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-02A2-replay",
+  "description": "Durable event receipt: replay",
+  "given": {
+    "steps": [
+      {
+        "source": "a",
+        "message": "m",
+        "fact": "f",
+        "units": 100,
+        "now": "2026-12-25T00:00:01Z"
+      },
+      {
+        "source": "a",
+        "message": "m",
+        "fact": "f",
+        "units": 100,
+        "now": "2026-12-25T00:00:02Z"
+      },
+      {
+        "source": "b",
+        "message": "n",
+        "fact": "f",
+        "units": 100,
+        "now": "2026-12-25T00:00:02Z"
+      },
+      {
+        "source": "b",
+        "message": "n",
+        "fact": "f",
+        "units": 100,
+        "now": "2026-12-25T00:00:02Z"
+      }
+    ]
+  },
+  "when": {
+    "action": "event.receive"
+  },
+  "then": {
+    "results": [
+      "RECEIVED:a:m:100:2026-12-25T00:00:01Z",
+      "MESSAGE_REPLAY:a:m:100:2026-12-25T00:00:01Z",
+      "FACT_REPLAY:a:m:100:2026-12-25T00:00:01Z",
+      "MESSAGE_REPLAY:a:m:100:2026-12-25T00:00:01Z"
+    ]
+  }
+}
