@@ -156,3 +156,7 @@ given.budget 为 null 或非负整数，given.steps 为按序操作。夹具固�
 ## MKT-05B1 reward.fulfill 恢复步骤
 
 沿用 MKT-05A 的同一夹具、真实独立 SQLite 与 then.results。新增 claim（含 fact，仅营销领取并提交 UNKNOWN，返回 CLAIMED，模拟进程在核心提交前停止）、coreCommit（含 fact，领取后使用冻结原请求真实调用 core 但不写营销 completion，返回 CORE_COMMITTED，测试夹具模拟回写中断）、recover（含 fact，调用正式恢复入口，GRANT:account:units 或稳定错误码）。重开真实 SQLite 后先查原请求，存在复用真实回执，否则仅重放原请求；与之前 coreCommit/fulfill 返回的回执完全相等，实际余额及批次数量验证不重复。未开户错误保持 UNKNOWN；过期/冲突及并发由 Java 测试补充。claim/coreCommit 只用于故障测试夹具，不是生产 API；终止证明及自动释放不属于 B1。
+
+## MKT-05B2 reward.fulfill 安全过期终止
+
+沿用 MKT-05A/B1 夹具。given 可选 expirySeconds（Epoch 起绝对截止秒，未指定为永久），步骤可选 atSeconds 作为该步可信营销及核心时钟（默认 Epoch）。新增 terminate（含 fact，由真实终止入口执行），then.results 返回 FAILED_FINAL、SUCCEEDED 或稳定错误码 REWARD_NOT_EXPIRED / REWARD_EXECUTION_IN_PROGRESS / REWARD_TERMINATION_UNPROVEN 等。未领取或已返回失败且可证明无活跃执行时先持久封闭后续提交，再查询真实 core，确认未发才释放；claim 夹具留下活跃执行证明不得终止。通过重开、原状态、原请求与真实核心余额/批次核对，不以任意时间超时或空查询作为终止证据。

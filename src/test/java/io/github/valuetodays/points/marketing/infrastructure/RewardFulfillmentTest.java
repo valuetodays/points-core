@@ -430,4 +430,34 @@ class RewardFulfillmentTest {
         assertTrue(core(expiry).assets("account").isEmpty());
     }
 
+    @Test void crashAfterDurableFenceCanResumeTerminationWithoutReopeningSubmission() {
+        open("account","b");
+        publish("a",100,100L);
+        receive("m","f","b","account");
+        var expiry=T.plus(Duration.ofDays(30));
+        var fenced=new SqliteRewardRepository(marketingDb(),clock(expiry)).fenceExpired(fact("f"),"a");
+        assertEquals(UNKNOWN,fenced.state());
+        // Crash after fence commit, before the core query.
+        assertEquals("REWARD_TERMINATION_FENCED",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(2)).recover(fact("f"),"a")).code());
+        assertEquals("REWARD_TERMINATION_FENCED",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a")).code());
+        assertEquals("REWARD_OUTCOME_CONFLICT",assertThrows(EventException.class,()->repo().recordTrustedOutcome(fact("f"),"a",
+                SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED)).code());
+        assertEquals(FAILED_FINAL,terminationAt(expiry).terminateExpired(fact("f"),"a"));
+        assertTrue(core(expiry).assets("account").isEmpty());
+    }
+
+    @Test void repeatedAttemptEndCannotClearAnotherExecutionMarker() {
+        publish("a",100,100L);
+        receive("m","f","b","account");
+        var first=repo().begin(fact("f"),"a");
+        var second=repo().resume(fact("f"),"a");
+        assertNotEquals(first.attemptId(),second.attemptId());
+        repo().endAttempt(fact("f"),"a",first.attemptId());
+        repo().endAttempt(fact("f"),"a",first.attemptId());
+        var expiry=T.plus(Duration.ofDays(30));
+        assertEquals("REWARD_EXECUTION_IN_PROGRESS",assertThrows(EventException.class,()->terminationAt(expiry).terminateExpired(fact("f"),"a")).code());
+        repo().endAttempt(fact("f"),"a",second.attemptId());
+        assertEquals(FAILED_FINAL,terminationAt(expiry).terminateExpired(fact("f"),"a"));
+    }
+
 }
