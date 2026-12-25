@@ -90,4 +90,4 @@
 
 - 实现独立 `AccountLifecycle`/`AccountService` 开户和查询契约，使用原写事务保存账户及原始开户回执；旧账户保持 ACTIVE/修订号 0 和未知开户时间。不产生积分交易。
 - 新增 `AccountServiceTest` 首批 8 项；[RED #66](https://github.com/valuetodays/points-core/actions/runs/51727669892) 224 旧测试通过、8 项预期未实现失败（1 failure、7 errors）；[GREEN #67](https://github.com/valuetodays/points-core/actions/runs/51727758155) 232/232，零失败、错误及跳过。
-- 补测真实 SQLite 事务回滚（注入回执写入失败）与并发相同身份重放，待 CI。状态转换、状态门禁、关闭条件及旧库完整验收留待 EXP-09B～E，不把开户成功误称完整生命周期完成。
+- 补测真实 SQLite 事务回滚（注入回执写入失败）与并发相同身份重放，[CI #68](https://github.com/valuetodays/points-core/actions/runs/51727907823) 实际 234/234（新增 10 项），零失败、错误及跳过；代码提交 `ddb21094841854c3100181266783f14216f24cdc`。EXP-09A 已完成。状态转换、状态门禁、关闭条件及旧库完整验收留待 EXP-09B～E，不把开户成功误称完整生命周期完成。
