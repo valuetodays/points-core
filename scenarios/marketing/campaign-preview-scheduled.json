@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-01B2-scheduled",
+  "description": "Publication preview scheduled",
+  "given": {
+    "eventType": "registration.completed",
+    "units": 100,
+    "scale": 0,
+    "startsAt": "2026-01-01T00:00:20Z",
+    "endsAt": "2026-01-01T00:01:00Z",
+    "at": "2026-01-01T00:00:00Z"
+  },
+  "when": {
+    "action": "campaign.preview"
+  },
+  "then": {
+    "problems": [],
+    "proposedStatus": "SCHEDULED"
+  }
+}

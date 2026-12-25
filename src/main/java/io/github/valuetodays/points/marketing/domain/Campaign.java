@@ -45,6 +45,32 @@ public final class Campaign {
         version = next;
     }
 
+    public void saveDraft(CampaignConfig config, long expectedVersion, Instant at, String operator, String reason) {
+        verifyAudit(operator, reason);
+        saveDraft(config, expectedVersion, at);
+        operations.add(new CampaignOperation(CampaignOperation.Type.SAVE_DRAFT, version,
+                revisions.size(), at, operator, reason));
+    }
+
+    public PublicationPreview previewPublication(long expectedVersion, Instant at) {
+        List<String> problems;
+        try {
+            verifyChange(expectedVersion, at);
+            problems = configProblems(at);
+        } catch (CampaignException ex) {
+            problems = List.of(ex.code());
+        }
+        Status proposed = null;
+        if (problems.isEmpty()) {
+            if (statusAt(at) == Status.PAUSED) {
+                proposed = Status.PAUSED;
+            } else {
+                proposed = at.isBefore(draft.startsAt()) ? Status.SCHEDULED : Status.ACTIVE;
+            }
+        }
+        return new PublicationPreview(version, (long) revisions.size() + 1, at, draft, proposed, problems);
+    }
+
     public CampaignRevision publish(long expectedVersion, Instant at, String operator, String reason) {
         verifyChange(expectedVersion, at);
         verifyAudit(operator, reason);
@@ -101,7 +127,8 @@ public final class Campaign {
         }
         for (int i = operations.size() - 1; i >= 0; i--) {
             var operation = operations.get(i);
-            if (at.isBefore(operation.at()) || operation.type() == CampaignOperation.Type.PUBLISH) {
+            if (at.isBefore(operation.at()) || operation.type() == CampaignOperation.Type.PUBLISH
+                    || operation.type() == CampaignOperation.Type.SAVE_DRAFT) {
                 continue;
             }
             if (operation.type() == CampaignOperation.Type.END) {
@@ -124,7 +151,7 @@ public final class Campaign {
             case PAUSE -> current == Status.ACTIVE || current == Status.SCHEDULED;
             case RESUME -> current == Status.PAUSED;
             case END -> current == Status.ACTIVE || current == Status.SCHEDULED || current == Status.PAUSED;
-            case PUBLISH -> false;
+            case PUBLISH, SAVE_DRAFT -> false;
         };
         if (!allowed) {
             throw new CampaignException("INVALID_TRANSITION");
@@ -156,13 +183,45 @@ public final class Campaign {
     }
 
     private void validateDraft(Instant at) {
-        if (draft == null || draft.eventType() == null || draft.eventType().isBlank()
-                || draft.fixedRewardUnits() == null || draft.fixedRewardUnits() <= 0
-                || draft.scale() < 0 || draft.scale() > 18
-                || !validInstant(draft.startsAt()) || !validInstant(draft.endsAt())
-                || !draft.startsAt().isBefore(draft.endsAt()) || !at.isBefore(draft.endsAt())) {
+        if (!configProblems(at).isEmpty()) {
             throw new CampaignException("INVALID_CONFIG");
         }
+    }
+
+    private List<String> configProblems(Instant at) {
+        if (draft == null) {
+            return List.of("MISSING_DRAFT");
+        }
+        List<String> problems = new ArrayList<>();
+        if (draft.eventType() == null || draft.eventType().isBlank()) {
+            problems.add("EVENT_TYPE_REQUIRED");
+        }
+        if (draft.fixedRewardUnits() == null || draft.fixedRewardUnits() <= 0) {
+            problems.add("REWARD_UNITS_INVALID");
+        }
+        boolean validScale = draft.scale() >= 0 && draft.scale() <= 18;
+        if (!validScale) {
+            problems.add("SCALE_INVALID");
+        }
+        boolean validStart = validInstant(draft.startsAt());
+        boolean validEnd = validInstant(draft.endsAt());
+        if (!validStart) {
+            problems.add("START_INVALID");
+        }
+        if (!validEnd) {
+            problems.add("END_INVALID");
+        }
+        if (validStart && validEnd) {
+            if (!draft.startsAt().isBefore(draft.endsAt())) {
+                problems.add("WINDOW_INVALID");
+            } else if (!at.isBefore(draft.endsAt())) {
+                problems.add("WINDOW_EXPIRED");
+            }
+        }
+        if (validScale && !revisions.isEmpty() && draft.scale() != revisions.get(0).config().scale()) {
+            problems.add("SCALE_CHANGE");
+        }
+        return List.copyOf(problems);
     }
 
     private static void verifyInstant(Instant at) {
