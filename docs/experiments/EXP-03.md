@@ -37,7 +37,7 @@
 
 ## 验收证据
 - [RED CI #21](https://github.com/valuetodays/points-core/actions/runs/51701748046)：74 项，3 失败、25 错误、0 跳过；新增测试均未通过，原有 46 项通过。失败源于尚未接入生命周期、精度和过期登记（含注入故障表尚未创建）；编译成功，8 秒。
-- GREEN：待实际 CI。
+- GREEN：实现提交 `0a2a33439c322f7f474bbbf867411d8a0d114847` 的 [Push CI #22](https://github.com/valuetodays/points-core/actions/runs/51701888622) 与 [PR CI #23](https://github.com/valuetodays/points-core/actions/runs/51701904929) 均成功，实际 Maven 日志 74/74，0 失败、0 错误、0 跳过，分别耗时 11 秒、8 秒。新增 23 个 JSON 场景及 5 个 Java 集成测试，覆盖 26 个约定问题，原 46 项均保留。
 
 ## 实现说明
 - 统一 GrantService，旧发放调用默认立即且永久；有效期由领域值对象计算，应用层在事务内取一次 UTC 微秒时刻（外部超精度拒绝，内部时钟截断）。既有 EXP-02 纳秒回执以原值读取。

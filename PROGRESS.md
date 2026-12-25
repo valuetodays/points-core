@@ -19,4 +19,4 @@ main 合并提交 `ead5448bbfef3de59e73327998657194e6983f08`。
 
 ## EXP-03 — 积分有效期与资产生命周期
 
-[已确认决策](docs/decisions/0004-lifecycle.md)；[场景及验收](docs/experiments/EXP-03.md)。研发分支，待 CI。
+[已确认决策](docs/decisions/0004-lifecycle.md)；[场景及验收](docs/experiments/EXP-03.md)。[PR #6](https://github.com/valuetodays/points-core/pull/6) 已提交；RED #21 确认负对照，GREEN #22、#23 均 74/74，零失败/错误/跳过。待阶段合并。
