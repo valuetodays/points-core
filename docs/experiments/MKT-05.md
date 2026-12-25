@@ -31,3 +31,9 @@
 - 终止先在营销 BEGIN IMMEDIATE 中核查原绝对截止、状态及执行标记。未领取 PENDING 或有 TRACKED 且无任何 A: 标记的 UNKNOWN 才可持久化 FENCED，PENDING 同事务转 UNKNOWN，仍占用预算和次数。FENCED 阻止 begin/resume 申请新执行，内置可信状态接口也不能绕过有标记的终止流程。随后独立调用真实 core.findGrant，存在则核对原请求及批次、落 SUCCEEDED；为空且屏障持续、无活跃标记、无成功引用才原子转 FAILED_FINAL。查询或写入失败保持屏障和占用，重开可继续 terminateExpired，不恢复执行；重复终止不额外释放。
 - 证明范围：本仓库所有真实履约路径遵守登记，核心为同步 Java/SQLite 公开应用方法（不启动会在调用返回后提交的后台工作）；不允许外部绕过营销执行器以相同 caller/requestId 直接提交。旧版执行器必须停止后再使用新版本，不承诺混合版本执行；历史未跟踪 UNKNOWN 或崩溃遗留执行若不能证明停止，继续保留占用、允许原请求查证恢复成功，不自动清理/释放。后续若引入真正异步外部核心须另行设计可靠停止证明。没有修改核心生产代码或跨域持锁。
 - 6 项 Java + 3 个独立 JSON，[RED #255](https://github.com/valuetodays/points-core/actions/runs/51806030952) 实际 601 项，592 旧通过、9 项预期失败（3 failures、6 errors、0 skipped），再追加屏障中断恢复、执行标记重复清理两项 Java 回归。真实 SQLite 验证未领取过期、已返回失败、可能迟到、核心已成功、历史 UNKNOWN、领取/终止竞争。最终 GREEN/合并/Main CI 见对应 PR / Issue #20。C 综合验收，不提前做纠错撤销或 UI。
+
+## C 跨域综合场景与阶段验收
+
+- 真实注册永久赠送（可信事件/双层重放/每受益人一次/预算拒绝）、比例充值赠送（独立基础购买、首充条件、门槛、向下取整、封顶、原 30 日截止、用途与账本）、同邀请关系两个独立可信受益人事实（一方失败后一方已成功不受影响，正式开户后恢复）。三个 JSON 均真实重开独立营销/core SQLite、核对原回执及实际资产、核心账本 PASS。
+- 两项 Java 集成补测：营销受理事务注入失败后无可执行选择、无实际核心批次；账户受限不开户/换账户/自动恢复，经正式核心状态恢复后原请求完成。只修改测试及文档，未修改任何生产代码或数据库。
+- [阶段验收矩阵](../acceptance/marketing-mkt-05.md) 对应 S055～62。基线 [Main #258](https://github.com/valuetodays/points-core/actions/runs/51806430819) 603/603；首次 [CI #260](https://github.com/valuetodays/points-core/actions/runs/51807535936) 608 项、1 夹具时钟回退失败，修正时钟与首充事实后 [CI #261](https://github.com/valuetodays/points-core/actions/runs/51807703287) 608/608，零失败/错误/跳过（Maven 14.979s）。A/B 已有真实 RED；C 是补充回归不刻意制造功能失败。最终 PR/Main CI 见 Issue #20。MKT-06 纠错、撤销、补偿与营销对账尚未实施。
