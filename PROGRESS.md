@@ -120,3 +120,10 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-03A2 — 频控配置、发布校验及历史版本持久化
 
 [实施计划](docs/experiments/MKT-03.md) / [DEC-55/56](docs/decisions/0010-marketing-proposal.md) / [场景契约](docs/design/scenario-contract.md)。基线 [Main #185](https://github.com/valuetodays/points-core/actions/runs/51764660164) 421/421。多周期 AND，首次发布后只可修改既有上限，类型、时区及周期集合不变；频控跨版本计数，历史快照与 SQLite 兼容迁移、回滚、损坏拒绝。8 项 Java + 3 项 JSON RED/GREEN；[RED #186](https://github.com/valuetodays/points-core/actions/runs/51768298603) 原 421 通过，新增 11 项预期失败；[GREEN PR #188](https://github.com/valuetodays/points-core/actions/runs/51768457576) 432/432，零失败、错误及跳过。再追加 1 项跨版本计数回归及直接 AND 结果 API；最终证据见 [PR #35](https://github.com/valuetodays/points-core/pull/35) / Issue #20。下一步 B1 精确奖励数学；不提前实现次数/预算占用、实际发放。
+
+
+## MKT-03B1 — 固定及精确比例奖励数学
+
+[实施计划](docs/experiments/MKT-03.md) / [场景契约](docs/design/scenario-contract.md) / DEC-48。基线 [Main #191](https://github.com/valuetodays/points-core/actions/runs/51768738087) 433/433。固定最小单位、按实付精确比例、先门槛/向下取整/上限、最终 long 范围、币种和精度拒绝、显式零结果；13 项 Java + 10 项 JSON。[RED #192](https://github.com/valuetodays/points-core/actions/runs/51773846648) 原 433 通过，新增 23 预期失败（6 failures、17 errors，零跳过）。下一步 B2 活动奖励配置及可信实付 schema 与历史；不提前计算购买积分、占用预算或发放。
+
+[GREEN Push #193](https://github.com/valuetodays/points-core/actions/runs/51773974311) / [GREEN PR #194](https://github.com/valuetodays/points-core/actions/runs/51773978301) 均实测 456/456，零失败、错误、跳过。另追加 2 个独立 JSON 精确长整数回归（Long.MAX_VALUE 原样与超范围中间数封顶）；最终合并及 Main CI 见 [PR #36](https://github.com/valuetodays/points-core/pull/36) 及 Issue #20。

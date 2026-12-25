@@ -44,3 +44,12 @@
 - CombinedFrequencyAssessment 返回每周期计算及明确 AND 结果；空集合不设上限但仍拒绝重复历史/候选事实。既往占用跨版本，事件时刻所适用版本决定 maximum，降低上限时既往次数不清零。没有原子写入，真实次数/预算占用仍为 MKT-04。
 - SQLite 日志新增可空 frequency_json，独立 version=1 结构、严格类型及重复键校验；NULL 为旧记录空集合，不重写历史。以 BEGIN IMMEDIATE 保护添加列迁移；草稿原子追加，非草稿不得携带配置，损坏 JSON 或发布不变量不符时读取失败。
 - [RED #186](https://github.com/valuetodays/points-core/actions/runs/51768298603)：原 421 通过，新增 11 项预期失败（7 failures、4 errors），零跳过。[GREEN PR #188](https://github.com/valuetodays/points-core/actions/runs/51768457576) 实测 432/432，零失败、错误、跳过。追加 1 项 Java 回归及直接组合结果 API 后重新验证；最终合并与 Main CI 见 [PR #35](https://github.com/valuetodays/points-core/pull/35) 及 Issue #20。下一步 B1；尚未实现奖励数学、期限/组合及频控占用。
+
+## B1 精确奖励计算（DEC-48）
+
+- 独立营销纯领域 RewardPolicy.Fixed / Proportional、PaidAmount、RewardCalculator、RewardCalculation。固定奖励正 signed 64-bit 最小积分单位；比例用正 signed 64-bit numerator/denominator 表达每一整支付币种单位对应的整积分数量，不是购买积分数的百分比。积分与支付 scale 分别 0～18，支付事实使用非负 signed 64-bit 最小金额单位，币种严格字符串相等（不做大小写、汇率或 ISO 推断）；账户 scale 必须与政策 pointsScale 相同。固定奖励不依赖支付金额。
+- 比例先验证结构和支付币种/精度/目标积分精度，再判定 minimumPaidUnits（非负，达到门槛即满足）；精确整数公式 floor(paidUnits × numerator × 10^pointsScale / (denominator × 10^paymentScale))，再取可选正 maximumRewardUnits 的最小值。中间数与整除使用 BigInteger，不提前截断、浮点或四舍五入；上限之后的最终值才进行 signed 64-bit 精确检查，超界 REWARD_OVERFLOW。允许原始理论值超 long 但配置的单次奖励上限使最终值合法，不把可安全封顶的奖励当作溢出。缺失/负数支付、错误精度和币种拒绝，即使没有达到门槛也不默认通过。
+- 领域结果 REWARD（正数量）、BELOW_MINIMUM（零）、ZERO_REWARD（计算为零），hasReward 仅表示数学上产生候选正奖励；不表示资格/频控/预算已占用或实际到账。购买基础积分归购买域，计算器只返回营销赠送量，不创建购买积分、核心交易或奖励计划。S036～42 的配置、可信 schema 绑定和真实来源/持久化随 B2/D 延续；S041 历史累计溢出由 MKT-04 验收；S039 无核心交易由 MKT-05 实际履约回归补全。本轮不修改 CampaignConfig、SQLite、资格记录或核心生产代码。
+- 13 项 Java 测试 + 10 项独立 JSON 场景先 RED 再 GREEN，覆盖精确固定/比例、上限和门槛、整除方向、零结果、跨 scale、币种/精度不符、缺失/无效输入、Long.MAX_VALUE 及超范围；[RED #192](https://github.com/valuetodays/points-core/actions/runs/51773846648) 原 433 通过、新增 23 预期失败（6 failures、17 errors，零跳过）。
+
+- [GREEN Push #193](https://github.com/valuetodays/points-core/actions/runs/51773974311) / [GREEN PR #194](https://github.com/valuetodays/points-core/actions/runs/51773978301) 均实测 456/456，零失败、错误、跳过。另追加 2 个独立 JSON 精确长整数回归（Long.MAX_VALUE 原样与超范围中间数封顶）；最终合并及 Main CI 见 [PR #36](https://github.com/valuetodays/points-core/pull/36) 及 Issue #20。

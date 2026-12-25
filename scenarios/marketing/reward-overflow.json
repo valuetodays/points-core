@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "mkt-03-reward-overflow",
+  "description": "Exact marketing reward: overflow",
+  "given": {
+    "policy": {
+      "kind": "PROPORTIONAL",
+      "currency": "CNY",
+      "paymentScale": 2,
+      "pointsScale": 18,
+      "numerator": 999999999,
+      "denominator": 1,
+      "minimumPaidUnits": 0,
+      "maximumRewardUnits": null
+    },
+    "paid": {
+      "currency": "CNY",
+      "scale": 2,
+      "units": 999999999
+    },
+    "accountScale": 18
+  },
+  "when": {
+    "action": "reward.calculate"
+  },
+  "then": {
+    "result": "REWARD_OVERFLOW"
+  }
+}

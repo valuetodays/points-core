@@ -98,3 +98,9 @@ given 恰含 period（ONCE/DAY/WEEK/MONTH/CAMPAIGN）、maximum（正 signed 64-
 
 - given 与 frequency.assess 相同，但以 policies 数组替代 period/maximum/zone；每项严格为 {period,maximum,zone}，maximum 是正 64 位整数，zone 为注册 IANA ID 或 null（UTC）。按活动/受益人共用历史，所有周期限制必须满足。
 - then.results 为固定 ONCE/DAY/WEEK/MONTH/CAMPAIGN 顺序的 `PERIOD:used:remaining` 字符串数组（只返回配置项），then.available 为领域组合结果布尔值。独立 JSON 覆盖每日达限、每月达限和全部满足；配置持久化、版本结构约束与跨版本历史另由真实 SQLite Java 测试验证。此动作不占用次数。
+
+## MKT-03B1 reward.calculate
+
+given 恰含 policy、paid、accountScale。policy.kind=FIXED 时附 units（正 signed 64-bit 最小积分单位）、pointsScale；PROPORTIONAL 时附 currency（非空文本）、paymentScale、pointsScale、numerator/denominator（正 signed 64-bit 整数，整积分/整币种单位比率）、minimumPaidUnits（非负 signed 64-bit）、maximumRewardUnits（null 不限或正 signed 64-bit）。paid 为 null 或 {currency,scale,units}，units 为非负 signed 64-bit 最小币种单位。各 scale 0～18，accountScale 与 pointsScale 必须一致。固定奖励不依赖支付事实；比例要求 paid、币种及 scale 与 policy 精确一致。门槛包含等于；精确公式见 MKT-03B1；在最终最小积分单位向下取整后才应用上限，再检查最终 long 范围。
+
+then.result 为 REWARD:units:scale、BELOW_MINIMUM:0:scale、ZERO_REWARD:0:scale 或稳定错误码（如 REWARD_OVERFLOW、PAYMENT_CURRENCY_MISMATCH、PAYMENT_SCALE_MISMATCH、REWARD_SCALE_MISMATCH、INVALID_REWARD_POLICY、INVALID_PAID_AMOUNT）。不从 then 生成实际值。纯数学场景，不代表可信付款认证、活动发布、实际核心交易或基础购买积分。

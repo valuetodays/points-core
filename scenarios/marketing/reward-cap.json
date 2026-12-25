@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "mkt-03-reward-cap",
+  "description": "Exact marketing reward: cap",
+  "given": {
+    "policy": {
+      "kind": "PROPORTIONAL",
+      "currency": "CNY",
+      "paymentScale": 2,
+      "pointsScale": 0,
+      "numerator": 1,
+      "denominator": 3,
+      "minimumPaidUnits": 1000,
+      "maximumRewardUnits": 2
+    },
+    "paid": {
+      "currency": "CNY",
+      "scale": 2,
+      "units": 1000
+    },
+    "accountScale": 0
+  },
+  "when": {
+    "action": "reward.calculate"
+  },
+  "then": {
+    "result": "REWARD:2:0"
+  }
+}

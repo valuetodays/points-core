@@ -1,0 +1,12 @@
+{
+  "schemaVersion":1,
+  "id":"mkt-03-reward-long-capped",
+  "description":"Exact huge theoretical reward is safely bounded by the explicit single-reward maximum",
+  "given":{
+    "policy":{"kind":"PROPORTIONAL","currency":"CNY","paymentScale":0,"pointsScale":18,"numerator":9223372036854775807,"denominator":1,"minimumPaidUnits":0,"maximumRewardUnits":9223372036854775806},
+    "paid":{"currency":"CNY","scale":0,"units":9223372036854775807},
+    "accountScale":18
+  },
+  "when":{"action":"reward.calculate"},
+  "then":{"result":"REWARD:9223372036854775806:18"}
+}
