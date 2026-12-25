@@ -1023,4 +1023,67 @@ class RewardFulfillmentTest {
         assertEquals(new Quantity(20,2),report.coreRevoked());
         assertTrue(report.findings().stream().anyMatch(f->f.code().equals("CORE_REVOCATION_TOTAL_MISMATCH")));
     }
+
+    @Test void auditDetectsMissingRevocationReceiptAndDoesNotIssueIt() throws Exception {
+        preparePartial();
+        authorize("operator","p","p","b","account",20,2);
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("UPDATE marketing_reward_partial_authorization SET receipt_id='missing-receipt'");
+        }
+        var report=auditAt(T.plusSeconds(7)).audit(fact("f"),"a");
+        assertEquals(PersistentRewardAudit.Status.ANOMALY,report.status());
+        assertTrue(report.findings().stream().anyMatch(f->f.code().equals("REVOCATION_RECEIPT_MISSING")));
+        assertEquals(new Quantity(20,2),report.marketingRevoked());
+        assertEquals(new Quantity(0,2),report.coreRevoked());
+        assertEquals(new Quantity(60,2),core(T.plusSeconds(7)).balance("account"));
+        assertEquals("missing-receipt",repo().partialAuthorization(authorization("p")).receiptId());
+    }
+
+    @Test void auditUnknownCommittedGrantIsNotARepairOperation() throws Exception {
+        open("account","b");
+        publish("a",100,100L);
+        var chosen=receive("m","f","b","account").selections().getFirst();
+        var work=repo().begin(fact("f"),"a");
+        var actual=core(T.plusSeconds(2)).grant(PersistentRewardFulfillment.requestFor(chosen.plan()));
+        repo().endAttempt(fact("f"),"a",work.attemptId());
+        var report=auditAt(T.plusSeconds(3)).audit(fact("f"),"a");
+        assertEquals(PersistentRewardAudit.Status.ANOMALY,report.status());
+        assertFalse(report.grantVerified());
+        assertTrue(report.findings().stream().anyMatch(f->f.code().equals("GRANT_UNRECORDED")));
+        assertEquals(UNKNOWN,receive("m","f","b","account").selections().getFirst().state());
+        assertEquals(0,rows("marketing_reward_completion"));
+        assertEquals(actual,fulfillment(T.plusSeconds(4)).recover(fact("f"),"a"));
+        assertEquals(PersistentRewardAudit.Status.MATCHED,auditAt(T.plusSeconds(5)).audit(fact("f"),"a").status());
+    }
+
+    @Test void auditEarlyCorrectionWrongAccountReportsAnomalyButDoesNotBlockLegitimateReward() {
+        open("account","b");
+        publish("a",100,100L);
+        correct("trusted","c","c","f","b","other");
+        assertEquals(PENDING,receive("m","f","b","account").selections().getFirst().state());
+        var report=auditAt(T.plusSeconds(2)).audit(fact("f"),"a");
+        assertEquals(PersistentRewardAudit.Status.ANOMALY,report.status());
+        assertTrue(report.findings().stream().anyMatch(f->f.code().equals("CORRECTION_ORIGINAL_MISMATCH")));
+        assertEquals(PENDING,report.snapshot().selection().state());
+        assertEquals(new Quantity(100,2),fulfillment(T.plusSeconds(3)).fulfill(fact("f"),"a").batches().getFirst().originalQuantity());
+    }
+
+    @Test void auditReopenRetainsFrozenVersionAndOccupationAfterSuccessfulCorrection() {
+        open("account","b");
+        publish("a",100,1000L);
+        var chosen=receive("m","f","b","account").selections().getFirst();
+        var edit=admin(T.plusSeconds(2));
+        edit.saveDraft("a",config("a",250,1000L),2,"ops","change");
+        edit.publish("a",3,"ops","publish");
+        fulfillment(T.plusSeconds(3)).fulfill(fact("f"),"a");
+        correct("trusted","c","c","f","b","account");
+        correctionAt(T.plusSeconds(4)).revokeFull(fact("f"),"a");
+        var report=auditAt(T.plusSeconds(5)).audit(fact("f"),"a");
+        assertEquals(PersistentRewardAudit.Status.MATCHED,report.status());
+        assertEquals(chosen.plan(),report.snapshot().selection().plan());
+        assertEquals(SUCCEEDED,report.snapshot().selection().state());
+        assertEquals(new Quantity(100,2),report.marketingRevoked());
+        assertEquals(report.marketingRevoked(),report.coreRevoked());
+        assertEquals(1,report.snapshot().corrections().size());
+    }
 }
