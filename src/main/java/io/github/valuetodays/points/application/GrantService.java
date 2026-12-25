@@ -308,6 +308,30 @@ public final class GrantService {
         return store.read(tx -> tx.action(operation, caller, key));
     }
 
+    public Correction.RefundReceipt refund(Correction.Refund request) {
+        throw new UnsupportedOperationException("EXP-06 RED");
+    }
+
+    public Correction.RevokeReceipt revoke(Correction.Revoke request) {
+        throw new UnsupportedOperationException("EXP-06 RED");
+    }
+
+    public Correction.Refundable refundable(String caller, String accountId, Correction.OriginalKind kind, String originalId) {
+        throw new UnsupportedOperationException("EXP-06 RED");
+    }
+
+    public Correction.RevocableView revocable(String caller, String accountId, String grantId) {
+        throw new UnsupportedOperationException("EXP-06 RED");
+    }
+
+    public Optional<Correction.RefundReceipt> findRefund(String caller, String requestId) {
+        throw new UnsupportedOperationException("EXP-06 RED");
+    }
+
+    public Optional<Correction.RevokeReceipt> findRevocation(String caller, String requestId) {
+        throw new UnsupportedOperationException("EXP-06 RED");
+    }
+
     private Instant now() {
         return clock.instant().truncatedTo(ChronoUnit.MICROS);
     }
