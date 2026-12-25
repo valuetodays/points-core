@@ -63,6 +63,18 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
                     FOREIGN KEY(domain,fact_id,campaign_id) REFERENCES marketing_reward_selection(domain,fact_id,campaign_id)
                 ) STRICT
                 """);
+            s.executeUpdate("""
+                CREATE TABLE IF NOT EXISTS marketing_reward_correction (
+                    domain TEXT NOT NULL, fact_id TEXT NOT NULL,
+                    original_domain TEXT NOT NULL, original_fact_id TEXT NOT NULL, campaign_id TEXT NOT NULL,
+                    PRIMARY KEY(domain,fact_id),
+                    FOREIGN KEY(domain,fact_id) REFERENCES marketing_event_fact(domain,fact_id)
+                ) STRICT
+                """);
+            s.executeUpdate("""
+                CREATE INDEX IF NOT EXISTS marketing_reward_correction_target
+                ON marketing_reward_correction(original_domain,original_fact_id,campaign_id)
+                """);
         } catch (SQLException ex) {
             throw failure(ex);
         }
@@ -70,12 +82,94 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
 
     @Override
     public EventReceiptResult recordCorrection(BusinessEvent event,BusinessEvent.FactIdentity original,String campaignId) {
-        throw new EventException("CORRECTION_NOT_IMPLEMENTED");
+        return receipts.receiveWith(event,(c,result)->{
+            if (result.disposition()==RECEIVED) {
+                var originalReceipt=SqliteEventReceiptRepository.findFact(c,original);
+                if (originalReceipt!=null && (!originalReceipt.event().beneficiaryId().equals(event.beneficiaryId())
+                        || !originalReceipt.event().accountId().equals(event.accountId()))) {
+                    throw new EventException("CORRECTION_ORIGINAL_MISMATCH");
+                }
+                try (var insert=c.prepareStatement("""
+                        INSERT INTO marketing_reward_correction(domain,fact_id,original_domain,original_fact_id,campaign_id)
+                        VALUES (?,?,?,?,?)
+                        """)) {
+                    bind(insert,event.fact());
+                    insert.setString(3,original.domain());
+                    insert.setString(4,original.factId());
+                    insert.setString(5,campaignId);
+                    insert.executeUpdate();
+                }
+            } else {
+                try (var query=c.prepareStatement("""
+                        SELECT 1 FROM marketing_reward_correction WHERE domain=? AND fact_id=?
+                        AND original_domain=? AND original_fact_id=? AND campaign_id=?
+                        """)) {
+                    bind(query,event.fact());
+                    query.setString(3,original.domain());
+                    query.setString(4,original.factId());
+                    query.setString(5,campaignId);
+                    try (var rows=query.executeQuery()) {
+                        if (!rows.next()) {
+                            throw new EventException("CORRECTION_NOT_FOUND");
+                        }
+                    }
+                }
+            }
+            return result;
+        });
     }
 
     @Override
-    public RewardFulfillmentRepository.Termination fenceCorrection(BusinessEvent.FactIdentity fact,String campaignId) {
-        throw new EventException("CORRECTION_NOT_IMPLEMENTED");
+    public RewardCorrectionRepository.Check fenceCorrection(BusinessEvent.FactIdentity fact,String campaignId) {
+        return fulfillmentWrite(c->{
+            var selection=selection(c,fact,campaignId);
+            var plan=selection.plan();
+            if (!corrected(c,fact,campaignId,plan.beneficiaryId(),plan.accountId())) {
+                throw new EventException("CORRECTION_NOT_FOUND");
+            }
+            var state=selection.state();
+            var link=completion(c,fact,campaignId);
+            if (state==SUCCEEDED && link==null) {
+                throw new EventException("REWARD_COMPLETION_NOT_FOUND");
+            }
+            if (state!=SUCCEEDED && link!=null) {
+                throw new EventException("EVENT_STORAGE_FAILURE");
+            }
+            if (state!=PENDING && state!=UNKNOWN) {
+                return new RewardCorrectionRepository.Check(new RewardFulfillmentRepository.Termination(state,plan,link),null);
+            }
+            String blocker=null;
+            if (hasActive(c,fact,campaignId)) {
+                blocker="REWARD_EXECUTION_IN_PROGRESS";
+            } else if (state==UNKNOWN && !hasMarker(c,fact,campaignId,"TRACKED") && !hasMarker(c,fact,campaignId,"FENCED")) {
+                blocker="REWARD_TERMINATION_UNPROVEN";
+            } else if (!hasMarker(c,fact,campaignId,"FENCED")) {
+                addMarker(c,fact,campaignId,"FENCED");
+                if (state==PENDING) {
+                    updateState(c,fact,campaignId,PENDING,UNKNOWN);
+                }
+                state=UNKNOWN;
+            }
+            return new RewardCorrectionRepository.Check(new RewardFulfillmentRepository.Termination(state,plan,link),blocker);
+        });
+    }
+
+    private static boolean corrected(Connection c,BusinessEvent.FactIdentity original,String campaignId,
+                                     String beneficiary,String account) throws SQLException {
+        try (var query=c.prepareStatement("""
+                SELECT 1 FROM marketing_reward_correction r
+                JOIN marketing_event_fact e ON e.domain=r.domain AND e.fact_id=r.fact_id
+                WHERE r.original_domain=? AND r.original_fact_id=? AND r.campaign_id=?
+                AND e.beneficiary_id=? AND e.account_id=?
+                """)) {
+            bind(query,original);
+            query.setString(3,campaignId);
+            query.setString(4,beneficiary);
+            query.setString(5,account);
+            try (var rows=query.executeQuery()) {
+                return rows.next();
+            }
+        }
     }
 
     @Override
@@ -88,6 +182,10 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
             var plans=new RewardPlanner().plan(q,schema,campaigns,accountScale,frequencyHistory(c));
             var selections=new ArrayList<RewardIntakeResult.Selection>();
             for (var plan:plans) {
+                if (corrected(c,plan.fact(),plan.campaignId(),plan.beneficiaryId(),plan.accountId())) {
+                    selections.add(new RewardIntakeResult.Selection(plan,FAILED_FINAL));
+                    continue;
+                }
                 var campaign=campaigns.stream().filter(x->x.id().equals(plan.campaignId())).findFirst().orElseThrow();
                 var config=campaign.revisionAt(q.receipt().receivedAt()).orElseThrow().config();
                 var assessed=new BudgetEvaluator().assess(config.budgetMaximumUnits(),config.scale(),
@@ -138,6 +236,10 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
                     }
                 }
                 if (current!=target) {
+                    var original=SqliteEventReceiptRepository.findFact(c,fact).event();
+                    if (corrected(c,fact,campaignId,original.beneficiaryId(),original.accountId())) {
+                        throw new EventException("REWARD_OUTCOME_CONFLICT");
+                    }
                     if (target!=UNKNOWN && (hasMarker(c,fact,campaignId,"TRACKED")
                             || hasMarker(c,fact,campaignId,"FENCED") || hasActive(c,fact,campaignId))) {
                         throw new EventException("REWARD_OUTCOME_CONFLICT");
@@ -196,6 +298,10 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
             }
             if (completion!=null) {
                 throw new EventException("EVENT_STORAGE_FAILURE");
+            }
+            var plan=selection.plan();
+            if (corrected(c,fact,campaignId,plan.beneficiaryId(),plan.accountId())) {
+                throw new EventException("REWARD_CORRECTED");
             }
             if (selection.state()==UNKNOWN) {
                 if (hasMarker(c,fact,campaignId,"FENCED")) {

@@ -21,10 +21,47 @@ public final class PersistentRewardCorrection {
     }
 
     public EventReceiptResult receive(String source,EventSubmission submission) {
-        throw new EventException("CORRECTION_NOT_IMPLEMENTED");
+        var event=validator.validate(source,submission);
+        if (!SCHEMA.equals(validator.schemaFor(event))) {
+            throw new EventException("INVALID_CORRECTION_EVENT");
+        }
+        var original=new BusinessEvent.FactIdentity(target(event,"originalDomain"),target(event,"originalFact"));
+        if (original.domain().equals(SCHEMA.factDomain())) {
+            throw new EventException("INVALID_CORRECTION_TARGET");
+        }
+        return repository.recordCorrection(event,original,target(event,"campaign"));
     }
 
     public RewardIntakeResult.State reconcile(BusinessEvent.FactIdentity fact,String campaignId) {
-        throw new EventException("CORRECTION_NOT_IMPLEMENTED");
+        var check=repository.fenceCorrection(fact,campaignId);
+        var original=check.termination();
+        if (original.state()==RewardIntakeResult.State.FAILED_FINAL
+                || original.state()==RewardIntakeResult.State.BUDGET_INSUFFICIENT) {
+            return original.state();
+        }
+        var request=PersistentRewardFulfillment.requestFor(original.plan());
+        // Never submit a grant from a correction path. A positive lookup is
+        // authoritative even when an old attempt marker remains; absence is not.
+        var found=core.findGrant(request.caller(),request.requestId());
+        if (found.isPresent()) {
+            var receipt=found.orElseThrow();
+            PersistentRewardFulfillment.verifyReceipt(request,original.completion(),receipt);
+            repository.complete(fact,campaignId,receipt);
+            return RewardIntakeResult.State.SUCCEEDED;
+        }
+        if (original.state()==RewardIntakeResult.State.SUCCEEDED) {
+            throw new EventException("REWARD_CORE_RECEIPT_NOT_FOUND");
+        }
+        if (check.cancellationBlocker()!=null) {
+            throw new EventException(check.cancellationBlocker());
+        }
+        return repository.confirmFencedUngrant(fact,campaignId);
+    }
+
+    private static String target(BusinessEvent event,String name) {
+        if (!(event.attributes().get(name) instanceof String value) || value.isBlank()) {
+            throw new EventException("INVALID_CORRECTION_TARGET");
+        }
+        return value;
     }
 }
