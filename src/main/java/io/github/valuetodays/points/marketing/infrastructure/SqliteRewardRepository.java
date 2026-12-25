@@ -69,6 +69,14 @@ public final class SqliteRewardRepository implements RewardIntakeRepository {
         });
     }
 
+
+    /** Trusted internal outcome only; no external result verification or dispatch in MKT-04. */
+    public enum TrustedOutcome { UNKNOWN, SUCCEEDED, CONFIRMED_TERMINATED_UNGRANTED }
+
+    public RewardIntakeResult.State recordTrustedOutcome(BusinessEvent.FactIdentity fact,String campaignId,TrustedOutcome outcome) {
+        throw new UnsupportedOperationException("MKT-04C not implemented");
+    }
+
     /** Shared with publication within its existing writer transaction. */
     static void validatePublishedBudget(Connection c,String campaignId,CampaignConfig config) throws SQLException {
         if (config.budgetMaximumUnits()==null) {

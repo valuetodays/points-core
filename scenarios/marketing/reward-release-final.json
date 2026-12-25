@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-release-final",
+  "description": "Trusted reward outcome and persisted occupation",
+  "given": {
+    "budget": 100,
+    "once": true,
+    "steps": [
+      {
+        "message": "m",
+        "fact": "f",
+        "beneficiary": "b",
+        "account": "a"
+      },
+      {
+        "message": "blocked",
+        "fact": "blocked",
+        "beneficiary": "other",
+        "account": "other"
+      },
+      {
+        "fact": "f",
+        "outcome": "CONFIRMED_TERMINATED_UNGRANTED"
+      },
+      {
+        "fact": "f",
+        "outcome": "CONFIRMED_TERMINATED_UNGRANTED"
+      },
+      {
+        "message": "alias",
+        "fact": "f",
+        "beneficiary": "b",
+        "account": "a"
+      },
+      {
+        "message": "blocked",
+        "fact": "blocked",
+        "beneficiary": "other",
+        "account": "other"
+      },
+      {
+        "message": "next",
+        "fact": "next",
+        "beneficiary": "b",
+        "account": "different"
+      },
+      {
+        "message": "over",
+        "fact": "over",
+        "beneficiary": "other",
+        "account": "other"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.outcome"
+  },
+  "then": {
+    "results": [
+      "RECEIVED:a:PENDING",
+      "RECEIVED:a:BUDGET_INSUFFICIENT",
+      "FAILED_FINAL",
+      "FAILED_FINAL",
+      "FACT_REPLAY:a:FAILED_FINAL",
+      "MESSAGE_REPLAY:a:BUDGET_INSUFFICIENT",
+      "RECEIVED:a:PENDING",
+      "RECEIVED:a:BUDGET_INSUFFICIENT"
+    ]
+  }
+}

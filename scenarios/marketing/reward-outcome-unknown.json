@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-outcome-unknown",
+  "description": "Trusted reward outcome and persisted occupation",
+  "given": {
+    "budget": 100,
+    "once": true,
+    "steps": [
+      {
+        "message": "m",
+        "fact": "f",
+        "beneficiary": "b",
+        "account": "a"
+      },
+      {
+        "fact": "f",
+        "outcome": "UNKNOWN"
+      },
+      {
+        "message": "m",
+        "fact": "f",
+        "beneficiary": "b",
+        "account": "a"
+      },
+      {
+        "message": "same",
+        "fact": "same",
+        "beneficiary": "b",
+        "account": "different"
+      },
+      {
+        "message": "other",
+        "fact": "other",
+        "beneficiary": "other",
+        "account": "other"
+      },
+      {
+        "fact": "f",
+        "outcome": "CONFIRMED_TERMINATED_UNGRANTED"
+      },
+      {
+        "fact": "f",
+        "outcome": "SUCCEEDED"
+      },
+      {
+        "message": "next",
+        "fact": "next",
+        "beneficiary": "b",
+        "account": "different"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.outcome"
+  },
+  "then": {
+    "results": [
+      "RECEIVED:a:PENDING",
+      "UNKNOWN",
+      "MESSAGE_REPLAY:a:UNKNOWN",
+      "RECEIVED:",
+      "RECEIVED:a:BUDGET_INSUFFICIENT",
+      "FAILED_FINAL",
+      "REWARD_OUTCOME_CONFLICT",
+      "RECEIVED:a:PENDING"
+    ]
+  }
+}
