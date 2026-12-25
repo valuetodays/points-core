@@ -142,3 +142,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-03C2 — 奖励叠加与互斥选择
 
 基线 [Main #209](https://github.com/valuetodays/points-core/actions/runs/51780712202) 489/489。DEC-50，显式叠加、互斥组、高优先级及稳定 ID 裁决；同事实同受益人范围、重复拒绝、不可变结果且不返回候补。9 项 Java + 4 项独立 JSON；[RED #210](https://github.com/valuetodays/points-core/actions/runs/51789218818) 489 原通过、13 新项预期失败（3 failures、10 errors、零跳过）。最终 CI 见对应 PR 与 Issue #20。仅新增一个纯选择器，不修改活动配置、SQLite 或积分核心；下一步 D 候选计划与综合验收，预算失败不回退需 MKT-04/05 验证。
+
+
+## MKT-03D1 — 奖励属性、期限及组合配置历史
+
+基线 [Main #213](https://github.com/valuetodays/points-core/actions/runs/51789496103) 502/502。[RED #214](https://github.com/valuetodays/points-core/actions/runs/51789964227) 506 项、3 项预期失败、零错误/跳过。复用现有 reward_json 保存明确奖励属性与组合配置，兼容旧历史且不推断缺失设置，新增 6 项 Java 测试（含比例共存及损坏拒绝）。最终 CI 证据见对应 PR / Issue #20。D2 综合候选计划与独立 JSON 场景验收仍待完成，不进入 MKT-04/05。

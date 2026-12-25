@@ -6,6 +6,8 @@ import io.github.valuetodays.points.marketing.domain.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
+import java.sql.DriverManager;
+import java.util.Map;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -78,5 +80,36 @@ class RewardSettingsTest {
                 ()->new RewardSettings("gift",SOURCE,SCOPE,null,null," ",0))) {
             assertThrows(CampaignException.class,action::run);
         }
+    }
+
+    @Test void proportionalBindingAndSettingsShareOneSnapshot() {
+        var schema=new EventSchema("payment.completed",1,"payments",Map.of(
+                "paid",new EventSchema.Field(EventSchema.Kind.INTEGER,true),
+                "currency",new EventSchema.Field(EventSchema.Kind.TEXT,true),
+                "scale",new EventSchema.Field(EventSchema.Kind.INTEGER,true)));
+        var policy=new RewardPolicy.Proportional("CNY",2,2,5,2,100L,10000L);
+        var binding=new PaymentFactBinding(schema,"paid","currency","scale");
+        var settings=new RewardSettings("gift",SOURCE,SCOPE,null,Duration.ofDays(30),null,0);
+        var config=new CampaignConfig("payment.completed",null,2,T,T.plusSeconds(3600),
+                null,null,List.of(),policy,binding,settings);
+        open().create("welcome");
+        open().change("welcome",0,c->{
+            c.saveDraft(config,0,T,"ops","draft");
+            return null;
+        });
+        publish(1,T);
+        assertEquals(config,open().find("welcome").orElseThrow().revisions().getFirst().config());
+    }
+
+    @Test void corruptSettingsCannotBeSilentlyIgnored() throws Exception {
+        var settings=new RewardSettings("gift",SOURCE,SCOPE,null,null,"group",1);
+        open().create("welcome");
+        save(0,settings,T);
+        publish(1,T);
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+directory.resolve("marketing.sqlite"));
+             var stmt=c.createStatement()) {
+            stmt.executeUpdate("UPDATE marketing_campaign_operation SET reward_json=json_set(reward_json,'$.settings.priority','1') WHERE op_version=1");
+        }
+        assertThrows(IllegalStateException.class,()->open().find("welcome"));
     }
 }

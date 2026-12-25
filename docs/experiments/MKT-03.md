@@ -73,3 +73,10 @@
 - RewardSelector 只选择同一业务事实（domain+factId）及同一受益人的已符合资格候选；输入包含稳定活动 ID、互斥组和 signed 32-bit 优先级。null 互斥组表示显式可叠加，每个非空组仅选一个：优先级高者先，同优先级活动 ID 按 Java String 自然序（UTF-16 code unit）升序。不同组及显式叠加活动可共同胜出；结果按稳定活动 ID 排序且不可变，不依赖输入顺序，不列出候补。拒绝重复活动 ID、混合事实/受益人及空身份/空白组；其他事件各自独立调用。无重新判定资格、无规则引擎、无数据库写入或核心发放。
 - S046～48 纯选择完成；S049 不返回候补，但真实预算不足或履约失败不回退仍须在 MKT-04/05 验收。D 再将活动版本配置、资格、奖励数学/属性及选择组合成候选计划；本轮未改 CampaignConfig 或 SQLite。
 - 9 项 Java + 4 项独立 JSON 场景。[RED #210](https://github.com/valuetodays/points-core/actions/runs/51789218818) 原 489 通过，13 项预期失败（3 failures、10 errors、零跳过）。最终 GREEN/合并/Main CI 见对应 PR 与 Issue #20。
+
+
+## D1 奖励属性、期限和组合的发布版本快照
+
+- 在 CampaignConfig 中追加明确的 RewardSettings（nature/source/scope、固定或相对截止、互斥组及优先级），复用既有 RewardTerms 的校验语义；null 组表示明确可叠加。配置本身不可变，无新表或通用配置平台。旧构造和历史快照仍兼容，缺失 settings 不推断用途、性质或叠加策略；D2 的候选计划必须使用明确配置。
+- SQLite 复用 reward_json：无额外设置时保持 NULL/v1；有设置时 v2 保存同一奖励配置及属性组合，严格键、类型、重复用途及期限校验，原有日志不重写。重新打开后保留各次发布的原始配置，旧版本不因编辑而改变。比例实付绑定仍遵守既有 DEC-57。
+- [RED #214](https://github.com/valuetodays/points-core/actions/runs/51789964227)：506 项，502 旧项和 1 项旧数据兼容测试通过、3 项预期失败、零错误/跳过。D1 只完成配置/历史；D2 继续用独立 JSON 业务场景组合资格、频控、奖励计算和互斥计划并集中验收。不实际占用、发放或改核心生产代码。
