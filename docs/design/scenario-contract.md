@@ -169,3 +169,8 @@ given.profile 为 registration/recharge/invitation（三个明确测试夹具，
 ## MKT-06A reward.fulfill 可信纠错
 
 沿用 MKT-05A/B 的真实独立 SQLite、固定活动 a 和 registration 夹具。correct 步骤含 message、correction（独立纠错事实 ID）、fact（原 registration 事实）、account（原受益人=账户），可选 source（默认 trusted）；使用专用 v1 纠错事件，不经过普通奖励受理，结果为 RECEIVED / MESSAGE_REPLAY / FACT_REPLAY 或稳定错误码。reconcileCorrection 含 fact，由真实纠错核查入口执行，返回 FAILED_FINAL / SUCCEEDED / BUDGET_INSUFFICIENT 或稳定错误码（如 REWARD_EXECUTION_IN_PROGRESS、REWARD_TERMINATION_UNPROVEN）。早到纠错命中的计划保存 FAILED_FINAL；持久纠错后的原非成功计划 fulfill/recover 返回 REWARD_CORRECTED，不再提交。确认未发才释放预算/次数，仍可能迟到的原执行保留占用；查到核心成功只保存原成功链接，本批不撤销。通过实际余额、核心批次数、原选择重放及新事实验证。
+
+
+## MKT-06B1 reward.fulfill 全额原批次撤销
+
+沿用 MKT-05/MKT-06A 的真实 SQLite 夹具、统一活动 a。consume 步骤含 message、fact、account、units（正整数最小单位），使用独立 usage caller 消费；返回 CONSUMED。revokeFull 含 fact，调用已保存可信纠错对应的原发放撤销入口；返回 REVOKED:原数量 或 WAIT_COORDINATION:原数量:该次真正可撤数量，或稳定错误码（如 CORRECTION_NOT_FOUND、REWARD_NOT_GRANTED）。不足不自动撤销任何份额，真实核心余额/批次、原发放状态及预算继续计入；Java 另核查原批次数量分量、写回故障恢复及 ONCE 频控。不接受部分授权，本批没有补偿或退款自动化。
