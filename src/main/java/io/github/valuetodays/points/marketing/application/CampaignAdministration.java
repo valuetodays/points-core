@@ -12,6 +12,7 @@ import java.time.temporal.ChronoUnit;
 import io.github.valuetodays.points.marketing.domain.EventSchema;
 
 import java.util.Collection;
+import io.github.valuetodays.points.marketing.domain.PaymentFactBinding;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +53,11 @@ public final class CampaignAdministration {
             }
         }
         this.schemas = Map.copyOf(index);
+    }
+
+    public CampaignAdministration(CampaignAuthorization authorization, Clock clock, Set<String> registeredEvents,
+                                  Collection<EventSchema> schemas, Collection<PaymentFactBinding> paymentBindings) {
+        this(authorization,clock,registeredEvents,schemas);
     }
 
     public void saveDraft(Campaign campaign, CampaignConfig config, long expectedVersion, String actor, String reason) {
