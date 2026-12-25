@@ -1,6 +1,10 @@
 package io.github.valuetodays.points.marketing.application;
 
 import io.github.valuetodays.points.application.GrantService;
+import io.github.valuetodays.points.application.Correction;
+import io.github.valuetodays.points.application.ConsumptionAllocation;
+import io.github.valuetodays.points.domain.SourceRef;
+import java.util.List;
 import io.github.valuetodays.points.marketing.domain.*;
 import java.util.Map;
 import java.util.Objects;
@@ -56,6 +60,54 @@ public final class PersistentRewardCorrection {
             throw new EventException(check.cancellationBlocker());
         }
         return repository.confirmFencedUngrant(fact,campaignId);
+    }
+
+    public RewardRevocationResult revokeFull(BusinessEvent.FactIdentity fact,String campaignId) {
+        if (reconcile(fact,campaignId)!=RewardIntakeResult.State.SUCCEEDED) {
+            throw new EventException("REWARD_NOT_GRANTED");
+        }
+        var original=repository.fenceCorrection(fact,campaignId).termination();
+        var request=fullRequestFor(original.plan(),original.completion());
+        var prior=repository.readFullRevocation(fact,campaignId);
+        var found=core.findRevocation(request.caller(),request.requestId());
+        if (found.isEmpty() && prior!=null && prior.state()==RewardRevocationResult.State.REVOKED) {
+            throw new EventException("REWARD_REVOCATION_RECEIPT_NOT_FOUND");
+        }
+        var allocation=request.allocations().getFirst();
+        Correction.RevokeReceipt receipt;
+        try {
+            receipt=found.orElseGet(()->core.revoke(request));
+        } catch (Correction.RevocationRejected rejected) {
+            // The atomic core operation, not a racing preliminary balance query,
+            // decides whether the entire original batch can be reclaimed.
+            if (rejected.shortfalls().size()!=1) {
+                throw new EventException("REWARD_REVOCATION_MISMATCH");
+            }
+            var shortage=rejected.shortfalls().getFirst();
+            if (!allocation.batchId().equals(shortage.batchId()) || !allocation.quantity().equals(shortage.requested())
+                    || !allocation.batchId().equals(shortage.current().batchId())) {
+                throw new EventException("REWARD_REVOCATION_MISMATCH");
+            }
+            return repository.recordFullRevocation(fact,campaignId,
+                    new RewardRevocationResult(allocation.quantity(),null,shortage));
+        }
+        if (!request.equals(receipt.request()) || receipt.effects().size()!=1) {
+            throw new EventException("REWARD_REVOCATION_MISMATCH");
+        }
+        var effect=receipt.effects().getFirst();
+        if (!allocation.batchId().equals(effect.batchId()) || !allocation.quantity().equals(effect.quantity())
+                || (effect.flow()!=Correction.Flow.PENDING_REVOKED && effect.flow()!=Correction.Flow.AVAILABLE_REVOKED)) {
+            throw new EventException("REWARD_REVOCATION_MISMATCH");
+        }
+        return repository.recordFullRevocation(fact,campaignId,
+                new RewardRevocationResult(allocation.quantity(),receipt.id(),null));
+    }
+
+    public static Correction.Revoke fullRequestFor(RewardPlanner.Plan plan,RewardFulfillmentRepository.Completion completion) {
+        var original=PersistentRewardFulfillment.requestFor(plan);
+        return new Correction.Revoke(original.caller(),"revoke-full:v1:"+original.requestId(),original.accountId(),
+                completion.grantId(),List.of(new ConsumptionAllocation(completion.batchId(),plan.item().quantity())),
+                new SourceRef("marketing","reward-correction",completion.grantId()));
     }
 
     private static String target(BusinessEvent event,String name) {

@@ -15,3 +15,14 @@
 - 接收纠错先持久化阻断开始/恢复提交，已有成功链接允许查询原回执。未发终止使用独立 reconcile 步骤：先同一 SQLite 写锁检查已记录纠错及原计划；无可能在途提交才可持久化 FENCED，随后查询真实核心原请求。若查到成功核对原请求/回执并补记 SUCCEEDED，即使旧执行标记尚在；无回执且存在活跃/历史未跟踪执行，则保留 UNKNOWN 和占用，不自动重放或清理标记。已证实空查询且有屏障才 FAILED_FINAL、释放一次。预算不足和既有最终状态不复活。原核心已成功的奖励仍是 SUCCEEDED，撤销留 B。
 - 不承诺混合版本、多进程异步核心提交或外部绕开履约协议的安全；不自动扫描原事实、重试或撤销，不引入队列/脚本/补偿引擎。调用者负责再次调用 reconcile 处理待核查奖励。
 - RED [CI #266](https://github.com/valuetodays/points-core/actions/runs/51809460033)：616 项，原 608 通过、新增 8 预期不通过（4 failures、4 errors、0 skipped）；GREEN [CI #267](https://github.com/valuetodays/points-core/actions/runs/51809620390) 616/616，零失败、错误、跳过，Maven 17.375 秒。补充 4 Java 边界回归，最终 PR/Main CI 见 PR 与 Issue #20。
+
+
+## B1：全额原奖励撤销及不足待协调
+
+基线 [Main #270](https://github.com/valuetodays/points-core/actions/runs/51809938666) 620/620，main `1730291aa64aa70202bd80a7ef93cf4ee1967e16`。按 DEC-28～30、DEC-51、DEC-53，将 B 分 B1（全额撤销与不足）和 B2（明确授权部分撤销）。B1 覆盖 S066、S067、S070 的全额路径；B2 不改变 B1 原则。
+
+- 先复用 A 的可信纠错关联与原核心回执核查；未发、未选中、未取得可信纠错均不能进入已发奖励撤销。单批奖励撤销仅调用既有公开 GrantService.revoke，原发放 caller、账户、grantId、batchId 和精确原始数量，稳定请求为 revoke-full:v1: 加原奖励请求 ID；不随纠错消息、活动修订或调用次数变化。SourceRef 引用原 grantId。禁止自行挑选其他积分。
+- 核心在同一事务判断全额可撤并执行。若核心返回结构化不足，营销保存该次拒绝的原批次 available/pending/frozen/consumed/expired/revoked 数量分量及原请求量，状态 WAIT_COORDINATION；不部分撤销、不释放冻结、不自动退款、不产生负债。仅将确定的 RevocationRejected 作为不足，其他异常仍传播，不伪造结论。
+- 成功保存真实 core revoke receipt ID，状态 REVOKED；原发放 SUCCEEDED（历史核心回执不改）、活动预算及频次继续计入。营销写回失败后仅以相同原撤销请求查找或重放，验证回执原请求及实际效果；已记录成功但核心回执缺失则明确报错。成功不被并发不足结果覆盖。SQLite 保存的是最新不足快照或最终成功引用，而非每次尝试历史；调用者可显式再次核查全额撤销，若合法退款/释放使原批次全额可撤才会成功。不引入自动扫描/重试或审批引擎。
+- B1 不接受部分数量、部分授权或撤销其他资产。B2 专门处理部分授权和剩余责任；C 做营销对账及阶段验收。
+- [RED #272](https://github.com/valuetodays/points-core/actions/runs/51810962485) 627 项，620 原通过、7 预期不通过（4 failures、3 errors、0 skipped）；[GREEN #273](https://github.com/valuetodays/points-core/actions/runs/51811096187) 627/627，零失败、错误、跳过，Maven 21.818s。再补 3 Java 边界回归，最终 PR/Main CI 见 PR 与 Issue #20。无积分核心生产代码修改。

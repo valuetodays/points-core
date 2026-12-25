@@ -632,4 +632,138 @@ class RewardFulfillmentTest {
         correct("trusted","c2","c2","f","b","account");
         assertEquals(FAILED_FINAL,correction().reconcile(fact("f"),"a"));
     }
+
+    private PersistentRewardCorrection correctionAt(Instant at) {
+        return new PersistentRewardCorrection(new BusinessEventValidator((s,e)->s.equals("trusted"),clock(at),
+                List.of(PersistentRewardCorrection.SCHEMA)),repo(),core(at));
+    }
+
+    private GrantReceipt grantedForCorrection() {
+        open("account","b");
+        publish("a",100,100L);
+        receive("m","f","b","account");
+        return fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a");
+    }
+
+    @Test void fullRevocationOnlyOriginalBatchAndPreservesBudget() throws Exception {
+        var grant=grantedForCorrection();
+        var service=core(T.plusSeconds(3));
+        service.grant(new GrantRequest("other","other","account",List.of(new GrantItem("gift",
+                new SourceRef("other","grant","other"),new Quantity(70,2),new ValidityIntent(null,null)))));
+        correct("trusted","c","c","f","b","account");
+        var result=correctionAt(T.plusSeconds(4)).revokeFull(fact("f"),"a");
+        assertEquals(RewardRevocationResult.State.REVOKED,result.state());
+        assertEquals(new Quantity(100,2),result.requested());
+        assertNotNull(result.receiptId());
+        assertNull(result.shortfall());
+        assertEquals(result,repo().readFullRevocation(fact("f"),"a"));
+        assertEquals(new Quantity(70,2),core(T.plusSeconds(4)).balance("account"));
+        var original=core(T.plusSeconds(4)).revocable(grant.caller(),grant.accountId(),grant.id()).batches().getFirst();
+        assertEquals(new Quantity(100,2),original.revoked());
+        assertEquals(grant,fulfillment(T.plusSeconds(5)).recover(fact("f"),"a"));
+        assertEquals(BUDGET_INSUFFICIENT,receive("next","next","other","other").selections().getFirst().state());
+        correct("trusted","c2","c2","f","b","account");
+        assertEquals(result,correctionAt(T.plusSeconds(5)).revokeFull(fact("f"),"a"));
+        assertEquals(1,rows("marketing_reward_revocation"));
+        assertEquals(3,ledger(T.plusSeconds(5)).page(new Ledger.Filter("account")).transactions().size());
+        assertEquals(Ledger.Status.PASS,ledger(T.plusSeconds(5)).audit("account").status());
+    }
+
+    @Test void consumedShortfallPersistsExactComponentsWithoutTakingOtherAssets() {
+        var grant=grantedForCorrection();
+        var service=core(T.plusSeconds(3));
+        service.consume(new ConsumptionRequest("usage","use","account",new Quantity(40,2),"video",new SourceRef("usage","job","use")));
+        service.grant(new GrantRequest("other","other","account",List.of(new GrantItem("gift",
+                new SourceRef("other","grant","other"),new Quantity(120,2),new ValidityIntent(null,null)))));
+        correct("trusted","c","c","f","b","account");
+        var result=correctionAt(T.plusSeconds(4)).revokeFull(fact("f"),"a");
+        assertEquals(RewardRevocationResult.State.WAIT_COORDINATION,result.state());
+        assertEquals(new Quantity(100,2),result.shortfall().requested());
+        assertEquals(grant.batches().getFirst().id(),result.shortfall().batchId());
+        assertEquals(new Quantity(60,2),result.shortfall().current().remaining());
+        assertEquals(new Quantity(40,2),result.shortfall().current().consumed());
+        assertEquals(new Quantity(0,2),result.shortfall().current().revoked());
+        assertEquals(result,repo().readFullRevocation(fact("f"),"a"));
+        assertEquals(new Quantity(180,2),core(T.plusSeconds(4)).balance("account"));
+        assertEquals(BUDGET_INSUFFICIENT,receive("next","next","other","other").selections().getFirst().state());
+    }
+
+    @Test void frozenShortfallNeverReleasesReservationAndExpiredShortfallNeverTakesOtherAssets() {
+        var grant=grantedForCorrection();
+        var service=core(T.plusSeconds(3));
+        service.freeze(new Reservation.Freeze("usage","frozen","account",new Quantity(30,2),"video",
+                new SourceRef("usage","job","frozen"),null));
+        correct("trusted","c","c","f","b","account");
+        var first=correctionAt(T.plusSeconds(4)).revokeFull(fact("f"),"a");
+        assertEquals(new Quantity(30,2),first.shortfall().current().frozen());
+        assertEquals(new Quantity(70,2),first.shortfall().current().remaining());
+        var expired=correctionAt(T.plus(Duration.ofDays(30))).revokeFull(fact("f"),"a");
+        assertEquals(RewardRevocationResult.State.WAIT_COORDINATION,expired.state());
+        assertEquals(new Quantity(0,2),expired.shortfall().current().remaining());
+        assertEquals(new Quantity(0,2),expired.shortfall().current().revoked());
+        assertEquals(grant.batches().getFirst().id(),expired.shortfall().batchId());
+        assertEquals(expired,repo().readFullRevocation(fact("f"),"a"));
+    }
+
+    @Test void fullRevocationRequiresTrustedCorrectionAndActualGrant() {
+        grantedForCorrection();
+        assertEquals("CORRECTION_NOT_FOUND",assertThrows(EventException.class,()->correctionAt(T.plusSeconds(4))
+                .revokeFull(fact("f"),"a")).code());
+        assertEquals(new Quantity(100,2),core(T.plusSeconds(4)).balance("account"));
+        publish("b",50,50L);
+        receive("next","next","b","account");
+        correct("trusted","c","c","next","b","account");
+        assertEquals("REWARD_NOT_GRANTED",assertThrows(EventException.class,()->correctionAt(T.plusSeconds(4))
+                .revokeFull(fact("next"),"a")).code());
+    }
+
+    @Test void coreRevocationCommitSurvivesMarketingWriteFailureAndReopen() throws Exception {
+        var grant=grantedForCorrection();
+        correct("trusted","c","c","f","b","account");
+        var plan=receive("m","f","b","account").selections().getFirst().plan();
+        var request=PersistentRewardCorrection.fullRequestFor(plan,
+                new RewardFulfillmentRepository.Completion(grant.id(),grant.batches().getFirst().id()));
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("CREATE TRIGGER fail_revocation BEFORE INSERT ON marketing_reward_revocation BEGIN SELECT RAISE(ABORT,'injected'); END");
+        }
+        assertEquals("EVENT_STORAGE_FAILURE",assertThrows(EventException.class,()->correctionAt(T.plusSeconds(4))
+                .revokeFull(fact("f"),"a")).code());
+        var committed=core(T.plusSeconds(4)).findRevocation(request.caller(),request.requestId()).orElseThrow();
+        assertNull(repo().readFullRevocation(fact("f"),"a"));
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("DROP TRIGGER fail_revocation");
+        }
+        var result=correctionAt(T.plusSeconds(5)).revokeFull(fact("f"),"a");
+        assertEquals(committed.id(),result.receiptId());
+        assertEquals(committed,core(T.plusSeconds(5)).findRevocation(request.caller(),request.requestId()).orElseThrow());
+        assertEquals(2,ledger(T.plusSeconds(5)).page(new Ledger.Filter("account")).transactions().size());
+        assertEquals(new Quantity(0,2),core(T.plusSeconds(5)).balance("account"));
+    }
+
+    @Test void fullRetryAfterLegitimateRefundCanClearShortfallButNeverAutoReleases() {
+        grantedForCorrection();
+        var source=new SourceRef("usage","job","use");
+        var consumption=core(T.plusSeconds(3)).consume(new ConsumptionRequest("usage","use","account",new Quantity(40,2),"video",source));
+        correct("trusted","c","c","f","b","account");
+        assertEquals(RewardRevocationResult.State.WAIT_COORDINATION,correctionAt(T.plusSeconds(4)).revokeFull(fact("f"),"a").state());
+        core(T.plusSeconds(5)).refund(new Correction.Refund("usage","refund","account",Correction.OriginalKind.CONSUMPTION,
+                consumption.id(),new Quantity(40,2),source));
+        assertEquals(new Quantity(100,2),core(T.plusSeconds(5)).balance("account"));
+        assertEquals(RewardRevocationResult.State.REVOKED,correctionAt(T.plusSeconds(6)).revokeFull(fact("f"),"a").state());
+        assertEquals(new Quantity(0,2),core(T.plusSeconds(6)).balance("account"));
+    }
+
+    @Test void successfulFullRevocationDoesNotResetOnceFrequency() {
+        open("account","b");
+        var c=config("a",100,null);
+        admin(T).createDraft("a",new CampaignConfig(c.eventType(),c.fixedRewardUnits(),c.scale(),c.startsAt(),c.endsAt(),
+                null,null,List.of(new FrequencyPolicy(FrequencyPolicy.Period.ONCE,1,"UTC")),null,null,c.rewardSettings(),null),"ops","draft");
+        admin(T).publish("a",1,"ops","publish");
+        receive("m","f","b","account");
+        fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a");
+        correct("trusted","c","c","f","b","account");
+        assertEquals(RewardRevocationResult.State.REVOKED,correctionAt(T.plusSeconds(3)).revokeFull(fact("f"),"a").state());
+        assertTrue(receive("next","next","b","account").selections().isEmpty());
+        assertEquals(PENDING,receive("other","other","other","other").selections().getFirst().state());
+    }
 }

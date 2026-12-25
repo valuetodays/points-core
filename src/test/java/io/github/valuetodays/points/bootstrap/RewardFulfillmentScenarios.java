@@ -78,6 +78,18 @@ final class RewardFulfillmentScenarios {
                     case "reconcileCorrection" -> actual.add(new PersistentRewardCorrection(
                             new BusinessEventValidator((s,e)->s.equals("trusted"),stepClock,List.of(PersistentRewardCorrection.SCHEMA)),
                             repo,core).reconcile(new BusinessEvent.FactIdentity("registration",fact),"a").name());
+                    case "consume" -> {
+                        core.consume(new ConsumptionRequest("usage",step.required("message").textValue(),account,
+                                new Quantity(step.required("units").longValue(),0),null,new SourceRef("usage","scenario",fact)));
+                        actual.add("CONSUMED");
+                    }
+                    case "revokeFull" -> {
+                        var result=new PersistentRewardCorrection(new BusinessEventValidator((s,e)->s.equals("trusted"),stepClock,
+                                List.of(PersistentRewardCorrection.SCHEMA)),repo,core)
+                                .revokeFull(new BusinessEvent.FactIdentity("registration",fact),"a");
+                        actual.add(result.state()+":"+result.requested().units()
+                                +(result.shortfall()==null?"":":"+result.shortfall().current().remaining().units()));
+                    }
                     case "terminate" -> actual.add(new PersistentRewardFulfillment(repo,core).terminateExpired(new BusinessEvent.FactIdentity("registration",fact),"a").name());
                     case "balance" -> actual.add("BALANCE:"+core.balance(account).units()+":"+core.assets(account).size());
                     default -> throw new IllegalArgumentException("Unknown step");
