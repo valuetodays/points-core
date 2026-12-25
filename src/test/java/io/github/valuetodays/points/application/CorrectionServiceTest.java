@@ -359,4 +359,109 @@ class CorrectionServiceTest {
         }
         assertEquals(q(0),s.snapshot("a").assets().getFirst().consumed());
     }
+
+    @Test void concurrentDifferentOriginalsCompeteForAccountCapacity() throws Exception {
+        var s=setup();
+        grant(s,item("x",Long.MAX_VALUE,null));
+        var a=consume(s,"a",100);
+        var b=consume(s,"b",100);
+        grant(s,item("y",100,null));
+        var pool=Executors.newFixedThreadPool(2);
+        try {
+            var gate=new CountDownLatch(1);
+            var requests=List.of(refund("ra",a.id(),100),refund("rb",b.id(),100));
+            var futures=new ArrayList<Future<Boolean>>();
+            for (var req : requests) {
+                futures.add(pool.submit(()->{
+                    gate.await();
+                    try {
+                        s.refund(req);
+                        return true;
+                    } catch (DomainException e) {
+                        assertEquals("QUANTITY_OVERFLOW",e.code());
+                        return false;
+                    }
+                }));
+            }
+            gate.countDown();
+            assertNotEquals(futures.getFirst().get(15,TimeUnit.SECONDS),futures.getLast().get(15,TimeUnit.SECONDS));
+            assertEquals(q(Long.MAX_VALUE),s.balance("a"));
+            assertEquals(q(100),s.refundable("c","a",CONSUMPTION,a.id()).remaining()
+                    .add(s.refundable("c","a",CONSUMPTION,b.id()).remaining()));
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test void concurrentRevocationAndDirectConsumptionShareBatchAvailable() throws Exception {
+        var s=setup();
+        var g=grant(s,item("x",100,null));
+        var pool=Executors.newFixedThreadPool(2);
+        try {
+            var gate=new CountDownLatch(1);
+            var x=pool.submit(()->{
+                gate.await();
+                try {
+                    s.revoke(revoke("v",g,allocation(g,0,60)));
+                    return true;
+                } catch (DomainException e) {
+                    assertEquals("REVOCATION_AMOUNT_EXCEEDED",e.code());
+                    return false;
+                }
+            });
+            var y=pool.submit(()->{
+                gate.await();
+                try {
+                    consume(s,"d",70);
+                    return true;
+                } catch (DomainException e) {
+                    assertEquals("INSUFFICIENT_BALANCE",e.code());
+                    return false;
+                }
+            });
+            gate.countDown();
+            boolean revoked=x.get(15,TimeUnit.SECONDS);
+            assertNotEquals(revoked,y.get(15,TimeUnit.SECONDS));
+            assertEquals(q(revoked?40:30),s.balance("a"));
+            var view=s.snapshot("a").assets().getFirst();
+            assertEquals(q(revoked?60:0),view.revoked());
+            assertEquals(q(revoked?0:70),view.consumed());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test void queriesAndRejectedCorrectionsNeverWriteLedger() throws Exception {
+        var s=setup();
+        var g=grant(s,item("x",100,E));
+        var c=consume(s,"c",30);
+        var later=at(E);
+        assertEquals(q(30),later.refundable("c","a",CONSUMPTION,c.id()).remaining());
+        var view=later.revocable("c","a",g.id()).batches().getFirst();
+        assertEquals(q(70),view.expired());
+        assertEquals(q(0),view.remaining());
+        error("REVOCATION_AMOUNT_EXCEEDED",()->later.revoke(revoke("v",g,allocation(g,0,1))));
+        error("REFUND_AMOUNT_EXCEEDED",()->later.refund(refund("r",c.id(),31)));
+        try(var connection=DriverManager.getConnection("jdbc:sqlite:"+db);var st=connection.createStatement()) {
+            for (String table : List.of("refund_tx","refund_entry","revocation_tx","revocation_entry","expiration_scan","expiration_entry")) {
+                try(var rows=st.executeQuery("SELECT COUNT(*) FROM "+table)) {
+                    assertTrue(rows.next());
+                    assertEquals(0,rows.getLong(1),table);
+                }
+            }
+        }
+        assertEquals(q(0),later.snapshot("a").assets().getFirst().registeredExpired());
+    }
+
+    @Test void invalidRevocationAndChangedOriginalCannotConsumeIdentity() {
+        var s=setup();
+        var g=grant(s,item("x",100,null));
+        var other=grant(s,item("y",100,null));
+        error("INVALID_ALLOCATION",()->new ConsumptionAllocation(g.batches().getFirst().id(),q(0)));
+        error("UNIT_MISMATCH",()->s.revoke(revoke("v",g,new ConsumptionAllocation(g.batches().getFirst().id(),new Quantity(1,1)))));
+        var receipt=s.revoke(revoke("v",g,allocation(g,0,10)));
+        error("IDEMPOTENCY_CONFLICT",()->s.revoke(revoke("v",other,allocation(other,0,10))));
+        assertEquals(receipt,s.findRevocation("c","v").orElseThrow());
+        assertEquals(q(190),s.balance("a"));
+    }
 }
