@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-concurrent-frequency",
+  "description": "Independent SQLite writers contend for one reward",
+  "given": {
+    "budget": null,
+    "once": true,
+    "events": [
+      {
+        "message": "m1",
+        "fact": "f1",
+        "beneficiary": "b",
+        "account": "a1"
+      },
+      {
+        "message": "m2",
+        "fact": "f2",
+        "beneficiary": "b",
+        "account": "a2"
+      },
+      {
+        "message": "m3",
+        "fact": "f3",
+        "beneficiary": "b",
+        "account": "a3"
+      },
+      {
+        "message": "m4",
+        "fact": "f4",
+        "beneficiary": "b",
+        "account": "a4"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.concurrentIntake"
+  },
+  "then": {
+    "results": [
+      "RECEIVED:a:PENDING",
+      "RECEIVED:",
+      "RECEIVED:",
+      "RECEIVED:"
+    ],
+    "occupiedUnits": 100,
+    "pendingCount": 1
+  }
+}

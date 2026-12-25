@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.sql.DriverManager;
 import java.time.*;
 import java.util.*;
+import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static io.github.valuetodays.points.marketing.application.RewardIntakeResult.State.*;
 
@@ -153,5 +154,176 @@ class SqliteRewardRepositoryTest {
         assertEquals(1L,late.plan().revision());
         assertEquals(100L,late.plan().item().quantity().units());
         assertEquals(PENDING,receive("alias","f1","b1","a1").selections().getFirst().state());
+    }
+
+    /** Every job is released together; each intake/repository obtains its own SQLite connection. */
+    private static <T> List<T> race(List<Callable<T>> jobs) throws Exception {
+        var ready=new CountDownLatch(jobs.size());
+        var start=new CountDownLatch(1);
+        try (var pool=Executors.newFixedThreadPool(jobs.size())) {
+            var futures=new ArrayList<Future<T>>();
+            for (var job:jobs) {
+                futures.add(pool.submit(()->{
+                    ready.countDown();
+                    if (!start.await(10,TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("race start timeout");
+                    }
+                    return job.call();
+                }));
+            }
+            try {
+                assertTrue(ready.await(10,TimeUnit.SECONDS),"all race workers ready");
+            } finally {
+                start.countDown();
+            }
+            var results=new ArrayList<T>();
+            for (var future:futures) {
+                results.add(future.get(20,TimeUnit.SECONDS));
+            }
+            return results;
+        }
+    }
+
+    private long occupiedUnits() throws Exception {
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+db());var s=c.createStatement();
+             var r=s.executeQuery("SELECT COALESCE(SUM(units),0) FROM marketing_reward_selection WHERE state='PENDING'")) {
+            assertTrue(r.next());
+            return r.getLong(1);
+        }
+    }
+
+    @Test void concurrentDistinctBeneficiariesCannotOverspendFinalBudget() throws Exception {
+        publish("a",config("a",100,100L,false,null,0));
+        var jobs=new ArrayList<Callable<RewardIntakeResult>>();
+        for (int i=0;i<8;i++) {
+            int n=i;
+            var app=intake(T.plusSeconds(1));
+            jobs.add(()->app.receive("trusted",event("m"+n,"f"+n,"b"+n,"a"+n),2));
+        }
+        var results=race(jobs);
+        assertTrue(results.stream().allMatch(r->r.qualification().disposition()==EventReceiptResult.Disposition.RECEIVED));
+        assertTrue(results.stream().allMatch(r->r.selections().size()==1));
+        assertEquals(1,results.stream().filter(r->r.selections().getFirst().state()==PENDING).count());
+        assertEquals(7,results.stream().filter(r->r.selections().getFirst().state()==BUDGET_INSUFFICIENT).count());
+        assertEquals(100,occupiedUnits());
+        assertEquals(8,count("marketing_reward_plan"));
+        assertEquals(8,count("marketing_reward_selection"));
+        for (int i=0;i<results.size();i++) {
+            var replay=receive("alias"+i,"f"+i,"b"+i,"a"+i);
+            assertEquals(results.get(i).selections(),replay.selections());
+        }
+        assertEquals(100,occupiedUnits());
+    }
+
+    @Test void concurrentAccountsOfOneBeneficiaryCannotBypassOnceLimit() throws Exception {
+        publish("a",config("a",100,null,true,null,0));
+        var jobs=new ArrayList<Callable<RewardIntakeResult>>();
+        for (int i=0;i<8;i++) {
+            int n=i;
+            var app=intake(T.plusSeconds(1));
+            jobs.add(()->app.receive("trusted",event("m"+n,"f"+n,"same-beneficiary","account"+n),2));
+        }
+        var results=race(jobs);
+        assertTrue(results.stream().allMatch(r->r.qualification().disposition()==EventReceiptResult.Disposition.RECEIVED));
+        assertEquals(1,results.stream().filter(r->r.selections().size()==1
+                && r.selections().getFirst().state()==PENDING).count());
+        assertEquals(7,results.stream().filter(r->r.selections().isEmpty()).count());
+        assertEquals(8,count("marketing_reward_plan"));
+        assertEquals(1,count("marketing_reward_selection"));
+        assertEquals(100,occupiedUnits());
+        for (int i=0;i<results.size();i++) {
+            assertEquals(results.get(i).selections(),receive("alias"+i,"f"+i,"same-beneficiary","account"+i).selections());
+        }
+        assertEquals(PENDING,receive("other","other","other-beneficiary","account0").selections().getFirst().state());
+        assertEquals(200,occupiedUnits());
+    }
+
+    @Test void concurrentMessageAndFactReplaysShareOneOriginalSelection() throws Exception {
+        publish("a",config("a",100,100L,false,null,0));
+        var jobs=new ArrayList<Callable<RewardIntakeResult>>();
+        for (int i=0;i<8;i++) {
+            String message=i<4?"same-message":"alias"+i;
+            var app=intake(T.plusSeconds(1));
+            jobs.add(()->app.receive("trusted",event(message,"fact","b","account"),2));
+        }
+        var results=race(jobs);
+        assertEquals(1,results.stream().filter(r->r.qualification().disposition()==EventReceiptResult.Disposition.RECEIVED).count());
+        assertEquals(4,results.stream().filter(r->r.qualification().disposition()==EventReceiptResult.Disposition.FACT_REPLAY).count());
+        assertEquals(3,results.stream().filter(r->r.qualification().disposition()==EventReceiptResult.Disposition.MESSAGE_REPLAY).count());
+        var first=results.getFirst();
+        assertEquals(PENDING,first.selections().getFirst().state());
+        assertTrue(results.stream().allMatch(r->r.qualification().receipt().equals(first.qualification().receipt())
+                && r.qualification().decisions().equals(first.qualification().decisions())
+                && r.selections().equals(first.selections())));
+        assertEquals(1,count("marketing_event_fact"));
+        assertEquals(5,count("marketing_event_message"));
+        assertEquals(1,count("marketing_qualification"));
+        assertEquals(1,count("marketing_qualification_decision"));
+        assertEquals(1,count("marketing_reward_plan"));
+        assertEquals(1,count("marketing_reward_selection"));
+        assertEquals(100,occupiedUnits());
+    }
+
+    @Test void concurrentBudgetReductionAndOccupationSerialize() throws Exception {
+        publish("a",config("a",100,200L,false,null,0));
+        var edit=admin(T.plusSeconds(1));
+        edit.saveDraft("a",config("a",120,0L,false,null,0),2,"ops","lower");
+        var app=intake(T.plusSeconds(1));
+        var results=race(List.<Callable<String>>of(
+                ()->{
+                    try {
+                        edit.publish("a",3,"ops","publish");
+                        return "PUBLISHED";
+                    } catch (CampaignException ex) {
+                        return ex.code();
+                    }
+                },
+                ()->app.receive("trusted",event("m","f","b","account"),2).selections().getFirst().state().name()));
+        var persisted=new SqliteCampaignRepository(db()).find("a").orElseThrow();
+        var replay=receive("alias","f","b","account").selections().getFirst();
+        assertEquals(1L,replay.plan().revision());
+        assertEquals(100,replay.plan().item().quantity().units());
+        if (results.getFirst().equals("PUBLISHED")) {
+            assertEquals("BUDGET_INSUFFICIENT",results.getLast());
+            assertEquals(BUDGET_INSUFFICIENT,replay.state());
+            assertEquals(4,persisted.version());
+            assertEquals(0L,persisted.revisions().getLast().config().budgetMaximumUnits());
+            assertTrue(persisted.draft().isEmpty());
+            assertEquals(0,occupiedUnits());
+        } else {
+            assertEquals("BUDGET_BELOW_OCCUPIED",results.getFirst());
+            assertEquals("PENDING",results.getLast());
+            assertEquals(PENDING,replay.state());
+            assertEquals(3,persisted.version());
+            assertEquals(200L,persisted.revisions().getLast().config().budgetMaximumUnits());
+            assertEquals(0L,persisted.draft().orElseThrow().budgetMaximumUnits());
+            assertEquals(100,occupiedUnits());
+        }
+        assertEquals(1,count("marketing_reward_plan"));
+        assertEquals(1,count("marketing_reward_selection"));
+    }
+
+    @Test void concurrentConflictingFactRejectsLosingMessageAndDoesNotConsumeBudget() throws Exception {
+        publish("a",config("a",100,100L,false,null,0));
+        var jobs=new ArrayList<Callable<String>>();
+        for (int i=0;i<2;i++) {
+            int n=i;
+            var app=intake(T.plusSeconds(1));
+            jobs.add(()->{
+                try {
+                    return app.receive("trusted",event("m"+n,"same-fact","b","account"+n),2).selections().getFirst().state().name();
+                } catch (EventException ex) {
+                    return ex.code();
+                }
+            });
+        }
+        var results=race(jobs);
+        assertEquals(1,results.stream().filter("PENDING"::equals).count());
+        assertEquals(1,results.stream().filter("FACT_CONFLICT"::equals).count());
+        assertEquals(1,count("marketing_event_fact"));
+        assertEquals(1,count("marketing_event_message"));
+        assertEquals(1,count("marketing_reward_plan"));
+        assertEquals(1,count("marketing_reward_selection"));
+        assertEquals(100,occupiedUnits());
     }
 }

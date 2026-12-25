@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-concurrent-budget",
+  "description": "Independent SQLite writers contend for one reward",
+  "given": {
+    "budget": 100,
+    "once": false,
+    "events": [
+      {
+        "message": "m1",
+        "fact": "f1",
+        "beneficiary": "b1",
+        "account": "a1"
+      },
+      {
+        "message": "m2",
+        "fact": "f2",
+        "beneficiary": "b2",
+        "account": "a2"
+      },
+      {
+        "message": "m3",
+        "fact": "f3",
+        "beneficiary": "b3",
+        "account": "a3"
+      },
+      {
+        "message": "m4",
+        "fact": "f4",
+        "beneficiary": "b4",
+        "account": "a4"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.concurrentIntake"
+  },
+  "then": {
+    "results": [
+      "RECEIVED:a:PENDING",
+      "RECEIVED:a:BUDGET_INSUFFICIENT",
+      "RECEIVED:a:BUDGET_INSUFFICIENT",
+      "RECEIVED:a:BUDGET_INSUFFICIENT"
+    ],
+    "occupiedUnits": 100,
+    "pendingCount": 1
+  }
+}
