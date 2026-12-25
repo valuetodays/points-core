@@ -1,6 +1,8 @@
 package io.github.valuetodays.points.marketing.infrastructure;
 
 import io.github.valuetodays.points.marketing.application.CampaignRepository;
+import io.github.valuetodays.points.marketing.application.CampaignHistoryReader;
+import java.util.List;
 import io.github.valuetodays.points.marketing.domain.Campaign;
 import io.github.valuetodays.points.marketing.domain.CampaignConfig;
 import io.github.valuetodays.points.marketing.domain.CampaignException;
@@ -22,7 +24,7 @@ import java.util.function.Function;
  * Activity-only append journal. Each update reserves exactly one version in a
  * SQLite write transaction, replays the committed prefix and appends one audited operation.
  */
-public final class SqliteCampaignRepository implements CampaignRepository {
+public final class SqliteCampaignRepository implements CampaignRepository, CampaignHistoryReader {
     private final String url;
 
     public SqliteCampaignRepository(Path database) {
@@ -57,6 +59,11 @@ public final class SqliteCampaignRepository implements CampaignRepository {
         } catch (SQLException ex) {
             throw storageFailure(ex);
         }
+    }
+
+    @Override
+    public List<Campaign> loadAll() {
+        throw new UnsupportedOperationException("MKT-02B not implemented");
     }
 
     @Override
