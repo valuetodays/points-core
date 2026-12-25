@@ -167,3 +167,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-04B1 — 首次奖励计划及预算/次数原子占用
 
 基线 [Main #230](https://github.com/valuetodays/points-core/actions/runs/51794473049) 545/545。[RED #231](https://github.com/valuetodays/points-core/actions/runs/51796439528) 553 项，8 项预期失败（1 failure、7 errors、0 skips）。6 项 Java + 2 独立 JSON RED/GREEN，追加 1 项实际下调/跨版本累计验证。同一 SQLite 写事务冻结收件、资格、选择、原奖励属性及占用；预算不足保留拒绝、互斥不回退、两层重放、旧资格不回填、第二条选择注入失败整笔回滚。新奖励选择记录既是计划又是占用依据；发布写事务拒绝低于实际用量的上限。最终 GREEN、合并及 Main CI 见 PR / Issue #20。B2 继续真实并发抢占及发布竞争集中验收，C 安全释放，MKT-05 实际发放/恢复。核心生产代码不变。
+
+
+## MKT-04B2 — 多连接并发占用及重放验收
+
+基线 [Main #234](https://github.com/valuetodays/points-core/actions/runs/51796822145) 554/554。新增 5 项真实 SQLite Java 并发测试 + 3 项独立 JSON 场景；最后一份预算、同受益人不同账户次数争抢、消息/事实并发重放、发布下调与受理竞争、冲突事实。使用启动闩锁和独立连接，不依赖固定赢家或 sleep；核对真实持久化头、选择、消息及占用。[首次测试 CI #235](https://github.com/valuetodays/points-core/actions/runs/51798259316) 562/562，零失败、错误、跳过（Maven 17.766s；SQLite 奖励测试 12 项、JSON 场景 218 项）。B1 已有 RED，B2 是既有实现的补充回归，首次即通过，不制造 RED 或修改生产代码。最终 PR/Main CI 见对应 PR / Issue #20。下一步 C 安全释放及阶段验收，真正核心发放仍留 MKT-05。

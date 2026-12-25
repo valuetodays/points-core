@@ -43,3 +43,11 @@
 - 配置发布操作在已有 CAS 写事务中，复用同一选择记录预算累计校验：有限上限低于实际占用时拒绝 BUDGET_BELOW_OCCUPIED、整个发布回滚，等于已用允许；旧库尚无奖励选择表即无实际占用。预览仍只做结构校验，真实下调以发布事务为准。晚到新事实按发生时历史奖励版本及首次收件时活动级预算上限判定，历史占用不清零。
 - 写入故障在第二条选择注入 SQLite trigger，验证收件、消息、资格、头、所有选择均回滚，重试仍为 RECEIVED。无需分布式事务、无核心生产代码修改。B2 继续独立连接并发最后配额/预算、并发发布与回滚边界的集中验证。
 - [RED #231](https://github.com/valuetodays/points-core/actions/runs/51796439528)：553 项，545 原通过、8 项预期失败（1 failure、7 errors、0 skips）。6 项 Java + 2 个独立 JSON RED/GREEN，另追加 1 项实际下调/版本累计测试。最终 GREEN、合并/Main CI 见对应 PR / Issue #20。
+
+## B2 多连接并发回归
+
+- 8 个独立事实并发争抢最后 100 最小单位：1 PENDING、7 BUDGET_INSUFFICIENT，所有原拒绝及消息别名可持久重放；同受益人不同账户 ONCE 竞争：1 PENDING、7 空计划，另一受益人仍可受理。
+- 8 个请求混合重复消息与事实别名：1 RECEIVED、3 MESSAGE_REPLAY、4 FACT_REPLAY，仅一事实、一奖励计划头、一占用及 5 个消息别名。相同事实不同账户竞争只允许一个原快照，另一请求 FACT_CONFLICT 且不新增占用/别名。
+- 发布预算从 100 下调至 0 与首次受理同时竞争：允许任一合法串行顺序。若发布先成功，新受理保留预算不足拒绝；若占用先成功，发布拒绝 BUDGET_BELOW_OCCUPIED 且保留原已发布配置及草稿。均检查实际发布历史、原事件奖励版本和数量。测试不要求某一线程获胜，也不声称单轮必然覆盖两种调度顺序；B1 的顺序测试另覆盖历史下调保护。
+- 3 个独立 JSON 场景分别验证真实多连接预算/次数竞争与双层重放；将结果作为无序多重集比较，核对 SQLite PENDING 数量与占用总额。Java 以启动闩锁协调，不靠 sleep；B1 已有第二选择故障注入全事务回滚。此为正确性回归而非吞吐/压力测试。
+- [首次测试 CI #235](https://github.com/valuetodays/points-core/actions/runs/51798259316)：562/562，零失败、错误、跳过，Maven 17.766 秒；SqliteRewardRepositoryTest 12/12，ScenarioRunnerTest 218/218。B1 已有 RED #231；B2 仅增加验证，首次通过，无生产代码变更。最终 PR/Main CI 见对应 PR / Issue #20。C 仍待实施确定未到账安全释放及阶段验收；实际核心调用留 MKT-05。
