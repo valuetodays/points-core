@@ -60,6 +60,7 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
                     """);
             ensureColumn(connection,"rule_json");
             ensureColumn(connection,"frequency_json");
+            ensureColumn(connection,"reward_json");
         } catch (SQLException ex) {
             throw storageFailure(ex);
         }
@@ -282,7 +283,7 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
         var campaign = new Campaign(id);
         try (var statement = connection.prepareStatement("""
                 SELECT op_version, kind, revision_number, occurred_at, operator, reason,
-                       event_type, units, scale, starts_at, ends_at, rule_json, frequency_json
+                       event_type, units, scale, starts_at, ends_at, rule_json, frequency_json, reward_json
                 FROM marketing_campaign_operation WHERE campaign_id = ? ORDER BY op_version
                 """)) {
             statement.setString(1, id);
@@ -295,7 +296,7 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
                     var operation = new CampaignOperation(CampaignOperation.Type.valueOf(rows.getString("kind")),
                             opVersion, rows.getLong("revision_number"), Instant.parse(rows.getString("occurred_at")),
                             rows.getString("operator"), rows.getString("reason"));
-                    if (operation.type() != CampaignOperation.Type.SAVE_DRAFT && (rows.getString("rule_json") != null || rows.getString("frequency_json") != null)) {
+                    if (operation.type() != CampaignOperation.Type.SAVE_DRAFT && (rows.getString("rule_json") != null || rows.getString("frequency_json") != null || rows.getString("reward_json") != null)) {
                         throw new IllegalStateException("Unexpected configuration on non-draft operation");
                     }
                     long expected = campaign.version();
@@ -329,16 +330,18 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
             throw new IllegalStateException("Missing draft scale");
         }
         var rule = CampaignRuleJson.decode(rows.getString("rule_json"));
+        var reward=CampaignRewardJson.decode(rows.getString("reward_json"));
         return new CampaignConfig(rows.getString("event_type"), nullableUnits, scale,
                 parseNullable(rows.getString("starts_at")), parseNullable(rows.getString("ends_at")),
-                rule.schema(), rule.condition(), CampaignFrequencyJson.decode(rows.getString("frequency_json")));
+                rule.schema(), rule.condition(), CampaignFrequencyJson.decode(rows.getString("frequency_json")),
+                reward.policy(),reward.binding());
     }
 
     private static void append(Connection connection, String id, CampaignOperation operation, CampaignConfig draft) throws SQLException {
         try (var statement = connection.prepareStatement("""
                 INSERT INTO marketing_campaign_operation(campaign_id, op_version, kind, revision_number,
-                    occurred_at, operator, reason, event_type, units, scale, starts_at, ends_at, rule_json, frequency_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    occurred_at, operator, reason, event_type, units, scale, starts_at, ends_at, rule_json, frequency_json, reward_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """)) {
             statement.setString(1, id);
             statement.setLong(2, operation.version());
@@ -358,6 +361,7 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
             statement.setString(12, draft == null || draft.endsAt() == null ? null : draft.endsAt().toString());
             statement.setString(13, CampaignRuleJson.encode(draft));
             statement.setString(14, CampaignFrequencyJson.encode(draft));
+            statement.setString(15, CampaignRewardJson.encode(draft));
             if (statement.executeUpdate() != 1) {
                 throw new IllegalStateException("Marketing journal append did not insert exactly one row");
             }

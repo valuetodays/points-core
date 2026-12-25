@@ -200,8 +200,42 @@ public final class Campaign {
         if (draft.eventType() == null || draft.eventType().isBlank()) {
             problems.add("EVENT_TYPE_REQUIRED");
         }
-        if (draft.fixedRewardUnits() == null || draft.fixedRewardUnits() <= 0) {
-            problems.add("REWARD_UNITS_INVALID");
+        if (draft.proportionalReward()==null) {
+            if (draft.fixedRewardUnits()==null || draft.fixedRewardUnits()<=0) {
+                problems.add("REWARD_UNITS_INVALID");
+            }
+            if (draft.paymentBinding()!=null) {
+                problems.add("UNEXPECTED_PAYMENT_BINDING");
+            }
+        } else {
+            if (draft.fixedRewardUnits()!=null) {
+                problems.add("AMBIGUOUS_REWARD_POLICY");
+            }
+            if (draft.proportionalReward().pointsScale()!=draft.scale()) {
+                problems.add("REWARD_SCALE_MISMATCH");
+            }
+            if (draft.paymentBinding()==null) {
+                problems.add("MISSING_PAYMENT_BINDING");
+            } else {
+                if (!java.util.Objects.equals(draft.eventType(),draft.paymentBinding().schema().eventType())) {
+                    problems.add("PAYMENT_EVENT_TYPE_MISMATCH");
+                }
+                if (draft.ruleSchema()!=null && !draft.ruleSchema().equals(draft.paymentBinding().schema())) {
+                    problems.add("PAYMENT_RULE_SCHEMA_MISMATCH");
+                }
+            }
+            for (var revision:revisions) {
+                var previous=revision.config().proportionalReward();
+                if (previous!=null && (!previous.currency().equals(draft.proportionalReward().currency())
+                        || previous.paymentScale()!=draft.proportionalReward().paymentScale())) {
+                    problems.add("PAYMENT_UNIT_CHANGE");
+                    break;
+                }
+            }
+        }
+        if (!revisions.isEmpty() && (revisions.getFirst().config().proportionalReward()==null)
+                != (draft.proportionalReward()==null)) {
+            problems.add("REWARD_TYPE_CHANGE");
         }
         boolean validScale = draft.scale() >= 0 && draft.scale() <= 18;
         if (!validScale) {

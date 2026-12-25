@@ -50,7 +50,7 @@ final class CampaignRuleJson {
         }
     }
 
-    private static ObjectNode schemaNode(EventSchema schema) {
+    static ObjectNode schemaNode(EventSchema schema) {
         var node=MAPPER.createObjectNode();
         node.put("eventType",schema.eventType());
         node.put("version",schema.version());
@@ -64,7 +64,7 @@ final class CampaignRuleJson {
         return node;
     }
 
-    private static EventSchema readSchema(JsonNode node) {
+    static EventSchema readSchema(JsonNode node) {
         fields(node,"eventType","version","factDomain","fields");
         var v=node.get("version");
         var f=node.get("fields");

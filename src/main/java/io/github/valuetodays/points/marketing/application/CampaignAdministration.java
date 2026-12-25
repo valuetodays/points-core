@@ -31,6 +31,7 @@ public final class CampaignAdministration {
     private final Set<String> registeredEvents;
     private record SchemaKey(String eventType, int version) {}
     private final Map<SchemaKey,EventSchema> schemas;
+    private final Map<SchemaKey,PaymentFactBinding> paymentBindings;
 
     public CampaignAdministration(CampaignAuthorization authorization, Clock clock, Set<String> registeredEvents) {
         this(authorization, clock, registeredEvents, List.of());
@@ -38,6 +39,11 @@ public final class CampaignAdministration {
 
     public CampaignAdministration(CampaignAuthorization authorization, Clock clock, Set<String> registeredEvents,
                                   Collection<EventSchema> schemas) {
+        this(authorization,clock,registeredEvents,schemas,List.of());
+    }
+
+    public CampaignAdministration(CampaignAuthorization authorization, Clock clock, Set<String> registeredEvents,
+                                  Collection<EventSchema> schemas, Collection<PaymentFactBinding> paymentBindings) {
         this.authorization = Objects.requireNonNull(authorization);
         this.clock = Objects.requireNonNull(clock);
         this.registeredEvents = Set.copyOf(registeredEvents);
@@ -53,11 +59,20 @@ public final class CampaignAdministration {
             }
         }
         this.schemas = Map.copyOf(index);
-    }
-
-    public CampaignAdministration(CampaignAuthorization authorization, Clock clock, Set<String> registeredEvents,
-                                  Collection<EventSchema> schemas, Collection<PaymentFactBinding> paymentBindings) {
-        this(authorization,clock,registeredEvents,schemas);
+        var bindings=new HashMap<SchemaKey,PaymentFactBinding>();
+        for (var binding:paymentBindings) {
+            if (binding==null) {
+                throw new CampaignException("INVALID_PAYMENT_BINDING");
+            }
+            var key=new SchemaKey(binding.schema().eventType(),binding.schema().version());
+            if (!binding.schema().equals(index.get(key)) || !registeredEvents.contains(binding.schema().eventType())) {
+                throw new CampaignException("INVALID_PAYMENT_BINDING");
+            }
+            if (bindings.putIfAbsent(key,binding)!=null) {
+                throw new CampaignException("DUPLICATE_PAYMENT_BINDING");
+            }
+        }
+        this.paymentBindings=Map.copyOf(bindings);
     }
 
     public void saveDraft(Campaign campaign, CampaignConfig config, long expectedVersion, String actor, String reason) {
@@ -86,7 +101,7 @@ public final class CampaignAdministration {
     CampaignRevision publishAuthorized(Campaign campaign, long expectedVersion, String actor, String reason) {
         Instant at = now();
         var preview = previewAt(campaign, expectedVersion, at);
-        for (String code : List.of("UNKNOWN_EVENT_TYPE","UNKNOWN_RULE_SCHEMA","RULE_SCHEMA_MISMATCH")) {
+        for (String code : List.of("UNKNOWN_EVENT_TYPE","UNKNOWN_RULE_SCHEMA","RULE_SCHEMA_MISMATCH","UNKNOWN_PAYMENT_BINDING","PAYMENT_BINDING_MISMATCH")) {
             if (preview.problems().contains(code)) {
                 throw new CampaignException(code);
             }
@@ -138,6 +153,17 @@ public final class CampaignAdministration {
             }
             if (!registered.equals(schema)) {
                 return reject(preview,"RULE_SCHEMA_MISMATCH");
+            }
+        }
+        var binding=preview.draft().paymentBinding();
+        if (binding!=null) {
+            var key=new SchemaKey(binding.schema().eventType(),binding.schema().version());
+            var registered=paymentBindings.get(key);
+            if (registered==null) {
+                return reject(preview,"UNKNOWN_PAYMENT_BINDING");
+            }
+            if (!registered.equals(binding)) {
+                return reject(preview,"PAYMENT_BINDING_MISMATCH");
             }
         }
         return preview;

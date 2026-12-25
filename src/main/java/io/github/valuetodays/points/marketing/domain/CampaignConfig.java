@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Comparator;
 
-/** Fixed reward draft with an optional schema-bound condition. */
+/** Reward draft with an optional schema-bound condition and trusted proportional payment mapping. */
 public record CampaignConfig(String eventType, Long fixedRewardUnits, int scale,
                              Instant startsAt, Instant endsAt, EventSchema ruleSchema, Condition condition,
                              List<FrequencyPolicy> frequencyPolicies,
@@ -23,7 +23,14 @@ public record CampaignConfig(String eventType, Long fixedRewardUnits, int scale,
     }
 
     public RewardPolicy rewardPolicy() {
-        throw new UnsupportedOperationException("RED: campaign reward policy");
+        if (proportionalReward != null && fixedRewardUnits == null && paymentBinding != null
+                && proportionalReward.pointsScale() == scale) {
+            return proportionalReward;
+        }
+        if (proportionalReward == null && paymentBinding == null && fixedRewardUnits != null) {
+            return new RewardPolicy.Fixed(fixedRewardUnits,scale);
+        }
+        throw new CampaignException("INVALID_REWARD_POLICY");
     }
 
     public CampaignConfig(String eventType, Long fixedRewardUnits, int scale, Instant startsAt, Instant endsAt,
