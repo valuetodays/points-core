@@ -18,6 +18,8 @@ public interface GrantStore {
         Optional<PointsAccount> account(String id);
         Optional<AccountLifecycle.OpenReceipt> accountOpen(String caller, String requestId);
         Optional<AccountLifecycle.OpenReceipt> accountOpening(String accountId);
+        Optional<AccountLifecycle.TransitionReceipt> accountTransition(String caller,String requestId);
+        List<AccountLifecycle.TransitionReceipt> accountHistory(String accountId);
         Ledger.Facts ledgerFacts(String accountId);
         Optional<GrantReceipt> grant(String caller, String requestId);
         List<AssetView> lifecycleAssets(String accountId);
@@ -34,6 +36,7 @@ public interface GrantStore {
 
     interface Write extends Read {
         void appendAccountOpen(AccountLifecycle.OpenReceipt receipt);
+        void appendAccountTransition(AccountLifecycle.TransitionReceipt receipt);
         void append(GrantReceipt receipt);
         void appendExpiration(ExpirationReceipt receipt);
         void appendConsumption(ConsumptionReceipt receipt, DeductionPolicy policy);

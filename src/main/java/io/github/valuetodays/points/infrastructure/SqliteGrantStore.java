@@ -291,7 +291,8 @@ public final class SqliteGrantStore implements GrantStore {
                         return Optional.empty();
                     }
                     return Optional.of(new PointsAccount(r.getString("id"),
-                            new OwnerRef(r.getString("owner_type"), r.getString("owner_id")), r.getInt("scale")));
+                            new OwnerRef(r.getString("owner_type"), r.getString("owner_id")), r.getInt("scale"),
+                            SqliteAccountState.load(c,id).status()));
                 }
             } catch (SQLException ex) {
                 throw new StorageException("Find grant account", ex);
@@ -330,6 +331,31 @@ public final class SqliteGrantStore implements GrantStore {
                         receipt.id(),r.caller(),r.requestId(),r.accountId(),r.source().domain(),r.source().type(),r.source().reference(),receipt.occurredAt().toString());
             } catch (SQLException ex) {
                 throw new StorageException("Append account opening",ex);
+            }
+        }
+
+
+        @Override public Optional<AccountLifecycle.TransitionReceipt> accountTransition(String caller,String requestId) {
+            try {
+                return SqliteAccountState.find(c,caller,requestId);
+            } catch(SQLException ex) {
+                throw new StorageException("Read account transition",ex);
+            }
+        }
+
+        @Override public List<AccountLifecycle.TransitionReceipt> accountHistory(String accountId) {
+            try {
+                return SqliteAccountState.load(c,accountId).history();
+            } catch(SQLException ex) {
+                throw new StorageException("Read account history",ex);
+            }
+        }
+
+        @Override public void appendAccountTransition(AccountLifecycle.TransitionReceipt receipt) {
+            try {
+                SqliteAccountState.append(c,receipt);
+            } catch(SQLException ex) {
+                throw new StorageException("Append account transition",ex);
             }
         }
 
