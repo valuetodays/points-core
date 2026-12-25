@@ -200,3 +200,7 @@ given 恰含 currency、moneyUnits、moneyScale、pointUnits、pointScale、step
 ## RCH-01C recharge.accountGate
 
 独立充值库与 core SQLite 分开，每步重开真实仓储，at 是 Epoch 后绝对秒；固定可信时钟、CNY/2、100 元/1000 积分、期限 1800 秒，受益人 user/u；可信测试权限策略只允许 ops 管理、app 操作该受益人的订单，可用 permission 步骤切换 order 权限。given.steps：package（op,at）、open（account,ownerType,ownerId,scale）、transition（account,action,revision）、permission（allowed 布尔）、create（key,order,account），均含 op,at。then.results 为 PACKAGE、OPEN、真实核心状态、PERMISSION:true/false、order:account:积分最小单位:观察状态:原截止 epoch 秒，或稳定充值错误码。实际调用公开 AccountService 查询、显式开户和状态变更（后两者只为测试夹具）；不发积分，不修改核心数据表，不模拟真实认证。新订单验证 ACTIVE、owner 类型及 ID、scale；授权先于查重，重放不以当前账户、套餐改变原合同。
+
+## RCH-02 recharge.persistedOrder 可信支付事实
+
+沿用 RCH-01B/C 的独立充值/core SQLite、显式开户、可信测试权限、每步重开仓储和 at 绝对秒。新增 payment（op,at,source,message,payment,order,currency,money,scale,occurred），source=trusted 为夹具唯一授权来源；money 是正 long 最小单位，scale 为显式整数，occurred 为真实支付发生 epoch 秒，不等同 at。返回 paymentId:outcome:first:首收 epoch 秒 或稳定错误码；outcome 为 ACCEPTED/UNKNOWN_ORDER/AMOUNT_MISMATCH/OUTSIDE_WINDOW/SECOND_PAYMENT，first 为布尔。重复消息或事实返回原首收结果；read/cancel 观察状态增加 PAID 并保留原取消秒，已付款取消拒绝。balance（op,at,account）使用真实核心公开 GrantService.balance，结果 BALANCE:units。JSON RCH-02-01～03 分别验证合法付款、两级去重、异常、迟到和首充不重排；Java 补并发/回滚/跨账户首充和跨来源身份。没有实际支付、积分发放或营销履约。
