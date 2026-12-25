@@ -37,4 +37,31 @@ public final class AccountLifecycle {
             return new View(new PointsAccount(request.accountId(), request.owner(), request.scale()), 0, occurredAt);
         }
     }
+
+    public record Transition(String caller,String requestId,String accountId,AccountAction action,
+                             long expectedRevision,SourceRef source,String reason) {
+        public Transition {
+            if (caller==null || caller.isBlank() || requestId==null || requestId.isBlank()
+                    || accountId==null || accountId.isBlank() || action==null || source==null || reason==null || reason.isBlank()) {
+                throw new DomainException("INVALID_ACCOUNT_REQUEST");
+            }
+            if (expectedRevision<0) {
+                throw new DomainException("INVALID_ACCOUNT_REVISION");
+            }
+        }
+    }
+
+    public record TransitionReceipt(String id,Transition request,Instant occurredAt,
+                                    AccountStatus before,AccountStatus after,long revision) {
+        public TransitionReceipt {
+            Objects.requireNonNull(id);
+            Objects.requireNonNull(request);
+            Objects.requireNonNull(occurredAt);
+            Objects.requireNonNull(before);
+            Objects.requireNonNull(after);
+            if (revision<=0) {
+                throw new DomainException("INVALID_ACCOUNT_REVISION");
+            }
+        }
+    }
 }

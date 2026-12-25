@@ -45,4 +45,14 @@ public final class AccountService {
     public Optional<AccountLifecycle.OpenReceipt> findOpen(String caller, String requestId) {
         return store.read(tx->tx.accountOpen(caller,requestId));
     }
+
+    public AccountLifecycle.TransitionReceipt transition(AccountLifecycle.Transition request) {
+        throw new UnsupportedOperationException("EXP-09B/C");
+    }
+    public Optional<AccountLifecycle.TransitionReceipt> findTransition(String caller,String requestId) {
+        throw new UnsupportedOperationException("EXP-09B/C");
+    }
+    public java.util.List<AccountLifecycle.TransitionReceipt> history(String accountId) {
+        throw new UnsupportedOperationException("EXP-09B/C");
+    }
 }
