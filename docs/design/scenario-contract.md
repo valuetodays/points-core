@@ -69,3 +69,7 @@ given 包含 source（测试认证上下文，不是业务 payload）、eventId�
 ## MKT-02A2 event.receive
 
 given.steps 数组，每步 source（认证上下文）、message、fact、units（signed 64-bit 整数）、now（绝对微秒时刻）。固定 payment.confirmed v1，payments 域，固定发生时间 2026-12-25T00:00:00Z，subject/beneficiary/account，units 整数必需，夹具拒绝 untrusted 来源。when.action=event.receive，then.results 对应每步：RECEIVED/MESSAGE_REPLAY/FACT_REPLAY:原source:原message:原units:原receivedAt，或稳定错误码。每步重开 SQLite 并实际执行授权与收件；别名保存不改原始快照。此测试不产生资格、预算或奖励。
+
+## MKT-02B campaign.match
+
+given.campaigns 数组含 id、operations；publish 操作含 op、at、type、units（正 64-bit 整数）、start、end，夹具自动保存草稿后发布（scale=0）；pause/resume/end 含 op、at。given.event 含 type、occurredAt、receivedAt，夹具验证时刻等于首次收件时刻，其余身份固定。when.action=campaign.match；then.results 每个活动按稳定 ID 的 UTF-16 code unit 自然序返回 id:outcome:eventRevision（缺失用 -）:eventStatus:receiptStatus。MATCHED 仅时效与类型满足，不固化资格或发奖。所有时刻为绝对微秒。
