@@ -84,6 +84,9 @@ class PersistentRechargePaymentTest {
         assertEquals("ORDER_NOT_WAITING",assertThrows(RechargeException.class,
                 () -> service(T.plusSeconds(21)).cancelOrder("user-app","o1")).code());
         assertEquals(1,count("recharge_payment"));
+        var core=new io.github.valuetodays.points.application.GrantService(
+                new SqliteGrantStore(temp.resolve("core.db")),Clock.fixed(T.plusSeconds(20),ZoneOffset.UTC));
+        assertEquals(new Quantity(0,0),core.balance("a"));
     }
     @Test void unauthorizedAndMismatchedFactsDoNotConfirmOrder() throws Exception {
         setup();
@@ -118,6 +121,21 @@ class PersistentRechargePaymentTest {
                 () -> pay("new",fact("p1","o2",PRICE,10),40)).code());
         assertEquals(1,count("recharge_payment"));
         assertEquals(2,count("recharge_payment_message"));
+    }
+    @Test void sourceScopesMessagesButNotAuthoritativePaymentIdentity() throws Exception {
+        setup();
+        order("o1");
+        order("o2");
+        var s=new RechargePaymentService(new SqliteRechargeRepository(db()),Clock.fixed(T.plusSeconds(20),ZoneOffset.UTC),
+                source -> java.util.Set.of("trusted","other").contains(source));
+        var first=fact("p1","o1",PRICE,10);
+        var receipt=s.confirm("trusted","m1",first);
+        assertEquals(receipt,s.confirm("other","m1",first));
+        assertEquals("IDEMPOTENCY_CONFLICT",assertThrows(RechargeException.class,
+                () -> s.confirm("other","m1",fact("p2","o2",PRICE,10))).code());
+        assertEquals(PaymentReceipt.Outcome.ACCEPTED,s.confirm("other","m2",fact("p2","o2",PRICE,10)).outcome());
+        assertEquals(2,count("recharge_payment"));
+        assertEquals(3,count("recharge_payment_message"));
     }
     @Test void lateNotificationUsesOccurrenceAndPreservesCancellation() {
         setup();

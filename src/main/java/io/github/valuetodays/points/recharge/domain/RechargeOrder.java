@@ -7,12 +7,16 @@ import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 
-/** Original purchase terms and pre-payment lifecycle; no assertion about external funds. */
+/** Original purchase terms, cancellation fact and accepted payment projection. */
 public record RechargeOrder(String id, String packageId, Money price, Quantity points,
                             OwnerRef beneficiary, String accountId, Instant createdAt,
-                            Instant expiresAt, Instant cancelledAt) {
+                            Instant expiresAt, Instant cancelledAt, Instant paidAt) {
+    public RechargeOrder(String id,String packageId,Money price,Quantity points,OwnerRef beneficiary,
+                         String accountId,Instant createdAt,Instant expiresAt,Instant cancelledAt) {
+        this(id,packageId,price,points,beneficiary,accountId,createdAt,expiresAt,cancelledAt,null);
+    }
     public enum Status {
-        WAITING, EXPIRED, CANCELLED
+        WAITING, EXPIRED, CANCELLED, PAID
     }
 
     public RechargeOrder {
@@ -30,6 +34,12 @@ public record RechargeOrder(String id, String packageId, Money price, Quantity p
         requireMicrosecond(expiresAt);
         if (!expiresAt.isAfter(createdAt)) {
             throw new RechargeException("INVALID_TIME");
+        }
+        if (paidAt != null) {
+            requireMicrosecond(paidAt);
+            if (paidAt.isBefore(createdAt)) {
+                throw new RechargeException("INVALID_TIME");
+            }
         }
         if (cancelledAt != null) {
             requireMicrosecond(cancelledAt);
@@ -66,6 +76,9 @@ public record RechargeOrder(String id, String packageId, Money price, Quantity p
         if (now.isBefore(createdAt)) {
             throw new RechargeException("INVALID_TIME");
         }
+        if (paidAt != null && !now.isBefore(paidAt)) {
+            return Status.PAID;
+        }
         if (cancelledAt != null && !now.isBefore(cancelledAt)) {
             return Status.CANCELLED;
         }
@@ -77,6 +90,9 @@ public record RechargeOrder(String id, String packageId, Money price, Quantity p
 
     public RechargeOrder cancel(Instant now) {
         var current = statusAt(now);
+        if (paidAt != null) {
+            throw new RechargeException("ORDER_NOT_WAITING");
+        }
         if (cancelledAt != null) {
             if (now.isBefore(cancelledAt)) {
                 throw new RechargeException("INVALID_TIME");

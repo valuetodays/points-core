@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-02-02",
+  "description": "Trusted anomalies are separate, untrusted source rejected",
+  "given": {
+    "steps": [
+      {
+        "op": "package",
+        "at": 0,
+        "key": "p1",
+        "money": 10000,
+        "points": 1000
+      },
+      {
+        "op": "create",
+        "at": 0,
+        "key": "o1",
+        "order": "o1",
+        "account": "a"
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "source": "client",
+        "message": "m0",
+        "payment": "p0",
+        "order": "o1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 10
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "source": "trusted",
+        "message": "m1",
+        "payment": "p1",
+        "order": "o1",
+        "currency": "CNY",
+        "money": 9999,
+        "scale": 2,
+        "occurred": 10
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "source": "trusted",
+        "message": "m2",
+        "payment": "p2",
+        "order": "o1",
+        "currency": "USD",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 10
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "source": "trusted",
+        "message": "m3",
+        "payment": "p3",
+        "order": "o1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 3,
+        "occurred": 10
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "source": "trusted",
+        "message": "m4",
+        "payment": "p4",
+        "order": "missing",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 10
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "source": "trusted",
+        "message": "m5",
+        "payment": "p5",
+        "order": "o1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 10
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "source": "trusted",
+        "message": "m6",
+        "payment": "p6",
+        "order": "o1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 10
+      },
+      {
+        "op": "balance",
+        "at": 25,
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.persistedOrder"
+  },
+  "then": {
+    "results": [
+      "PACKAGE:10000:1000",
+      "o1:10000:1000:1800:WAITING:-",
+      "PAYMENT_FORBIDDEN",
+      "p1:AMOUNT_MISMATCH:false:20",
+      "p2:AMOUNT_MISMATCH:false:20",
+      "p3:AMOUNT_MISMATCH:false:20",
+      "p4:UNKNOWN_ORDER:false:20",
+      "p5:ACCEPTED:true:20",
+      "p6:SECOND_PAYMENT:false:20",
+      "BALANCE:0"
+    ]
+  }
+}

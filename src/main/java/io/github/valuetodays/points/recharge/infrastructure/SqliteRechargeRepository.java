@@ -61,6 +61,28 @@ public final class SqliteRechargeRepository implements RechargeRepository {
                         UNIQUE(caller,request_id)
                     ) STRICT
                     """);
+                st.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS recharge_payment (
+                        payment_id TEXT PRIMARY KEY NOT NULL, order_id TEXT NOT NULL,
+                        currency TEXT NOT NULL, money_units INTEGER NOT NULL CHECK(money_units>0),
+                        money_scale INTEGER NOT NULL CHECK(money_scale BETWEEN 0 AND 18),
+                        occurred_at TEXT NOT NULL, received_at TEXT NOT NULL,
+                        outcome TEXT NOT NULL CHECK(outcome IN ('ACCEPTED','UNKNOWN_ORDER','AMOUNT_MISMATCH','OUTSIDE_WINDOW','SECOND_PAYMENT')),
+                        first_payment INTEGER NOT NULL CHECK(first_payment IN (0,1)),
+                        CHECK(first_payment=0 OR outcome='ACCEPTED')
+                    ) STRICT
+                    """);
+                st.executeUpdate("""
+                    CREATE UNIQUE INDEX IF NOT EXISTS recharge_one_accepted_payment
+                    ON recharge_payment(order_id) WHERE outcome='ACCEPTED'
+                    """);
+                st.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS recharge_payment_message (
+                        source TEXT NOT NULL, message_id TEXT NOT NULL,
+                        payment_id TEXT NOT NULL REFERENCES recharge_payment(payment_id),
+                        PRIMARY KEY(source,message_id)
+                    ) STRICT
+                    """);
                 return null;
             } catch (SQLException e) {
                 throw failure(e);
@@ -171,10 +193,11 @@ public final class SqliteRechargeRepository implements RechargeRepository {
 
         private static RechargeOrder order(ResultSet row) throws SQLException {
             String cancelled = row.getString("cancelled_at");
+            String paid = row.getString("paid_at");
             return new RechargeOrder(row.getString("id"),row.getString("package_id"),price(row),points(row),
                     new OwnerRef(row.getString("owner_type"),row.getString("owner_id")),row.getString("account_id"),
                     Instant.parse(row.getString("created_at")),Instant.parse(row.getString("expires_at")),
-                    cancelled == null ? null : Instant.parse(cancelled));
+                    cancelled == null ? null : Instant.parse(cancelled),paid == null ? null : Instant.parse(paid));
         }
 
         @Override
@@ -210,14 +233,19 @@ public final class SqliteRechargeRepository implements RechargeRepository {
                     p.points().units(),p.points().scale(),p.enabled()?1:0,at.toString());
         }
 
+        private static final String ORDER_VIEW="""
+                SELECT o.*,p.received_at AS paid_at FROM recharge_order o
+                LEFT JOIN recharge_payment p ON p.order_id=o.id AND p.outcome='ACCEPTED'
+                """;
+
         @Override
         public Optional<RechargeOrder> orderById(String id) {
-            return query("SELECT * FROM recharge_order WHERE id=?",SqlSession::order,id);
+            return query(ORDER_VIEW+" WHERE o.id=?",SqlSession::order,id);
         }
 
         @Override
         public Optional<RechargeOrder> orderByRequest(String caller,String request) {
-            return query("SELECT * FROM recharge_order WHERE caller=? AND request_id=?",SqlSession::order,caller,request);
+            return query(ORDER_VIEW+" WHERE o.caller=? AND o.request_id=?",SqlSession::order,caller,request);
         }
 
         @Override
@@ -235,6 +263,49 @@ public final class SqliteRechargeRepository implements RechargeRepository {
         public void cancelOrder(RechargeOrder o) {
             mutate("UPDATE recharge_order SET cancelled_at=? WHERE id=? AND cancelled_at IS NULL",
                     o.cancelledAt().toString(),o.id());
+        }
+        private static PaymentReceipt payment(ResultSet row) throws SQLException {
+            var fact=new PaymentFact(row.getString("payment_id"),row.getString("order_id"),price(row),
+                    Instant.parse(row.getString("occurred_at")));
+            return new PaymentReceipt(fact,PaymentReceipt.Outcome.valueOf(row.getString("outcome")),
+                    Instant.parse(row.getString("received_at")),row.getInt("first_payment")==1);
+        }
+
+        @Override
+        public Optional<PaymentReceipt> paymentById(String paymentId) {
+            return query("SELECT * FROM recharge_payment WHERE payment_id=?",SqlSession::payment,paymentId);
+        }
+
+        @Override
+        public Optional<PaymentReceipt> paymentByMessage(String source,String messageId) {
+            return query("""
+                SELECT p.* FROM recharge_payment p JOIN recharge_payment_message m
+                ON p.payment_id=m.payment_id WHERE m.source=? AND m.message_id=?
+                """,SqlSession::payment,source,messageId);
+        }
+
+        @Override
+        public boolean hasAcceptedPayment(OwnerRef beneficiary) {
+            return query("""
+                SELECT 1 FROM recharge_payment p JOIN recharge_order o ON p.order_id=o.id
+                WHERE p.outcome='ACCEPTED' AND o.owner_type=? AND o.owner_id=? LIMIT 1
+                """,row -> true,beneficiary.type(),beneficiary.id()).isPresent();
+        }
+
+        @Override
+        public void insertPayment(PaymentReceipt receipt) {
+            var f=receipt.fact();
+            mutate("""
+                INSERT INTO recharge_payment(payment_id,order_id,currency,money_units,money_scale,
+                    occurred_at,received_at,outcome,first_payment) VALUES(?,?,?,?,?,?,?,?,?)
+                """,f.paymentId(),f.orderId(),f.amount().currency(),f.amount().units(),f.amount().scale(),
+                    f.occurredAt().toString(),receipt.receivedAt().toString(),receipt.outcome().name(),receipt.first()?1:0);
+        }
+
+        @Override
+        public void insertPaymentMessage(String source,String messageId,String paymentId) {
+            mutate("INSERT INTO recharge_payment_message(source,message_id,payment_id) VALUES(?,?,?)",
+                    source,messageId,paymentId);
         }
     }
 }
