@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-plan-stack",
+  "description": "固定奖励和比例奖励显式叠加；来源、用途与相对有效期由历史版本决定",
+  "given": {
+    "paid": 1234,
+    "first": true,
+    "campaigns": [
+      {
+        "id": "welcome",
+        "fixed": 100,
+        "ratio": null,
+        "minimum": 0,
+        "cap": null,
+        "firstOnly": false,
+        "once": false,
+        "group": null,
+        "priority": 0,
+        "relativeDays": null,
+        "fixedExpiry": null
+      },
+      {
+        "id": "recharge",
+        "fixed": null,
+        "ratio": 5,
+        "minimum": 1000,
+        "cap": 2500,
+        "firstOnly": false,
+        "once": false,
+        "group": null,
+        "priority": 0,
+        "relativeDays": 30,
+        "fixedExpiry": null
+      }
+    ],
+    "occupied": [],
+    "edit": null
+  },
+  "when": {
+    "action": "reward.plan"
+  },
+  "then": {
+    "result": "recharge@1:2500:2:2027-01-24T00:00:10Z:recharge:video,welcome@1:100:2:PERMANENT:welcome:video"
+  }
+}

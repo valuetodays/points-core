@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-plan-filters",
+  "description": "频控用尽、未达门槛、条件不匹配的候选均不参加互斥选择",
+  "given": {
+    "paid": 1234,
+    "first": false,
+    "campaigns": [
+      {
+        "id": "once",
+        "fixed": 100,
+        "ratio": null,
+        "minimum": 0,
+        "cap": null,
+        "firstOnly": false,
+        "once": true,
+        "group": "g",
+        "priority": 9,
+        "relativeDays": null,
+        "fixedExpiry": null
+      },
+      {
+        "id": "threshold",
+        "fixed": null,
+        "ratio": 5,
+        "minimum": 1235,
+        "cap": null,
+        "firstOnly": false,
+        "once": false,
+        "group": "g",
+        "priority": 8,
+        "relativeDays": null,
+        "fixedExpiry": null
+      },
+      {
+        "id": "first",
+        "fixed": 100,
+        "ratio": null,
+        "minimum": 0,
+        "cap": null,
+        "firstOnly": true,
+        "once": false,
+        "group": "g",
+        "priority": 7,
+        "relativeDays": null,
+        "fixedExpiry": null
+      },
+      {
+        "id": "eligible",
+        "fixed": 100,
+        "ratio": null,
+        "minimum": 0,
+        "cap": null,
+        "firstOnly": false,
+        "once": false,
+        "group": "g",
+        "priority": 1,
+        "relativeDays": null,
+        "fixedExpiry": null
+      }
+    ],
+    "occupied": [
+      {
+        "id": "once",
+        "state": "PENDING"
+      }
+    ],
+    "edit": null
+  },
+  "when": {
+    "action": "reward.plan"
+  },
+  "then": {
+    "result": "eligible@1:100:2:PERMANENT:eligible:video"
+  }
+}

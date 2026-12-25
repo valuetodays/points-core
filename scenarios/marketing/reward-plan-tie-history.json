@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-plan-tie-history",
+  "description": "同组同优先级按稳定 ID，读取原首次资格发布版本而非最新编辑",
+  "given": {
+    "paid": 1234,
+    "first": true,
+    "campaigns": [
+      {
+        "id": "b",
+        "fixed": 100,
+        "ratio": null,
+        "minimum": 0,
+        "cap": null,
+        "firstOnly": false,
+        "once": false,
+        "group": "g",
+        "priority": 4,
+        "relativeDays": null,
+        "fixedExpiry": null
+      },
+      {
+        "id": "a",
+        "fixed": 100,
+        "ratio": null,
+        "minimum": 0,
+        "cap": null,
+        "firstOnly": false,
+        "once": false,
+        "group": "g",
+        "priority": 4,
+        "relativeDays": null,
+        "fixedExpiry": "2026-12-25T01:00:00Z"
+      },
+      {
+        "id": "c",
+        "fixed": 100,
+        "ratio": null,
+        "minimum": 0,
+        "cap": null,
+        "firstOnly": false,
+        "once": false,
+        "group": "other",
+        "priority": 2,
+        "relativeDays": null,
+        "fixedExpiry": null
+      }
+    ],
+    "occupied": [],
+    "edit": {
+      "id": "a",
+      "units": 900
+    }
+  },
+  "when": {
+    "action": "reward.plan"
+  },
+  "then": {
+    "result": "a@1:100:2:2026-12-25T01:00:00Z:a:video,c@1:100:2:PERMANENT:c:video"
+  }
+}

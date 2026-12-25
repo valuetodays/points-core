@@ -147,3 +147,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-03D1 — 奖励属性、期限及组合配置历史
 
 基线 [Main #213](https://github.com/valuetodays/points-core/actions/runs/51789496103) 502/502。[RED #214](https://github.com/valuetodays/points-core/actions/runs/51789964227) 506 项、3 项预期失败、零错误/跳过。复用现有 reward_json 保存明确奖励属性与组合配置，兼容旧历史且不推断缺失设置，新增 6 项 Java 测试（含比例共存及损坏拒绝）。最终 CI 证据见对应 PR / Issue #20。D2 综合候选计划与独立 JSON 场景验收仍待完成，不进入 MKT-04/05。
+
+
+## MKT-03D2 — 综合奖励候选计划与阶段验收
+
+基线 [Main #217](https://github.com/valuetodays/points-core/actions/runs/51790251924) 508/508。7 项 Java + 5 个独立 JSON 综合场景，[RED #219](https://github.com/valuetodays/points-core/actions/runs/51791395414) 520 项，新增 12 预期失败（3 failures、9 errors、零跳过）。使用首次资格结果和原活动版本，组合频控、精确正量奖励、叠加/互斥、原事件期限、原账户与 GrantItem，重放要求原计划而非重算。正式[阶段验收矩阵](docs/acceptance/marketing-mkt-03.md)，最终 GREEN/合并/Main CI 见 PR / Issue #20。纯计算、配置、候选计划完成后进入 MKT-04 设计；当前没有实际原子预算、次数占用或发放，核心生产代码不变。

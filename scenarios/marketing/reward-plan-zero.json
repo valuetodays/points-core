@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-plan-zero",
+  "description": "门槛不满足及比例向下取整为零不生成奖励候选",
+  "given": {
+    "paid": 0,
+    "first": true,
+    "campaigns": [
+      {
+        "id": "a",
+        "fixed": null,
+        "ratio": 1,
+        "minimum": 1,
+        "cap": null,
+        "firstOnly": false,
+        "once": false,
+        "group": null,
+        "priority": 0,
+        "relativeDays": null,
+        "fixedExpiry": null
+      },
+      {
+        "id": "b",
+        "fixed": null,
+        "ratio": 1,
+        "minimum": 0,
+        "cap": null,
+        "firstOnly": false,
+        "once": false,
+        "group": null,
+        "priority": 0,
+        "relativeDays": null,
+        "fixedExpiry": null
+      }
+    ],
+    "occupied": [],
+    "edit": null
+  },
+  "when": {
+    "action": "reward.plan"
+  },
+  "then": {
+    "result": ""
+  }
+}
