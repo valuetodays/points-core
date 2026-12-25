@@ -36,3 +36,13 @@
 - 授权不占用或冻结积分，允许存在多个未执行授权。实际提交使用原 caller/account/grant/batch、精确授权量及稳定 `revoke-partial:v1:` 加长度前缀授权事实身份，SourceRef 引用授权事实；先查询同键真实撤销回执，已记录成功但核心回执缺失拒绝。核心不足整笔拒绝，返回真实结构化异常，不自动缩减、追扣其他资产、退款、释放冻结或改用新授权。未获成功回执的授权仍未确认执行，可显式以原身份重试；不主动扫描或重试。
 - 成功保存每条授权唯一核心回执 ID，原受理/发放/预算/频次保持不变。responsibility 查询为原奖励数量、营销已确认撤销量（全额成功或累计各成功部分回执，不重复计数）、剩余责任；它不是可撤余额，也不把尚未持久化的核心提交冒充已确认。写回失败可通过原授权回执恢复；营销与核心差异及全量异常对账留 C。B1 的全额不足快照为历史观测，并非实时责任；部分成功后不再用原 full 请求尝试新的数量，剩余部分必须明确授权。既有 full 成功回执仍可查。
 - [RED #278](https://github.com/valuetodays/points-core/actions/runs/51813078772) 636 项，630 原通过、6 预期不通过（4 failures、2 errors、0 skipped）；[GREEN #279](https://github.com/valuetodays/points-core/actions/runs/51813252079) 636/636，零失败、错误、跳过，Maven 24.577s。追加 3 Java 边界回归，最终 PR/Main CI 见 PR 及 Issue #20。原核心生产代码不变。
+
+
+## C：只读跨域对账及阶段验收
+
+基线 [Main #282](https://github.com/valuetodays/points-core/actions/runs/51813574628) 639/639，main `0a79c2763047578cb69f57e9e5a72a37bd5ae486`。DEC-53～54、S069、S071～72；A/B 业务行为保持不变。
+
+- `PersistentRewardAudit.audit(fact,campaignId)` 面向一笔明确原奖励，营销侧使用同一 SQLite 只读事务读取原收件、冻结选择（包含版本/条款）、完成链接、纠错事实、全额记录与独立部分授权及成功引用；不领取、加屏障、写回、补发或撤销。随后通过核心公开 findGrant、findRevocation、revocable 核对原请求、回执和原批次真实累计撤销量。未选中、早到纠错、计划待确认分别保留原状态。报告 MATCHED（记录一致而非必然已全部撤销）、WAITING（待原通知/确认/纠错执行）、ANOMALY（发现差异），包含原发放是否经真实回执验证、营销记录撤销量与核心实际撤销量（无法观察时为 null）以及可定位问题。营销记录数不被当成已验证余额。
+- 检查核心发放缺失、未写回、原链接或请求不符；纠错先到但账户不符；全额/部分撤销回执缺失、未写回、请求或回执矛盾；按已知确定性请求查得的真实撤销量与原批次累计撤销量不符（如绕过营销协议直接撤销）。差异只报告，原状态及占用不改变，运营可另行通过 A/B 已有明确入口恢复。
+- 营销和核心各自一致读，不是跨库原子快照；并发履约可能产生暂时差异，静止窗口重查。按明确奖励键调用，不包含全库调度扫描、跨库自动修复及无营销标识的核心孤儿发放枚举；存储异常不伪造一致结果。MKT-07 更广的运营接口与综合组合验收仍独立。
+- [RED #284](https://github.com/valuetodays/points-core/actions/runs/51815035110) 646 项，639 原通过、7 预期不通过（2 failures、5 errors、0 skipped）；[GREEN #285](https://github.com/valuetodays/points-core/actions/runs/51815179620) 646/646，零失败、错误、跳过，Maven 26.195s。追加 4 Java 回归，最终 PR/Main CI 见对应 PR 与 Issue #20。[MKT-06 验收矩阵](../acceptance/marketing-mkt-06.md)。核心生产代码不变。

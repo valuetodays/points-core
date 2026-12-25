@@ -179,3 +179,8 @@ given.profile 为 registration/recharge/invitation（三个明确测试夹具，
 ## MKT-06B2 reward.fulfill 授权部分撤销
 
 沿用真实独立 SQLite、活动 a、注册事实与 100 最小单位奖励。authorizePartial 步骤含 message、authorization（独立授权事实 ID）、fact（原注册事实）、account、units（正整数最小单位），可选 source（默认 operator），固定 scale=0、授权主体 operator-1 与非空 reason；返回收件 disposition 或稳定错误码。revokePartial 含 authorization，执行确切已批准数量，返回 PARTIAL:units 或核心/营销错误码；重复同授权不得重复扣回。responsibility 含 fact，返回 RESPONSIBILITY:original:confirmedRevoked:remaining，营销已确认累计，不等于可撤余额。通过真实核心余额、扣回不足、不重复、责任数和数据库重开验证；Java 另核查多个授权并发、回执丢写恢复及非可信/错误关联拒绝。未实现自动补偿、审批流程、核心跨域异常对账。
+
+
+## MKT-06C reward.fulfill 只读对账
+
+沿用独立真实营销/Core SQLite 与活动 a。audit 含原 fact，调用真实只读对账入口，then.results 格式 AUDIT:status:grantVerified:marketingRevoked:coreRevoked（最小单位数量，无可观察值用 -；grantVerified 是原发放链接和真实原请求验证，不是剩余余额）。MATCHED 表示记录一致，不表示责任已经结清；WAITING 表示尚待原事实、冻结计划或执行确认；ANOMALY 表示发现跨域或关联差异。早到纠错、未发终止、真实全额撤销和重复查询为独立 JSON，Java 核查部分撤销、缺失/矛盾回执、核心提交未写回、提前纠错错误账户、外部原批次撤销及历史版本。查询不得补发、撤销或修复。结果不是跨库原子快照。

@@ -112,6 +112,72 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
     }
 
     @Override
+    public AuditSnapshot auditSnapshot(BusinessEvent.FactIdentity fact,String campaignId) {
+        try (var c=receipts.connect();var transaction=c.createStatement()) {
+            transaction.execute("PRAGMA query_only=ON");
+            transaction.execute("BEGIN");
+            var original=SqliteEventReceiptRepository.findFact(c,fact);
+            boolean frozen;
+            try (var query=c.prepareStatement("SELECT 1 FROM marketing_reward_plan WHERE domain=? AND fact_id=?")) {
+                bind(query,fact);
+                try (var rows=query.executeQuery()) {
+                    frozen=rows.next();
+                }
+            }
+            var selected=original==null || !frozen?null:read(c,original).stream()
+                    .filter(x->x.plan().campaignId().equals(campaignId)).findFirst().orElse(null);
+            var link=completion(c,fact,campaignId);
+            var corrections=new ArrayList<BusinessEvent>();
+            try (var query=c.prepareStatement("""
+                    SELECT domain,fact_id FROM marketing_reward_correction
+                    WHERE original_domain=? AND original_fact_id=? AND campaign_id=? ORDER BY domain,fact_id
+                    """)) {
+                bind(query,fact);
+                query.setString(3,campaignId);
+                try (var rows=query.executeQuery()) {
+                    while (rows.next()) {
+                        var receipt=SqliteEventReceiptRepository.findFact(c,new BusinessEvent.FactIdentity(rows.getString(1),rows.getString(2)));
+                        if (receipt==null) {
+                            throw new EventException("EVENT_STORAGE_FAILURE");
+                        }
+                        corrections.add(receipt.event());
+                    }
+                }
+            }
+            FullRecord full=null;
+            try (var query=c.prepareStatement("""
+                    SELECT receipt_id FROM marketing_reward_revocation WHERE domain=? AND fact_id=? AND campaign_id=?
+                    """)) {
+                bind(query,fact);
+                query.setString(3,campaignId);
+                try (var rows=query.executeQuery()) {
+                    if (rows.next()) {
+                        full=new FullRecord(rows.getString(1));
+                    }
+                }
+            }
+            var partials=new ArrayList<PartialAuthorization>();
+            try (var query=c.prepareStatement("""
+                    SELECT domain,fact_id,units,scale,receipt_id FROM marketing_reward_partial_authorization
+                    WHERE original_domain=? AND original_fact_id=? AND campaign_id=? ORDER BY domain,fact_id
+                    """)) {
+                bind(query,fact);
+                query.setString(3,campaignId);
+                try (var rows=query.executeQuery()) {
+                    while (rows.next()) {
+                        partials.add(new PartialAuthorization(new BusinessEvent.FactIdentity(rows.getString(1),rows.getString(2)),
+                                fact,campaignId,new Quantity(rows.getLong(3),rows.getInt(4)),rows.getString(5)));
+                    }
+                }
+            }
+            transaction.execute("COMMIT");
+            return new AuditSnapshot(original==null?null:original.event(),frozen,selected,link,corrections,full,partials);
+        } catch (SQLException ex) {
+            throw failure(ex);
+        }
+    }
+
+    @Override
     public EventReceiptResult recordPartialAuthorization(BusinessEvent event,BusinessEvent.FactIdentity original,String campaignId,Quantity quantity) {
         return receipts.receiveWith(event,(c,result)->{
             if (result.disposition()!=RECEIVED) {
