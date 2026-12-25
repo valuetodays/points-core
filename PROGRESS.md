@@ -37,6 +37,11 @@ RED CI #35：123 旧测试通过，新增 9 项预期失败。GREEN CI #36：132
 DEC-25～30 已确认；[Issue #11](https://github.com/valuetodays/points-core/issues/11)、[决策](docs/decisions/0007-correction.md)、[EXP-06 实验](docs/experiments/EXP-06.md)。RED CI #44：159 旧测试通过，新增 8 项预期失败。GREEN CI #45：167/167，零失败、错误、跳过。[CI #46](https://github.com/valuetodays/points-core/actions/runs/51714027031)：188/188，零失败、错误及跳过。13 个 JSON 组合场景及 16 项 SQLite 集成测试通过；最后 4 项边界补测通过；[Push CI #47](https://github.com/valuetodays/points-core/actions/runs/51714195902) 和 [PR CI #48](https://github.com/valuetodays/points-core/actions/runs/51714200983) 均 192/192，零失败、错误及跳过。PR #12 已合并至 main `90cd8f84a43897411a748e3f1eaea767829aae1f`；[Main CI #49](https://github.com/valuetodays/points-core/actions/runs/51714787523) 实测 192/192，零失败、错误及跳过，15 秒。Issue #11 已关闭。
 
 
-## EXP-07 — 流水、历史余额与内部对账（研发中）
+## EXP-07 — 流水、历史余额与内部对账（已合并）
 
-DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/issues/13)、[决策](docs/decisions/0008-ledger-audit.md)、[实验](docs/experiments/EXP-07.md)。[RED CI #52](https://github.com/valuetodays/points-core/actions/runs/51719522308)：192 旧测试通过、5 项预期未实现失败；[GREEN CI #53](https://github.com/valuetodays/points-core/actions/runs/51719850005)：197/197，零失败、错误及跳过。[CI #54](https://github.com/valuetodays/points-core/actions/runs/51720229371)：212/212，零失败、错误、跳过。新增 10 个 JSON 组合场景及 5 项 SQLite 边界/异常集成测试通过；最后 4 项一致读、旧库与独立投影负对照待 CI。
+DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/issues/13)、[决策](docs/decisions/0008-ledger-audit.md)、[实验](docs/experiments/EXP-07.md)。[RED CI #52](https://github.com/valuetodays/points-core/actions/runs/51719522308)：192 旧测试通过、5 项预期未实现失败；[GREEN CI #53](https://github.com/valuetodays/points-core/actions/runs/51719850005)：197/197，零失败、错误及跳过。[CI #54](https://github.com/valuetodays/points-core/actions/runs/51720229371)：212/212，零失败、错误、跳过。新增 10 个 JSON 组合场景及 5 项 SQLite 边界/异常集成测试通过；最后 4 项补测通过；[Push CI #55](https://github.com/valuetodays/points-core/actions/runs/51720364246)、[PR CI #56](https://github.com/valuetodays/points-core/actions/runs/51720368661) 均 216/216。PR #14 已合并至 main `eba77bdb4da2a4cbe2f8c5f203da4aba49244829`；[Main CI #57](https://github.com/valuetodays/points-core/actions/runs/51722468253) 实测 216/216，零失败、错误及跳过，18 秒。Issue #13 已关闭。
+
+
+## EXP-08 — 核心域完整性与外部接入验收（验收通过，待合并）
+
+[Issue #15](https://github.com/valuetodays/points-core/issues/15)、[验收计划](docs/experiments/EXP-08.md)。新增 8 项外部业务契约集成测试，仅测试及文档；识别未实现的正式开户、账户状态、可靠事件和迁移等边界，[Push CI #59](https://github.com/valuetodays/points-core/actions/runs/51722749233) 和 [PR CI #60](https://github.com/valuetodays/points-core/actions/runs/51722772446) 实际 224/224，零失败、错误及跳过。PR #16 待合并。

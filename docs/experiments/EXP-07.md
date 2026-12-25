@@ -67,3 +67,5 @@
 - 当前实现使用独立原始事实读取和大整数重算，原生产 SQL 投影不变；分页在单次读取内一致，不提供高吞吐或跨页快照承诺。候选场景为组合范围而非独立测试数。
 
 - [CI #54](https://github.com/valuetodays/points-core/actions/runs/51720229371)：212/212，零失败、错误及跳过。10 个 JSON 组合场景、10 项 Java 集成测试（含 RED 五项）通过；最终补测跨账户、生产投影不一致、旧库、并发一致读。
+
+- 最终 [Push CI #55](https://github.com/valuetodays/points-core/actions/runs/51720364246) / [PR CI #56](https://github.com/valuetodays/points-core/actions/runs/51720368661) / [Main CI #57](https://github.com/valuetodays/points-core/actions/runs/51722468253) 均实测 216/216，零失败/错误/跳过。PR #14 合并至 `eba77bdb4da2a4cbe2f8c5f203da4aba49244829`，Issue #13 已关闭。
