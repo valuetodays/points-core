@@ -58,16 +58,18 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
                                AND scale IS NULL AND starts_at IS NULL AND ends_at IS NULL))
                     )
                     """);
-            ensureColumn(connection,"rule_json");
-            ensureColumn(connection,"frequency_json");
-            ensureColumn(connection,"reward_json");
+            ensureColumn(connection,"rule_json","TEXT");
+            ensureColumn(connection,"frequency_json","TEXT");
+            ensureColumn(connection,"reward_json","TEXT");
+            ensureColumn(connection,"budget_maximum_units","INTEGER CHECK(budget_maximum_units IS NULL OR "
+                    + "(kind = 'SAVE_DRAFT' AND typeof(budget_maximum_units) = 'integer'))");
         } catch (SQLException ex) {
             throw storageFailure(ex);
         }
     }
 
     /** Serialize additive migration so independent repository instances can start concurrently. */
-    private static void ensureColumn(Connection connection,String column) throws SQLException {
+    private static void ensureColumn(Connection connection,String column,String declaration) throws SQLException {
         if (hasColumn(connection,column)) {
             return;
         }
@@ -75,7 +77,7 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
             statement.execute("BEGIN IMMEDIATE");
             try {
                 if (!hasColumn(connection,column)) {
-                    statement.executeUpdate("ALTER TABLE marketing_campaign_operation ADD COLUMN " + column + " TEXT");
+                    statement.executeUpdate("ALTER TABLE marketing_campaign_operation ADD COLUMN " + column + " " + declaration);
                 }
                 statement.execute("COMMIT");
             } catch (SQLException | RuntimeException | Error ex) {
@@ -283,7 +285,7 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
         var campaign = new Campaign(id);
         try (var statement = connection.prepareStatement("""
                 SELECT op_version, kind, revision_number, occurred_at, operator, reason,
-                       event_type, units, scale, starts_at, ends_at, rule_json, frequency_json, reward_json
+                       event_type, units, scale, starts_at, ends_at, rule_json, frequency_json, reward_json, budget_maximum_units
                 FROM marketing_campaign_operation WHERE campaign_id = ? ORDER BY op_version
                 """)) {
             statement.setString(1, id);
@@ -296,7 +298,7 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
                     var operation = new CampaignOperation(CampaignOperation.Type.valueOf(rows.getString("kind")),
                             opVersion, rows.getLong("revision_number"), Instant.parse(rows.getString("occurred_at")),
                             rows.getString("operator"), rows.getString("reason"));
-                    if (operation.type() != CampaignOperation.Type.SAVE_DRAFT && (rows.getString("rule_json") != null || rows.getString("frequency_json") != null || rows.getString("reward_json") != null)) {
+                    if (operation.type() != CampaignOperation.Type.SAVE_DRAFT && (rows.getString("rule_json") != null || rows.getString("frequency_json") != null || rows.getString("reward_json") != null || rows.getObject("budget_maximum_units") != null)) {
                         throw new IllegalStateException("Unexpected configuration on non-draft operation");
                     }
                     long expected = campaign.version();
@@ -329,19 +331,24 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
         if (rows.wasNull()) {
             throw new IllegalStateException("Missing draft scale");
         }
+        var budget=rows.getObject("budget_maximum_units");
+        if (budget!=null && !(budget instanceof Integer) && !(budget instanceof Long)) {
+            throw new IllegalStateException("Invalid campaign budget journal");
+        }
+        Long maximum=budget==null?null:((Number) budget).longValue();
         var rule = CampaignRuleJson.decode(rows.getString("rule_json"));
         var reward=CampaignRewardJson.decode(rows.getString("reward_json"));
         return new CampaignConfig(rows.getString("event_type"), nullableUnits, scale,
                 parseNullable(rows.getString("starts_at")), parseNullable(rows.getString("ends_at")),
                 rule.schema(), rule.condition(), CampaignFrequencyJson.decode(rows.getString("frequency_json")),
-                reward.policy(),reward.binding(),reward.settings());
+                reward.policy(),reward.binding(),reward.settings(),maximum);
     }
 
     private static void append(Connection connection, String id, CampaignOperation operation, CampaignConfig draft) throws SQLException {
         try (var statement = connection.prepareStatement("""
                 INSERT INTO marketing_campaign_operation(campaign_id, op_version, kind, revision_number,
-                    occurred_at, operator, reason, event_type, units, scale, starts_at, ends_at, rule_json, frequency_json, reward_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    occurred_at, operator, reason, event_type, units, scale, starts_at, ends_at, rule_json, frequency_json, reward_json, budget_maximum_units)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """)) {
             statement.setString(1, id);
             statement.setLong(2, operation.version());
@@ -362,6 +369,7 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
             statement.setString(13, CampaignRuleJson.encode(draft));
             statement.setString(14, CampaignFrequencyJson.encode(draft));
             statement.setString(15, CampaignRewardJson.encode(draft));
+            nullableLong(statement,16,draft==null?null:draft.budgetMaximumUnits());
             if (statement.executeUpdate() != 1) {
                 throw new IllegalStateException("Marketing journal append did not insert exactly one row");
             }

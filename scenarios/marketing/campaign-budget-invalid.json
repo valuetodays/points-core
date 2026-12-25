@@ -1,0 +1,8 @@
+{
+  "schemaVersion":1,
+  "id":"campaign-budget-invalid",
+  "description":"负预算不可发布，保留原发布版本",
+  "given":{"budgets":[100,-1,80]},
+  "when":{"action":"campaign.budgetPublication"},
+  "then":{"results":["PUBLISHED:1","INVALID_BUDGET:INVALID_CONFIG","PUBLISHED:2"],"history":["100","80"]}
+}

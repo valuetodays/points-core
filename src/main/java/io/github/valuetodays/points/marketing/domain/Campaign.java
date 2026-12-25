@@ -258,6 +258,9 @@ public final class Campaign {
         if (validScale && !revisions.isEmpty() && draft.scale() != revisions.get(0).config().scale()) {
             problems.add("SCALE_CHANGE");
         }
+        if (draft.budgetMaximumUnits()!=null && draft.budgetMaximumUnits()<0) {
+            problems.add("INVALID_BUDGET");
+        }
         problems.addAll(FrequencyConfiguration.problems(draft.frequencyPolicies()));
         if (!revisions.isEmpty() && !FrequencyConfiguration.sameStructure(
                 revisions.getFirst().config().frequencyPolicies(), draft.frequencyPolicies())) {

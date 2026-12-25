@@ -157,3 +157,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-04A1 — 精确预算计算与正式实施计划
 
 [实施计划](docs/experiments/MKT-04.md)，DEC-51，基线 [Main #222](https://github.com/valuetodays/points-core/actions/runs/51791712214) 520/520。10 项 Java + 6 项独立 JSON；总上限/不限、精确最小单位、PENDING/UNKNOWN/SUCCEEDED 计入、已确定最终未发排除、整额拒绝、累计和不限额预期溢出、低于已占用限制。[RED #223](https://github.com/valuetodays/points-core/actions/runs/51793426241) 536 项，520 旧项通过，新增 16 项预期失败（5 failures、11 errors、零跳过）。最终 GREEN、合并/Main CI 见对应 PR / Issue #20。只新增纯预算计算器，不修改活动配置、SQLite 或核心生产代码。A2 预算配置/历史；B 实际资格/预算/次数占用与计划事务；C 释放及阶段验收，实际发放与核心恢复留 MKT-05。
+
+
+## MKT-04A2 — 活动预算配置与发布版本历史
+
+基线 [Main #226](https://github.com/valuetodays/points-core/actions/runs/51793713262) 536/536。7 项 Java + 2 项独立 JSON；CampaignConfig 可空 Long 上限、零/不限、负值预览/发布拒绝、SQLite 既有日志整数列与兼容迁移、历史快照、损坏拒绝及比例/频控共存。[RED #227](https://github.com/valuetodays/points-core/actions/runs/51794191369) 545 项，新增 9 项预期失败（7 failures、2 errors、0 skipped）。最终 GREEN/合并/Main CI 见对应 PR / Issue #20。A2 已完成结构与版本保存；真实活动级占用累计、下调保护、选择/预算/频次原子化及重放在 B 阶段完成，不能将配置发布误视为实际占用。核心生产代码不变。

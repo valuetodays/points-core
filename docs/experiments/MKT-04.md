@@ -25,3 +25,11 @@
 - BudgetEvaluator 使用核心公开 Quantity 最小单位及现有 FrequencyParticipation.State。输入为一个稳定活动已占用/已发的可信历史快照（包含所有受益人和版本；调用者必须确保同一奖励不重复投影），活动 scale、总上限、正奖励数量；输出当前 used、占用前 remaining（null 表示无上限）及 available。既有历史每项数量为正、单位须一致，即使 FAILED_FINAL 也校验。该计算不会写入占用，不负责历史完备、事实去重、释放授权或状态迁移。
 - 历史占用正数累加使用 Math.addExact；不限额仍验证本次全额加入后不溢出 signed long。有限预算先算剩余，再比较请求，避免不足时直接加法溢出；现有占用已经超过预算上限拒绝为 BUDGET_BELOW_OCCUPIED。负值、非法 scale、零奖励及单位不一致明确拒绝。仅已证实最终未发的历史项从预算总量排除；不执行释放动作。
 - 新增 10 项 Java、6 个独立 JSON 场景，覆盖恰好剩余额度、整额不足、零/不限、状态计数、累计/预期溢出、下调低于占用、非法输入与单位不匹配。[RED #223](https://github.com/valuetodays/points-core/actions/runs/51793426241)：536 项，520 原通过，16 项预期失败（5 failures、11 errors、0 skipped）。最终 GREEN/合并及 Main CI 见对应 PR 和 Issue #20。A2 再进行配置和历史，尚未修改 CampaignConfig 或 SQLite。
+
+
+## A2 活动预算配置与发布版本历史
+
+- CampaignConfig 增加可空 Long budgetMaximumUnits，使用活动既有固定 scale，不引入独立币种/精度。null 不限（也是旧构造/旧库历史的兼容语义）、0 表示无正额新占用、非负 signed long 为有限总预算；负预算可以保存为不完整草稿供预览纠正，预览 INVALID_BUDGET，发布 INVALID_CONFIG 且事务不变更版本。保留原固定/比例、属性和频控配置。
+- SQLite 在已有营销活动操作日志新增 nullable INTEGER budget_maximum_units，不新建表；BEGIN IMMEDIATE 下兼容迁移，旧操作保持 NULL 不重写；只允许 SAVE_DRAFT 附带整数配置，类型及非草稿附带预算在存储/重放处防护。发布通过草稿快照重放得到原版本的预算配置，编辑不覆盖旧版本。
+- 预算上限是整个稳定活动的限制，不是每次发布新增一份额度。后续 B 在实际首次受理事务中使用当时已发布的活动级上限与同一活动所有历史实际占用（事件发生时版本仍决定奖励数量/频控规则）；并在发布写事务中检查下调不得小于该活动已占用量。A2 尚无实际占用记录，不能声称已验证真实下调保护、跨版本累计或并发一致性。不限转有限、有限转不限或额度调整仍受该约束，不重置历史；无跨活动池、周期预算、部分发放。
+- 7 项 Java + 2 个独立 JSON，真实 SQLite 草稿/发布/重开、精确 Long.MAX_VALUE、零/不限、非法草稿拒绝回滚、旧库迁移、损坏类型、比例及频控共存。[RED #227](https://github.com/valuetodays/points-core/actions/runs/51794191369) 545 项，原 536 通过，新增 9 项预期失败（7 failures、2 errors、0 skipped）。最终 GREEN/合并/Main CI 见对应 PR / Issue #20。B 阶段补齐实际占用与原子下调保护后才完整验收 S053。
