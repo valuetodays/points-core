@@ -1,16 +1,229 @@
 package io.github.valuetodays.points.marketing.infrastructure;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import io.github.valuetodays.points.application.GrantItem;
+import io.github.valuetodays.points.domain.*;
 import io.github.valuetodays.points.marketing.application.*;
 import io.github.valuetodays.points.marketing.domain.*;
 import java.nio.file.Path;
-import java.time.Clock;
+import java.sql.*;
+import java.time.*;
+import java.util.*;
+import static io.github.valuetodays.points.marketing.application.RewardIntakeResult.State.*;
+import static io.github.valuetodays.points.marketing.domain.EventReceiptResult.Disposition.RECEIVED;
 
-/** Atomic reward intake. */
+/** The qualification transaction owns the same writer lock as budget and frequency occupation. */
 public final class SqliteRewardRepository implements RewardIntakeRepository {
-    public SqliteRewardRepository(Path db,Clock clock) {}
+    private static final ObjectMapper JSON=new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+    private final SqliteQualificationRepository qualifications;
+
+    public SqliteRewardRepository(Path db,Clock clock) {
+        qualifications=new SqliteQualificationRepository(db,clock);
+        var receipts=new SqliteEventReceiptRepository(db,clock);
+        try (var c=receipts.connect();var s=c.createStatement()) {
+            s.executeUpdate("""
+                CREATE TABLE IF NOT EXISTS marketing_reward_plan (
+                    domain TEXT NOT NULL, fact_id TEXT NOT NULL,
+                    selection_count INTEGER NOT NULL CHECK(selection_count>=0),
+                    PRIMARY KEY(domain,fact_id),
+                    FOREIGN KEY(domain,fact_id) REFERENCES marketing_qualification(domain,fact_id)
+                ) STRICT
+                """);
+            s.executeUpdate("""
+                CREATE TABLE IF NOT EXISTS marketing_reward_selection (
+                    domain TEXT NOT NULL, fact_id TEXT NOT NULL, campaign_id TEXT NOT NULL,
+                    revision INTEGER NOT NULL CHECK(revision>0),
+                    units INTEGER NOT NULL CHECK(units>0), scale INTEGER NOT NULL CHECK(scale BETWEEN 0 AND 18),
+                    nature TEXT NOT NULL, source_domain TEXT NOT NULL, source_type TEXT NOT NULL, source_reference TEXT NOT NULL,
+                    expires_at TEXT, purposes_json TEXT NOT NULL,
+                    state TEXT NOT NULL CHECK(state IN ('PENDING','BUDGET_INSUFFICIENT','UNKNOWN','SUCCEEDED','FAILED_FINAL')),
+                    PRIMARY KEY(domain,fact_id,campaign_id),
+                    FOREIGN KEY(domain,fact_id) REFERENCES marketing_reward_plan(domain,fact_id),
+                    FOREIGN KEY(domain,fact_id,campaign_id) REFERENCES marketing_qualification_decision(domain,fact_id,campaign_id)
+                ) STRICT
+                """);
+        } catch (SQLException ex) {
+            throw failure(ex);
+        }
+    }
 
     @Override
     public RewardIntakeResult receive(BusinessEvent event,EventSchema schema,int accountScale) {
-        throw new UnsupportedOperationException("Reward intake not implemented");
+        return qualifications.qualifyWith(event,schema,(c,q)->{
+            if (q.disposition()!=RECEIVED) {
+                return new RewardIntakeResult(q,read(c,q.receipt()));
+            }
+            var campaigns=SqliteCampaignRepository.loadAllInTransaction(c);
+            var plans=new RewardPlanner().plan(q,schema,campaigns,accountScale,frequencyHistory(c));
+            var selections=new ArrayList<RewardIntakeResult.Selection>();
+            for (var plan:plans) {
+                var campaign=campaigns.stream().filter(x->x.id().equals(plan.campaignId())).findFirst().orElseThrow();
+                var config=campaign.revisionAt(q.receipt().receivedAt()).orElseThrow().config();
+                var assessed=new BudgetEvaluator().assess(config.budgetMaximumUnits(),config.scale(),
+                        plan.item().quantity(),budgetHistory(c,campaign.id()));
+                selections.add(new RewardIntakeResult.Selection(plan,assessed.available()?PENDING:BUDGET_INSUFFICIENT));
+            }
+            store(c,q.receipt().event().fact(),selections);
+            return new RewardIntakeResult(q,selections);
+        });
+    }
+
+    /** Shared with publication within its existing writer transaction. */
+    static void validatePublishedBudget(Connection c,String campaignId,CampaignConfig config) throws SQLException {
+        if (config.budgetMaximumUnits()==null) {
+            return;
+        }
+        // Pre-MKT-04 databases have no reward table and therefore no actual reward occupation.
+        try (var s=c.prepareStatement("SELECT 1 FROM sqlite_master WHERE type='table' AND name='marketing_reward_selection'");
+             var rows=s.executeQuery()) {
+            if (!rows.next()) {
+                return;
+            }
+        }
+        new BudgetEvaluator().assess(config.budgetMaximumUnits(),config.scale(),new Quantity(1,config.scale()),
+                budgetHistory(c,campaignId));
+    }
+
+    private static List<BudgetEvaluator.Occupation> budgetHistory(Connection c,String campaignId) throws SQLException {
+        var result=new ArrayList<BudgetEvaluator.Occupation>();
+        try (var s=c.prepareStatement("""
+                SELECT units,scale,state FROM marketing_reward_selection
+                WHERE campaign_id=? AND state<>'BUDGET_INSUFFICIENT'
+                """)) {
+            s.setString(1,campaignId);
+            try (var rows=s.executeQuery()) {
+                while (rows.next()) {
+                    result.add(new BudgetEvaluator.Occupation(new Quantity(rows.getLong(1),rows.getInt(2)),
+                            FrequencyParticipation.State.valueOf(rows.getString(3))));
+                }
+            }
+        }
+        return result;
+    }
+
+    private static List<FrequencyParticipation> frequencyHistory(Connection c) throws SQLException {
+        var result=new ArrayList<FrequencyParticipation>();
+        try (var s=c.prepareStatement("""
+                SELECT r.campaign_id,r.domain,r.fact_id,f.beneficiary_id,f.occurred_at,r.state
+                FROM marketing_reward_selection r JOIN marketing_event_fact f ON f.domain=r.domain AND f.fact_id=r.fact_id
+                WHERE r.state<>'BUDGET_INSUFFICIENT'
+                """);var rows=s.executeQuery()) {
+            while (rows.next()) {
+                result.add(new FrequencyParticipation(rows.getString(1),rows.getString(4),
+                        new BusinessEvent.FactIdentity(rows.getString(2),rows.getString(3)),Instant.parse(rows.getString(5)),
+                        FrequencyParticipation.State.valueOf(rows.getString(6))));
+            }
+        }
+        return result;
+    }
+
+    private static void store(Connection c,BusinessEvent.FactIdentity fact,List<RewardIntakeResult.Selection> selections) throws SQLException {
+        try (var s=c.prepareStatement("INSERT INTO marketing_reward_plan(domain,fact_id,selection_count) VALUES (?,?,?)")) {
+            bind(s,fact);
+            s.setInt(3,selections.size());
+            s.executeUpdate();
+        }
+        try (var s=c.prepareStatement("""
+                INSERT INTO marketing_reward_selection(domain,fact_id,campaign_id,revision,units,scale,nature,
+                    source_domain,source_type,source_reference,expires_at,purposes_json,state) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """)) {
+            for (var selected:selections) {
+                var p=selected.plan();
+                var item=p.item();
+                if (item.validity().requestedStart()!=null) {
+                    throw new EventException("INVALID_REWARD_PLAN_INPUT");
+                }
+                bind(s,fact);
+                s.setString(3,p.campaignId());
+                s.setLong(4,p.revision());
+                s.setLong(5,item.quantity().units());
+                s.setInt(6,item.quantity().scale());
+                s.setString(7,item.nature());
+                s.setString(8,item.source().domain());
+                s.setString(9,item.source().type());
+                s.setString(10,item.source().reference());
+                s.setString(11,item.validity().expiresAt()==null?null:item.validity().expiresAt().toString());
+                s.setString(12,encodePurposes(item.scope()));
+                s.setString(13,selected.state().name());
+                s.executeUpdate();
+            }
+        }
+    }
+
+    private static List<RewardIntakeResult.Selection> read(Connection c,EventReceipt receipt) throws SQLException {
+        var event=receipt.event();
+        long count;
+        try (var s=c.prepareStatement("SELECT selection_count FROM marketing_reward_plan WHERE domain=? AND fact_id=?")) {
+            bind(s,event.fact());
+            try (var rows=s.executeQuery()) {
+                if (!rows.next()) {
+                    throw new EventException("REWARD_PLAN_NOT_FROZEN");
+                }
+                count=rows.getLong(1);
+            }
+        }
+        var result=new ArrayList<RewardIntakeResult.Selection>();
+        try (var s=c.prepareStatement("""
+                SELECT campaign_id,revision,units,scale,nature,source_domain,source_type,source_reference,
+                    expires_at,purposes_json,state FROM marketing_reward_selection WHERE domain=? AND fact_id=?
+                """)) {
+            bind(s,event.fact());
+            try (var rows=s.executeQuery()) {
+                while (rows.next()) {
+                    var expires=rows.getString(9);
+                    var item=new GrantItem(rows.getString(5),new SourceRef(rows.getString(6),rows.getString(7),rows.getString(8)),
+                            new Quantity(rows.getLong(3),rows.getInt(4)),new ValidityIntent(null,expires==null?null:Instant.parse(expires)),
+                            decodePurposes(rows.getString(10)));
+                    var plan=new RewardPlanner.Plan(event.fact(),event.beneficiaryId(),event.accountId(),
+                            rows.getString(1),rows.getLong(2),item);
+                    result.add(new RewardIntakeResult.Selection(plan,RewardIntakeResult.State.valueOf(rows.getString(11))));
+                }
+            }
+        } catch (RuntimeException ex) {
+            throw failure(ex);
+        }
+        if (result.size()!=count) {
+            throw new EventException("EVENT_STORAGE_FAILURE");
+        }
+        result.sort(Comparator.comparing(x->x.plan().campaignId()));
+        return List.copyOf(result);
+    }
+
+    private static String encodePurposes(UsageScope scope) throws SQLException {
+        try {
+            return JSON.writeValueAsString(new TreeSet<>(scope.purposes()));
+        } catch (Exception ex) {
+            throw new SQLException("Invalid reward scope",ex);
+        }
+    }
+
+    private static UsageScope decodePurposes(String json) throws SQLException {
+        try {
+            var node=JSON.readTree(json);
+            if (!node.isArray()) {
+                throw new IllegalArgumentException("Expected purposes array");
+            }
+            var purposes=new HashSet<String>();
+            for (var purpose:node) {
+                if (!purpose.isTextual() || !purposes.add(purpose.textValue())) {
+                    throw new IllegalArgumentException("Invalid reward purpose");
+                }
+            }
+            return new UsageScope(purposes.isEmpty(),purposes);
+        } catch (Exception ex) {
+            throw new SQLException("Invalid reward scope",ex);
+        }
+    }
+
+    private static void bind(PreparedStatement s,BusinessEvent.FactIdentity fact) throws SQLException {
+        s.setString(1,fact.domain());
+        s.setString(2,fact.factId());
+    }
+
+    private static EventException failure(Exception ex) {
+        var failure=new EventException("EVENT_STORAGE_FAILURE");
+        failure.initCause(ex);
+        return failure;
     }
 }

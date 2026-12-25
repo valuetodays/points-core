@@ -134,4 +134,24 @@ class SqliteRewardRepositoryTest {
         publish("a",config("a",100,100L,false,null,0));
         assertTrue(receive("alias","f","b","a").selections().isEmpty());
     }
+
+    @Test void budgetEditCannotLowerBelowOccupancyAndNewVersionDoesNotResetIt() {
+        publish("a",config("a",100,200L,false,null,0));
+        assertEquals(PENDING,receive("m1","f1","b1","a1").selections().getFirst().state());
+        var edit=admin(T.plusSeconds(1));
+        edit.saveDraft("a",config("a",100,99L,false,null,0),2,"ops","lower");
+        assertEquals("BUDGET_BELOW_OCCUPIED",assertThrows(CampaignException.class,
+                ()->edit.publish("a",3,"ops","reject")).code());
+        var unchanged=new SqliteCampaignRepository(db()).find("a").orElseThrow();
+        assertEquals(3,unchanged.version());
+        assertEquals(200L,unchanged.revisions().getFirst().config().budgetMaximumUnits());
+        assertEquals(99L,unchanged.draft().orElseThrow().budgetMaximumUnits());
+        edit.saveDraft("a",config("a",120,100L,false,null,0),3,"ops","exact used");
+        edit.publish("a",4,"ops","publish");
+        var late=receive("m2","f2","b2","a2").selections().getFirst();
+        assertEquals(BUDGET_INSUFFICIENT,late.state());
+        assertEquals(1L,late.plan().revision());
+        assertEquals(100L,late.plan().item().quantity().units());
+        assertEquals(PENDING,receive("alias","f1","b1","a1").selections().getFirst().state());
+    }
 }

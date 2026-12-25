@@ -33,3 +33,13 @@
 - SQLite 在已有营销活动操作日志新增 nullable INTEGER budget_maximum_units，不新建表；BEGIN IMMEDIATE 下兼容迁移，旧操作保持 NULL 不重写；只允许 SAVE_DRAFT 附带整数配置，类型及非草稿附带预算在存储/重放处防护。发布通过草稿快照重放得到原版本的预算配置，编辑不覆盖旧版本。
 - 预算上限是整个稳定活动的限制，不是每次发布新增一份额度。后续 B 在实际首次受理事务中使用当时已发布的活动级上限与同一活动所有历史实际占用（事件发生时版本仍决定奖励数量/频控规则）；并在发布写事务中检查下调不得小于该活动已占用量。A2 尚无实际占用记录，不能声称已验证真实下调保护、跨版本累计或并发一致性。不限转有限、有限转不限或额度调整仍受该约束，不重置历史；无跨活动池、周期预算、部分发放。
 - 7 项 Java + 2 个独立 JSON，真实 SQLite 草稿/发布/重开、精确 Long.MAX_VALUE、零/不限、非法草稿拒绝回滚、旧库迁移、损坏类型、比例及频控共存。[RED #227](https://github.com/valuetodays/points-core/actions/runs/51794191369) 545 项，原 536 通过，新增 9 项预期失败（7 failures、2 errors、0 skipped）。最终 GREEN/合并/Main CI 见对应 PR / Issue #20。B 阶段补齐实际占用与原子下调保护后才完整验收 S053。
+
+
+## B1 首次受理、预算/次数占用和原奖励计划原子化
+
+- 新的 PersistentRewardIntake 经已有 BusinessEventValidator 认证与 schema 校验，再进入 SqliteRewardRepository；复用 SqliteQualificationRepository 的包内同事务回调及 receipt BEGIN IMMEDIATE。不改变既有 MKT-02 的仅资格入口；此前只有资格未冻结奖励计划的历史收件拒绝 REWARD_PLAN_NOT_FROZEN，不能按当前活动补发。
+- 营销 SQLite 新增 marketing_reward_plan（事实级头及选择数量，含空计划）与 marketing_reward_selection（同一事实同一活动唯一，关联原资格决策）。保存胜者历史活动版本、精确数量/精度、性质、来源、用途及原绝对截止；原事实收件提供受益人/账户及事实身份。立即生效意图仍 null，不调用核心，不生成新重试键。后续 MKT-05 以稳定身份构造原核心请求。
+- 首次资格及选择使用原事件版本，频控及预算从同一写锁下的既有选择记录计算。PENDING 记录本身即同时占用活动总预算与受益人次数，不另建冗余占用表；BUDGET_INSUFFICIENT 保存胜者但不占用，不自动重选同组；独立叠加活动各自判断。先前无资格/频控/零量无选择的结果以空头固化。重放读原头与选择，不按当前 cap/规则重算，事实与消息别名共用事务。现阶段明确不提供 UNKNOWN/SUCCEEDED/FAILED_FINAL 的写入接口，实际执行和释放留后续阶段。
+- 配置发布操作在已有 CAS 写事务中，复用同一选择记录预算累计校验：有限上限低于实际占用时拒绝 BUDGET_BELOW_OCCUPIED、整个发布回滚，等于已用允许；旧库尚无奖励选择表即无实际占用。预览仍只做结构校验，真实下调以发布事务为准。晚到新事实按发生时历史奖励版本及首次收件时活动级预算上限判定，历史占用不清零。
+- 写入故障在第二条选择注入 SQLite trigger，验证收件、消息、资格、头、所有选择均回滚，重试仍为 RECEIVED。无需分布式事务、无核心生产代码修改。B2 继续独立连接并发最后配额/预算、并发发布与回滚边界的集中验证。
+- [RED #231](https://github.com/valuetodays/points-core/actions/runs/51796439528)：553 项，545 原通过、8 项预期失败（1 failure、7 errors、0 skips）。6 项 Java + 2 个独立 JSON RED/GREEN，另追加 1 项实际下调/版本累计测试。最终 GREEN、合并/Main CI 见对应 PR / Issue #20。

@@ -162,3 +162,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-04A2 — 活动预算配置与发布版本历史
 
 基线 [Main #226](https://github.com/valuetodays/points-core/actions/runs/51793713262) 536/536。7 项 Java + 2 项独立 JSON；CampaignConfig 可空 Long 上限、零/不限、负值预览/发布拒绝、SQLite 既有日志整数列与兼容迁移、历史快照、损坏拒绝及比例/频控共存。[RED #227](https://github.com/valuetodays/points-core/actions/runs/51794191369) 545 项，新增 9 项预期失败（7 failures、2 errors、0 skipped）。最终 GREEN/合并/Main CI 见对应 PR / Issue #20。A2 已完成结构与版本保存；真实活动级占用累计、下调保护、选择/预算/频次原子化及重放在 B 阶段完成，不能将配置发布误视为实际占用。核心生产代码不变。
+
+
+## MKT-04B1 — 首次奖励计划及预算/次数原子占用
+
+基线 [Main #230](https://github.com/valuetodays/points-core/actions/runs/51794473049) 545/545。[RED #231](https://github.com/valuetodays/points-core/actions/runs/51796439528) 553 项，8 项预期失败（1 failure、7 errors、0 skips）。6 项 Java + 2 独立 JSON RED/GREEN，追加 1 项实际下调/跨版本累计验证。同一 SQLite 写事务冻结收件、资格、选择、原奖励属性及占用；预算不足保留拒绝、互斥不回退、两层重放、旧资格不回填、第二条选择注入失败整笔回滚。新奖励选择记录既是计划又是占用依据；发布写事务拒绝低于实际用量的上限。最终 GREEN、合并及 Main CI 见 PR / Issue #20。B2 继续真实并发抢占及发布竞争集中验收，C 安全释放，MKT-05 实际发放/恢复。核心生产代码不变。
