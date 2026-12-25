@@ -61,3 +61,9 @@
 - 新增可空 reward_json（version=1），保留旧固定字段、兼容历史；SQLite BEGIN IMMEDIATE 添加列，严格结构/键/整数校验、非草稿不得携带配置，原子追加及重开历史。未完成/不一致的草稿可以预览拒绝，不能发布。
 - DEC-57 已确认 A：首次发布后禁止固定/比例奖励互换；只允许同类型调整数量、比例、门槛及上限。保持旧版本不变；仅以首版检查类型和支付单位，不引入切换机制。
 - [RED #198](https://github.com/valuetodays/points-core/actions/runs/51778005789) 原 458 通过，14 项预期失败（10 failures、4 errors、零跳过）；[GREEN Push #199](https://github.com/valuetodays/points-core/actions/runs/51778165541) / [PR #200](https://github.com/valuetodays/points-core/actions/runs/51778170329) 均实测 472/472，零失败、错误、跳过。随后追加 2 项真实授权事件校验与条件/支付同 schema 回归，[Push #201](https://github.com/valuetodays/points-core/actions/runs/51778367213) / [PR #202](https://github.com/valuetodays/points-core/actions/runs/51778372795) 474/474。DEC-57 确认后再增加 2 项同类型编辑/禁止相互切换场景；最终合并与 Main CI 证据见 [PR #37](https://github.com/valuetodays/points-core/pull/37)。
+
+## C1 三类奖励有效期与属性（DEC-49）
+
+- 场景：注册赠送永久、活动赠送固定截止、充值赠送自事件发生后 30 天截止。RewardTerms 使用核心公开契约 GrantItem、Quantity、SourceRef、ValidityIntent、UsageScope，纯计算产出可交给后续计划的单个 GrantItem；不进入核心服务。性质、来源及用途分别保留；固定截止和相对时长互斥，均无即永久。
+- 相对期以明确 Duration 表示，例 30 天为事件绝对时刻加 30×24 小时（不按服务器时区或自然月计算）；在首次受理按原始 occurredAt 计算，不以首次收件或重试时间重新起算。立即生效意图为 requestedStart=null，绝对截止为 expiresAt，核心已有窗口左闭右开。首次收件 >= 截止拒绝 REWARD_EXPIRED，零奖励无 GrantItem；实际延迟到截止时由原 ValidityIntent.resolve 拒绝。拒绝非法空/负/零期限、非微秒时间及 signed 64-bit 微秒溢出。真实计划与履约尚未实施；不在 C1 扩展 CampaignConfig、SQLite 或制造规则引擎，配置与版本整合在 D 集中验证。
+- 8 项 Java + 5 项独立 JSON 场景，覆盖 S043～45 纯属性/期限部分、延迟不延长、到期边界、用途/来源保留、零奖励与非法边界。[RED #206](https://github.com/valuetodays/points-core/actions/runs/51780461863) 原 476 通过，13 项预期失败（3 failures、10 errors、零跳过）。最终 GREEN/合并/Main CI 证据见对应 PR 与 Issue #20。

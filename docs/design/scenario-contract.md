@@ -108,3 +108,7 @@ then.result 为 REWARD:units:scale、BELOW_MINIMUM:0:scale、ZERO_REWARD:0:scale
 ## MKT-03B2 campaign.rewardPublication
 
 given 恰含 registered（模拟可信支付注册表是否注册）、unitsAttribute（paid 或 base）、paid（signed 64-bit 最小金额单位）、currency（文本）、scale（signed 64-bit 整数）。夹具 payment.confirmed v1 / payments，paid、base、scale 为必需 INTEGER，currency 为必需 TEXT；可信支付绑定固定 paid/currency/scale，比例固定 5/2 整积分/整 CNY、支付 scale=2、积分 scale=2、门槛 100、无上限。保存草稿并真实预览/发布/重开 SQLite；固定夹具 base=999999，不用于赠送金额。then.result 为 REWARD:units:scale 等 B1 结果、发布预览码:错误码（失败保持版本 1 及无发布历史），或实际支付校验错误码。该夹具不产生核心交易或占用；生产付款真实性由外部权威系统和既有授权/事件验证边界承担。DEC-57：首次发布后不得互换固定和比例奖励类型，同类型数值调整及旧版本不变由 Java 场景测试验证。
+
+## MKT-03C1 reward.terms
+
+given 恰含 nature、source（domain/type/reference）、purposes（null 不限或非空用途数组）、fixedExpiry（null 或 UTC 微秒绝对时刻）、relativeDays（null 或正整数，明确每日至 24 小时的时长）、occurredAt、receivedAt（UTC 微秒绝对时刻，收到不早于发生）、units（非负 signed 64-bit 最小积分单位）、scale（0～18）。固定与相对截止不能同时指定，两者 null 表示永久。then.result 为 nature|domain:type:reference|units:scale|IMMEDIATE|expiresAt 或 PERMANENT|用途排序逗号连接或 ANY（完整格式使用竖线分隔），NO_REWARD 或稳定错误码。该夹具只产出核心公开 GrantItem 数据，不调用 GrantService，不表示已发布/占用/到账；Java 测试另验证原意图延迟处理的截止不变与过期拒绝。
