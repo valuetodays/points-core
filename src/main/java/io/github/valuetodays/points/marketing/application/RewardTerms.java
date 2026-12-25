@@ -8,6 +8,7 @@ import io.github.valuetodays.points.domain.ValidityIntent;
 import io.github.valuetodays.points.marketing.domain.CampaignException;
 import io.github.valuetodays.points.marketing.domain.EventException;
 import io.github.valuetodays.points.marketing.domain.RewardCalculation;
+import io.github.valuetodays.points.marketing.domain.RewardSettings;
 import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
@@ -19,13 +20,7 @@ public record RewardTerms(String nature,SourceRef source,UsageScope scope,Instan
     private static final Instant MAX_TIME=fromMicros(Long.MAX_VALUE);
 
     public RewardTerms {
-        if (nature==null || nature.isBlank() || source==null || scope==null
-                || fixedExpiry!=null && relativeValidity!=null
-                || fixedExpiry!=null && !validTime(fixedExpiry)
-                || relativeValidity!=null && (relativeValidity.isNegative() || relativeValidity.isZero()
-                || relativeValidity.getNano()%1000!=0)) {
-            throw new CampaignException("INVALID_REWARD_TERMS");
-        }
+        new RewardSettings(nature,source,scope,fixedExpiry,relativeValidity,null,0);
     }
 
     /** Materialize once from the original event and first receipt, never from retry time. */

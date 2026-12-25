@@ -334,7 +334,7 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
         return new CampaignConfig(rows.getString("event_type"), nullableUnits, scale,
                 parseNullable(rows.getString("starts_at")), parseNullable(rows.getString("ends_at")),
                 rule.schema(), rule.condition(), CampaignFrequencyJson.decode(rows.getString("frequency_json")),
-                reward.policy(),reward.binding());
+                reward.policy(),reward.binding(),reward.settings());
     }
 
     private static void append(Connection connection, String id, CampaignOperation operation, CampaignConfig draft) throws SQLException {
