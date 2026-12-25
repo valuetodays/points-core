@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP03-S019",
+  "description": "待生效和可用合计上限",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "key": "g",
+        "account": "a",
+        "items": [
+          {
+            "units": "9223372036854775807",
+            "start": "2026-12-25T01:00:00Z",
+            "end": null
+          }
+        ]
+      },
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "key": "g2",
+        "account": "a",
+        "items": [
+          {
+            "units": "1",
+            "start": null,
+            "end": null
+          }
+        ]
+      },
+      {
+        "op": "query",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "lifecycle.sequence"
+  },
+  "then": {
+    "results": [
+      "APPLIED:0",
+      "QUANTITY_OVERFLOW",
+      "BALANCE:0:9223372036854775807:0:0"
+    ]
+  }
+}

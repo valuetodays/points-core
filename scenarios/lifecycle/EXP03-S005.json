@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP03-S005",
+  "description": "永久限时混合",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "key": "g",
+        "account": "a",
+        "items": [
+          {
+            "units": "10",
+            "start": null,
+            "end": null
+          },
+          {
+            "units": "20",
+            "start": null,
+            "end": "2026-12-25T01:00:00Z"
+          }
+        ]
+      },
+      {
+        "op": "query",
+        "at": "2026-12-25T01:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "lifecycle.sequence"
+  },
+  "then": {
+    "results": [
+      "APPLIED:30",
+      "BALANCE:10:0:1:0"
+    ]
+  }
+}

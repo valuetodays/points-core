@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP03-S008",
+  "description": "截止已过或等于处理时刻",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "key": "g",
+        "account": "a",
+        "items": [
+          {
+            "units": "10",
+            "start": null,
+            "end": "2026-12-24T23:59:59Z"
+          }
+        ]
+      },
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "key": "g2",
+        "account": "a",
+        "items": [
+          {
+            "units": "10",
+            "start": null,
+            "end": "2026-12-25T00:00:00Z"
+          }
+        ]
+      },
+      {
+        "op": "query",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "lifecycle.sequence"
+  },
+  "then": {
+    "results": [
+      "INVALID_VALIDITY",
+      "INVALID_VALIDITY",
+      "BALANCE:0:0:0:0"
+    ]
+  }
+}

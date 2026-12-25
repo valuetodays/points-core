@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP03-S006",
+  "description": "多批生效时间不同",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "key": "g",
+        "account": "a",
+        "items": [
+          {
+            "units": "10",
+            "start": "2026-12-25T01:00:00Z",
+            "end": null
+          },
+          {
+            "units": "20",
+            "start": "2026-12-25T02:00:00Z",
+            "end": null
+          },
+          {
+            "units": "30",
+            "start": null,
+            "end": null
+          }
+        ]
+      },
+      {
+        "op": "query",
+        "at": "2026-12-25T01:00:00Z",
+        "account": "a"
+      },
+      {
+        "op": "query",
+        "at": "2026-12-25T02:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "lifecycle.sequence"
+  },
+  "then": {
+    "results": [
+      "APPLIED:30",
+      "BALANCE:40:20:0:0",
+      "BALANCE:60:0:0:0"
+    ]
+  }
+}

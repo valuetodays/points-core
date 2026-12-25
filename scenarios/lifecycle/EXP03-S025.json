@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP03-S025",
+  "description": "缺失账户",
+  "given": {
+    "steps": [
+      {
+        "op": "query",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "missing"
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T00:00:00Z",
+        "key": "e",
+        "account": "missing"
+      },
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "key": "g",
+        "account": "missing",
+        "items": [
+          {
+            "units": "10",
+            "start": null,
+            "end": null
+          }
+        ]
+      },
+      {
+        "op": "query",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "lifecycle.sequence"
+  },
+  "then": {
+    "results": [
+      "ACCOUNT_NOT_FOUND",
+      "ACCOUNT_NOT_FOUND",
+      "ACCOUNT_NOT_FOUND",
+      "BALANCE:0:0:0:0"
+    ]
+  }
+}

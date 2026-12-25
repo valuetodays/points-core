@@ -19,3 +19,8 @@ EXP-00 唯一动作是测试基础设施用的 bootstrap.sqliteRoundTrip：given
 
 - grant.sequence：given.accounts 是账户数组（id、ownerType、ownerId、scale）；given.requests 是按顺序执行的发放请求数组（caller、requestId、accountId、items）。每个 item 包含 nature、sourceDomain、sourceType、sourceReference、units（最小单位的无符号十进制字符串）、scale（整数）。when 仅包含 action。
 - then.results 对应各请求，值为 APPLIED、REPLAY 或稳定领域错误代码；then.balances（最小单位字符串）、then.assetCounts（整数）均按给定账户顺序排列。最终结果从重开 SQLite 后真实查询取得，不从 then 推算。
+
+## EXP-03 扩展
+
+- lifecycle.sequence：given.steps 为按序执行的操作数组，使用时间 at（UTC 绝对时刻，测试固定时钟），op 为 grant/query/expire，account 为账户标识（夹具 a，最小单位 scale=0）；grant/expire 另含 key（同一调用方 caller），grant 含 items 数组，每项 units 字符串、start/end 为带 UTC 偏移的 ISO-8601 字符串或 null。严格校验已知字段。
+- then.results 按步骤依次记录 APPLIED/REPLAY:原回执可用余额，BALANCE:可用:待生效:逻辑过期批次数:已登记批次数，EXPIRED/EXPIRE_REPLAY:回执批次数，或稳定领域错误码。每步重开 SQLite，查询不产生过期登记。

@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP03-S017",
+  "description": "改有效期或生效意图幂等冲突",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "key": "g",
+        "account": "a",
+        "items": [
+          {
+            "units": "10",
+            "start": null,
+            "end": "2026-12-25T01:00:00Z"
+          }
+        ]
+      },
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "key": "g",
+        "account": "a",
+        "items": [
+          {
+            "units": "10",
+            "start": null,
+            "end": "2026-12-25T02:00:00Z"
+          }
+        ]
+      },
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "key": "g",
+        "account": "a",
+        "items": [
+          {
+            "units": "10",
+            "start": "2026-12-25T00:00:00Z",
+            "end": "2026-12-25T01:00:00Z"
+          }
+        ]
+      },
+      {
+        "op": "query",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "lifecycle.sequence"
+  },
+  "then": {
+    "results": [
+      "APPLIED:10",
+      "IDEMPOTENCY_CONFLICT",
+      "IDEMPOTENCY_CONFLICT",
+      "BALANCE:10:0:0:0"
+    ]
+  }
+}

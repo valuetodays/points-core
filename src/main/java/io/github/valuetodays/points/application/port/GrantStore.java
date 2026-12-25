@@ -1,5 +1,6 @@
 package io.github.valuetodays.points.application.port;
 
+import io.github.valuetodays.points.application.ExpirationReceipt;
 import io.github.valuetodays.points.application.GrantReceipt;
 import io.github.valuetodays.points.domain.*;
 import java.util.List;
@@ -11,12 +12,13 @@ public interface GrantStore {
     interface Read {
         Optional<PointsAccount> account(String id);
         Optional<GrantReceipt> grant(String caller, String requestId);
-        List<AssetBatch> assets(String accountId);
-        Quantity balance(PointsAccount account);
+        List<AssetView> lifecycleAssets(String accountId);
+        Optional<ExpirationReceipt> expiration(String caller, String requestId);
     }
 
     interface Write extends Read {
         void append(GrantReceipt receipt);
+        void appendExpiration(ExpirationReceipt receipt);
     }
 
     <T> T write(Function<Write, T> fn);

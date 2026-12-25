@@ -15,4 +15,8 @@ main 合并提交 `ead5448bbfef3de59e73327998657194e6983f08`。
 
 ## EXP-02 — 积分发放与余额查询
 
-[已确认决策](docs/decisions/0003-grant.md)；[场景和验收](docs/experiments/EXP-02.md)。[PR #4](https://github.com/valuetodays/points-core/pull/4) 已提交。RED CI #14 确认负对照；GREEN Push CI #15 与 PR CI #16 均为 46/46 全部通过，零失败、错误及跳过。待阶段合并。
+[已确认决策](docs/decisions/0003-grant.md)；[场景和验收](docs/experiments/EXP-02.md)。[PR #4](https://github.com/valuetodays/points-core/pull/4) 已提交。RED CI #14 确认负对照；GREEN Push CI #15 与 PR CI #16 均为 46/46 全部通过，零失败、错误及跳过。已合并到 main `7a820e4128697f30d95774d13ac012343cf0a704`；[Main CI #19](https://github.com/valuetodays/points-core/actions/runs/51701049167) 实际 46/46，0 失败、错误、跳过，15 秒。
+
+## EXP-03 — 积分有效期与资产生命周期
+
+[已确认决策](docs/decisions/0004-lifecycle.md)；[场景及验收](docs/experiments/EXP-03.md)。[PR #6](https://github.com/valuetodays/points-core/pull/6) 已提交；RED #21 确认负对照，GREEN #22、#23 均 74/74，零失败/错误/跳过。待阶段合并。

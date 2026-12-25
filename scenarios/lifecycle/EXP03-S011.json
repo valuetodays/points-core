@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP03-S011",
+  "description": "延后登记",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "key": "g",
+        "account": "a",
+        "items": [
+          {
+            "units": "10",
+            "start": null,
+            "end": "2026-12-25T01:00:00Z"
+          }
+        ]
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T02:00:00Z",
+        "key": "e",
+        "account": "a"
+      },
+      {
+        "op": "query",
+        "at": "2026-12-25T02:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "lifecycle.sequence"
+  },
+  "then": {
+    "results": [
+      "APPLIED:10",
+      "EXPIRED:1",
+      "BALANCE:0:0:1:1"
+    ]
+  }
+}

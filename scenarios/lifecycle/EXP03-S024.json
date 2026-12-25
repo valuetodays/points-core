@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP03-S024",
+  "description": "空回执重放不重新扫描",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "key": "g",
+        "account": "a",
+        "items": [
+          {
+            "units": "10",
+            "start": null,
+            "end": "2026-12-25T01:00:00Z"
+          }
+        ]
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T00:00:00Z",
+        "key": "e",
+        "account": "a"
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T01:00:00Z",
+        "key": "e",
+        "account": "a"
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T01:00:00Z",
+        "key": "e2",
+        "account": "a"
+      },
+      {
+        "op": "query",
+        "at": "2026-12-25T01:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "lifecycle.sequence"
+  },
+  "then": {
+    "results": [
+      "APPLIED:10",
+      "EXPIRED:0",
+      "EXPIRE_REPLAY:0",
+      "EXPIRED:1",
+      "BALANCE:0:0:1:1"
+    ]
+  }
+}
