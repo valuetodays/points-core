@@ -132,7 +132,7 @@ public final class Campaign {
             case PAUSE -> current == Status.ACTIVE || current == Status.SCHEDULED;
             case RESUME -> current == Status.PAUSED;
             case END -> current == Status.ACTIVE || current == Status.SCHEDULED || current == Status.PAUSED;
-            case PUBLISH -> false;
+            case PUBLISH, SAVE_DRAFT -> false;
         };
         if (!allowed) {
             throw new CampaignException("INVALID_TRANSITION");
