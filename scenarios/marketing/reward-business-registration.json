@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-business-registration",
+  "description": "End-to-end real marketing and core business acceptance",
+  "given": {
+    "profile": "registration",
+    "steps": [
+      {
+        "op": "open",
+        "account": "wallet",
+        "beneficiary": "u"
+      },
+      {
+        "op": "open",
+        "account": "alternate",
+        "beneficiary": "u"
+      },
+      {
+        "op": "open",
+        "account": "other",
+        "beneficiary": "other"
+      },
+      {
+        "op": "receive",
+        "message": "bad",
+        "fact": "f",
+        "account": "wallet",
+        "beneficiary": "u",
+        "source": "untrusted"
+      },
+      {
+        "op": "receive",
+        "message": "m",
+        "fact": "f",
+        "account": "wallet",
+        "beneficiary": "u"
+      },
+      {
+        "op": "fulfill",
+        "fact": "f"
+      },
+      {
+        "op": "receive",
+        "message": "m",
+        "fact": "f",
+        "account": "wallet",
+        "beneficiary": "u"
+      },
+      {
+        "op": "receive",
+        "message": "alias",
+        "fact": "f",
+        "account": "wallet",
+        "beneficiary": "u"
+      },
+      {
+        "op": "recover",
+        "fact": "f"
+      },
+      {
+        "op": "receive",
+        "message": "m2",
+        "fact": "f2",
+        "account": "alternate",
+        "beneficiary": "u"
+      },
+      {
+        "op": "fulfill",
+        "fact": "f2"
+      },
+      {
+        "op": "receive",
+        "message": "m3",
+        "fact": "f3",
+        "account": "other",
+        "beneficiary": "other"
+      },
+      {
+        "op": "fulfill",
+        "fact": "f3"
+      },
+      {
+        "op": "balance",
+        "account": "wallet"
+      },
+      {
+        "op": "balance",
+        "account": "alternate"
+      },
+      {
+        "op": "balance",
+        "account": "other"
+      },
+      {
+        "op": "audit",
+        "account": "wallet"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.business"
+  },
+  "then": {
+    "results": [
+      "OPEN",
+      "OPEN",
+      "OPEN",
+      "UNTRUSTED_EVENT",
+      "RECEIVED:PENDING:100",
+      "GRANT:wallet:100:PERMANENT",
+      "MESSAGE_REPLAY:SUCCEEDED:100",
+      "FACT_REPLAY:SUCCEEDED:100",
+      "GRANT:wallet:100:PERMANENT",
+      "RECEIVED:EMPTY",
+      "REWARD_SELECTION_NOT_FOUND",
+      "RECEIVED:BUDGET_INSUFFICIENT:100",
+      "REWARD_NOT_EXECUTABLE",
+      "BALANCE:100:1",
+      "BALANCE:0:0",
+      "BALANCE:0:0",
+      "AUDIT:PASS:1"
+    ]
+  }
+}

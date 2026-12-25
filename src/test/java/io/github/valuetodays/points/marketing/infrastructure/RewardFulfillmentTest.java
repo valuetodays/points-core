@@ -460,4 +460,45 @@ class RewardFulfillmentTest {
         assertEquals(FAILED_FINAL,terminationAt(expiry).terminateExpired(fact("f"),"a"));
     }
 
+    @Test void restrictedAccountRemainsUnchangedUntilExplicitCoreRestore() {
+        open("account","b");
+        open("other","b");
+        publish("a",100,100L);
+        var accounts=new AccountService(new SqliteGrantStore(coreDb()),clock(T.plusSeconds(1)));
+        var source=new SourceRef("ops","account","account");
+        accounts.transition(new AccountLifecycle.Transition("ops","restrict","account",AccountAction.RESTRICT,0,source,"test restriction"));
+        receive("m","f","b","account");
+        assertEquals("ACCOUNT_RESTRICTED",assertThrows(DomainException.class,()->fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a")).code());
+        assertEquals(UNKNOWN,receive("m","f","b","account").selections().getFirst().state());
+        assertEquals("ACCOUNT_RESTRICTED",assertThrows(DomainException.class,()->fulfillment(T.plusSeconds(3)).recover(fact("f"),"a")).code());
+        assertEquals(AccountStatus.RESTRICTED,accounts.account("account").account().status());
+        assertTrue(core(T.plusSeconds(3)).assets("account").isEmpty());
+        assertTrue(core(T.plusSeconds(3)).assets("other").isEmpty());
+        accounts.transition(new AccountLifecycle.Transition("ops","restore","account",AccountAction.RESTORE,1,source,"approved restore"));
+        var recovered=fulfillment(T.plusSeconds(4)).recover(fact("f"),"a");
+        assertEquals("account",recovered.accountId());
+        assertEquals(new Quantity(100,2),core(T.plusSeconds(4)).balance("account"));
+        assertEquals(new Quantity(0,2),core(T.plusSeconds(4)).balance("other"));
+    }
+
+    @Test void intakeRollbackLeavesNoExecutableSelectionAndNoCoreGrant() throws Exception {
+        open("account","b");
+        publish("a",100,100L);
+        repo();
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("CREATE TRIGGER fail_c_intake BEFORE INSERT ON marketing_reward_selection BEGIN SELECT RAISE(ABORT,'injected'); END");
+        }
+        assertEquals("EVENT_STORAGE_FAILURE",assertThrows(EventException.class,()->receive("m","f","b","account")).code());
+        assertEquals("REWARD_SELECTION_NOT_FOUND",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a")).code());
+        assertTrue(core(T.plusSeconds(2)).assets("account").isEmpty());
+        assertEquals(0,rows("marketing_reward_selection"));
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("DROP TRIGGER fail_c_intake");
+        }
+        assertEquals(EventReceiptResult.Disposition.RECEIVED,receive("m","f","b","account").qualification().disposition());
+        var receipt=fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a");
+        assertEquals(receipt,fulfillment(T.plusSeconds(3)).fulfill(fact("f"),"a"));
+        assertEquals(1,ledger(T.plusSeconds(3)).page(new Ledger.Filter("account")).transactions().size());
+    }
+
 }

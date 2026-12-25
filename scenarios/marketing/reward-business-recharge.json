@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-business-recharge",
+  "description": "End-to-end real marketing and core business acceptance",
+  "given": {
+    "profile": "recharge",
+    "steps": [
+      {
+        "op": "open",
+        "account": "wallet",
+        "beneficiary": "wallet"
+      },
+      {
+        "op": "base",
+        "fact": "p1",
+        "account": "wallet",
+        "units": 500
+      },
+      {
+        "op": "receive",
+        "message": "small",
+        "fact": "small",
+        "account": "wallet",
+        "beneficiary": "wallet",
+        "paid": 99,
+        "first": true,
+        "currency": "CNY"
+      },
+      {
+        "op": "receive",
+        "message": "nonfirst",
+        "fact": "nonfirst",
+        "account": "wallet",
+        "beneficiary": "wallet",
+        "paid": 500,
+        "first": false,
+        "currency": "CNY"
+      },
+      {
+        "op": "receive",
+        "message": "m1",
+        "fact": "p1",
+        "account": "wallet",
+        "beneficiary": "wallet",
+        "paid": 101,
+        "first": true,
+        "currency": "CNY"
+      },
+      {
+        "op": "fulfill",
+        "fact": "p1",
+        "at": 5
+      },
+      {
+        "op": "receive",
+        "message": "alias",
+        "fact": "p1",
+        "account": "wallet",
+        "beneficiary": "wallet",
+        "paid": 101,
+        "first": true,
+        "currency": "CNY"
+      },
+      {
+        "op": "recover",
+        "fact": "p1",
+        "at": 10
+      },
+      {
+        "op": "receive",
+        "message": "m2",
+        "fact": "p2",
+        "account": "wallet",
+        "beneficiary": "wallet",
+        "paid": 200,
+        "first": true,
+        "currency": "CNY"
+      },
+      {
+        "op": "fulfill",
+        "fact": "p2",
+        "at": 20
+      },
+      {
+        "op": "receive",
+        "message": "m3",
+        "fact": "p3",
+        "account": "wallet",
+        "beneficiary": "wallet",
+        "paid": 1000,
+        "first": true,
+        "currency": "CNY"
+      },
+      {
+        "op": "fulfill",
+        "fact": "p3"
+      },
+      {
+        "op": "balance",
+        "account": "wallet"
+      },
+      {
+        "op": "eligible",
+        "account": "wallet",
+        "purpose": "video"
+      },
+      {
+        "op": "eligible",
+        "account": "wallet",
+        "purpose": "other"
+      },
+      {
+        "op": "audit",
+        "account": "wallet"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.business"
+  },
+  "then": {
+    "results": [
+      "OPEN",
+      "BASE:500",
+      "RECEIVED:EMPTY",
+      "RECEIVED:EMPTY",
+      "RECEIVED:PENDING:151",
+      "GRANT:wallet:151:2027-01-24T00:00:00Z",
+      "FACT_REPLAY:SUCCEEDED:151",
+      "GRANT:wallet:151:2027-01-24T00:00:00Z",
+      "RECEIVED:PENDING:250",
+      "GRANT:wallet:250:2027-01-24T00:00:00Z",
+      "RECEIVED:BUDGET_INSUFFICIENT:250",
+      "REWARD_NOT_EXECUTABLE",
+      "BALANCE:901:3",
+      "ELIGIBLE:901",
+      "ELIGIBLE:500",
+      "AUDIT:PASS:3"
+    ]
+  }
+}
