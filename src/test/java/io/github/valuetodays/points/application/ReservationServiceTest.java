@@ -318,4 +318,115 @@ class ReservationServiceTest {
         assertEquals(consumed,at(E).consume(consume));
         assertEquals(old,at(E).findGrant(old.caller(),old.requestId()).orElseThrow());
     }
+
+    @Test void allFreezeAndActionSemanticFieldsParticipateInIdentity() {
+        var s=setup();
+        grant(s,item("x",100,null));
+        var original=freeze("f",40,E);
+        var f=s.freeze(original);
+        var other=s.freeze(freeze("other",20,null));
+        for (var changed : List.of(
+                new Reservation.Freeze("c","f","b",q(40),null,SOURCE,E),
+                new Reservation.Freeze("c","f","a",q(41),null,SOURCE,E),
+                new Reservation.Freeze("c","f","a",q(40),"other",SOURCE,E),
+                new Reservation.Freeze("c","f","a",q(40),null,new SourceRef("x","y","z"),E),
+                new Reservation.Freeze("c","f","a",q(40),null,SOURCE,E.plusSeconds(1)))) {
+            error("IDEMPOTENCY_CONFLICT",()->s.freeze(changed));
+        }
+        for (var mode : List.of(PARTIAL,RELEASE)) {
+            String key=mode.name();
+            var request=action(key,f.id(),5,mode);
+            var receipt=s.act(request);
+            for (var changed : List.of(action(key,f.id(),6,mode),action(key,other.id(),5,mode),
+                    new Reservation.Action("c",key,"b",f.id(),q(5),SOURCE,mode),
+                    new Reservation.Action("c",key,"a",f.id(),q(5),new SourceRef("x","y","z"),mode))) {
+                error("IDEMPOTENCY_CONFLICT",()->s.act(changed));
+            }
+            assertEquals(receipt,s.act(request));
+        }
+        assertEquals(q(30),s.findReservation(f.id()).orElseThrow().remaining());
+        assertEquals(q(20),s.findReservation(other.id()).orElseThrow().remaining());
+    }
+
+    @Test void concurrentFreezeAndImmediateConsumptionShareAvailableCapacity() throws Exception {
+        var s=setup();
+        grant(s,item("x",100,null));
+        var pool=Executors.newFixedThreadPool(2);
+        try {
+            var gate=new CountDownLatch(1);
+            Callable<Boolean> freeze=()->{
+                gate.await();
+                try {
+                    s.freeze(freeze("f",70,null));
+                    return true;
+                } catch (DomainException e) {
+                    assertEquals("INSUFFICIENT_BALANCE",e.code());
+                    return false;
+                }
+            };
+            Callable<Boolean> consume=()->{
+                gate.await();
+                try {
+                    s.consume(new ConsumptionRequest("c","c","a",q(60),null,SOURCE));
+                    return true;
+                } catch (DomainException e) {
+                    assertEquals("INSUFFICIENT_BALANCE",e.code());
+                    return false;
+                }
+            };
+            var x=pool.submit(freeze);
+            var y=pool.submit(consume);
+            gate.countDown();
+            boolean frozen=x.get(15,TimeUnit.SECONDS);
+            assertNotEquals(frozen,y.get(15,TimeUnit.SECONDS));
+            assertEquals(q(frozen?30:40),s.balance("a"));
+            assertEquals(q(frozen?70:0),s.snapshot("a").frozen());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test void failedExpiredFinalDoesNotWriteAnyFactAndQueriesAreReadOnly() throws Exception {
+        var s=setup();
+        grant(s,item("x",100,E));
+        var f=s.freeze(freeze("f",80,E));
+        var later=at(E);
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+db);var st=c.createStatement()) {
+            st.execute("CREATE TRIGGER fail_expired BEFORE INSERT ON reservation_effect WHEN NEW.kind='RELEASE_EXPIRED' BEGIN SELECT RAISE(ABORT,'fault'); END");
+        }
+        var req=action("final",f.id(),30,FINAL);
+        assertThrows(StorageException.class,()->later.act(req));
+        assertTrue(later.reservationView(f.id()).orElseThrow().overdue());
+        assertEquals(q(80),later.findReservation(f.id()).orElseThrow().remaining());
+        assertEquals(q(20),later.snapshot("a").assets().getFirst().expired());
+        assertEquals(q(0),later.snapshot("a").assets().getFirst().registeredExpired());
+        assertTrue(later.findReservationAction("SETTLE","c","final").isEmpty());
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+db);var st=c.createStatement()) {
+            for (String table : List.of("reservation_action","reservation_effect","expiration_scan","expiration_entry","consumption_tx")) {
+                try (var rows=st.executeQuery("SELECT COUNT(*) FROM "+table)) {
+                    assertTrue(rows.next());
+                    assertEquals(0,rows.getLong(1),table);
+                }
+            }
+            st.execute("DROP TRIGGER fail_expired");
+        }
+        assertEquals(q(30),later.act(req).settledAfter());
+        assertEquals(q(50),later.snapshot("a").assets().getFirst().registeredExpired());
+    }
+
+    @Test void repeatedMultiBatchMultiReservationCyclesRemainWithinCapacity() {
+        var s=setup();
+        long half=Long.MAX_VALUE/2;
+        grant(s,item("x",half,E),item("y",half+1,null));
+        for (int i=0;i<3;i++) {
+            var f=s.freeze(freeze("f"+i,half+1,null));
+            var g=s.freeze(freeze("g"+i,half,null));
+            assertEquals(q(Long.MAX_VALUE),s.snapshot("a").frozen());
+            assertEquals(q(0),s.balance("a"));
+            s.act(action("r"+i,f.id(),half+1,RELEASE));
+            s.act(action("s"+i,g.id(),half,RELEASE));
+            assertEquals(q(Long.MAX_VALUE),s.balance("a"));
+            assertEquals(q(0),s.snapshot("a").frozen());
+        }
+    }
 }

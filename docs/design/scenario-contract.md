@@ -29,3 +29,11 @@ EXP-00 唯一动作是测试基础设施用的 bootstrap.sqliteRoundTrip：given
 
 - consumption.sequence：given.steps 按序执行 grant/consume/eligible/snapshot/expire，每步使用 at、account；夹具 a/b，scale=0，调用方 caller。grant.items 含 label（来源引用）、units（字符串）、nature、start/end（时间或 null）、scope（null 不限用途或用途数组）。consume 含 key、units、scale、purpose（字符串或 null）、source、policy（v1/v2 固定测试配置）；expire 含 key；eligible 含 purpose。每步重新打开 SQLite。
 - then.results 对应步骤：G/GR:原发放余额，C/CR:原可用:原合格:规则版本:按分配序列的来源标签=数量，Q:总可用:合格，S:可用:待生效:按标签排序的标签=已消费/待生效/可用/失效/已登记失效，E/ER:按标签排序的失效明细，或稳定领域错误码。每个查询实际断言批次守恒及重放回执；标签仅为跨语言场景可读标记，实际持久化使用批次 ID，不将标签作幂等键。
+
+## EXP-05 reservation.sequence
+
+沿用 schemaVersion=1 / given.steps / when.action / then.results。步骤包括 grant、freeze、act、reservation、snapshot、consume、eligible、expire；预留引用使用冻结请求 key，实际预留 id 由运行器记录。
+冻结结果 F/FR 展示可用、合格、冻结、策略版本和原批次分配；操作 A/AR 展示可用、冻结、累计结算、累计释放、剩余、原策略及逐批次效果。
+R 展示累计结算、释放、剩余、closed、overdue 和原始/结算/释放/剩余分配。
+S 展示账户可用、待生效、冻结及每个批次消费/待生效/可用/过期/登记过期/冻结。
+失败步骤以稳定 DomainException code 表示。历史回执重放须与原回执结构完全相等，快照按守恒不变量校验。

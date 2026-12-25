@@ -29,4 +29,4 @@ main 合并提交 `ead5448bbfef3de59e73327998657194e6983f08`。
 
 DEC-19～24 已确认，见 [Issue #9](https://github.com/valuetodays/points-core/issues/9)。
 [决策](docs/decisions/0006-reservation.md) / [实验](docs/experiments/EXP-05.md)。
-首批场景测试进入 RED，尚未合并。
+RED CI #35：123 旧测试通过，新增 9 项预期失败。GREEN CI #36：132/132，零失败、错误及跳过。CI #37：155/155，零失败、错误、跳过；19 个 JSON 场景及 4 个 SQLite 集成测试扩充通过。最后 4 项边界补测待 CI，尚未合并。
