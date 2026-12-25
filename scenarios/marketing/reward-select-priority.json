@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "mkt-03-select-priority",
+  "description": "Select qualified marketing rewards: priority",
+  "given": {
+    "candidates": [
+      {
+        "campaign": "a",
+        "group": "recharge",
+        "priority": 1
+      },
+      {
+        "campaign": "z",
+        "group": "recharge",
+        "priority": 2
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.select"
+  },
+  "then": {
+    "selected": [
+      "z"
+    ]
+  }
+}

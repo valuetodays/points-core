@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "mkt-03-select-tie",
+  "description": "Select qualified marketing rewards: tie",
+  "given": {
+    "candidates": [
+      {
+        "campaign": "z",
+        "group": "recharge",
+        "priority": 2
+      },
+      {
+        "campaign": "a",
+        "group": "recharge",
+        "priority": 2
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.select"
+  },
+  "then": {
+    "selected": [
+      "a"
+    ]
+  }
+}
