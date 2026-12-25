@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP01-S002",
+  "description": "精确加法",
+  "given": {
+    "scale": 2,
+    "amount": "1.25",
+    "operand": "0.50"
+  },
+  "when": {
+    "action": "quantity.add"
+  },
+  "then": {
+    "units": "175",
+    "decimal": "1.75"
+  }
+}

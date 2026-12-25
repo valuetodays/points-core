@@ -1,23 +1,28 @@
 # PROGRESS
 
-## 当前阶段：EXP-00
+## EXP-00 — 已合并
+- main 合并提交 `ead5448bbfef3de59e73327998657194e6983f08`。
+- [合并后 CI 50455033507](https://github.com/valuetodays/points-core/actions/runs/50455033507) 成功；首轮 8 项测试通过。
 
-| 任务 | 状态 |
+## EXP-01 — 基础领域模型
+
+决策见 [DEC-0002](docs/decisions/0002-foundation.md)，范围及验收见 [EXP-01](docs/experiments/EXP-01.md)。
+
+| 子实验 | 状态 |
 |---|---|
-| 00.01 Java 25 / Maven 单模块 | 已实现 |
-| 00.02 领域、应用、基础设施边界 | 已定义包边界 |
-| 00.03 基线规范与决策 | 已记录，领域详细规则仍是草案 |
-| 00.04 跨语言场景契约 | v1 bootstrap 格式已定义 |
-| 00.05 场景执行器 | 已实现，测试通过 |
-| 00.06 SQLite 环境 | 文件数据库 smoke 场景及回滚测试通过 |
-| 00.07 CI | 首轮 push CI 通过 |
-| 00.08 验收报告 | Surefire XML + CI 产物及时间日志已验证 |
+| 01.01 数量与固定精度 | PASS |
+| 01.02 账户所有者 | PASS |
+| 01.03 账户基础模型 | PASS |
+| 01.04 原始资产批次 | PASS |
+| 01.05 领域不变量 | PASS |
+| 01.06 SQLite 持久化 | PASS |
+| 01.07 场景和回归测试 | PASS |
 
-未实现积分账户、资产、发放、消费等业务能力。EXP-01 之前先集中确认涉及外部语义的 L2 决策。
-本地执行环境只有 JDK 21，未安装 Maven；Java 25 完整构建以 CI 为准，不能以提交代替通过。
+### 测试证据
+- RED `b9d129bed7bfd6f9fcd08c162d21bf4b9cfe56b8`：[CI 50455933926](https://github.com/valuetodays/points-core/actions/runs/50455933926) 预期失败，31 tests，8 failures、1 error；错误由故意缺失的精确转换造成。
+- GREEN `0135cc9a31bf719ead2fe2a9c5e7346d741c7b9e`：[CI 50456004651](https://github.com/valuetodays/points-core/actions/runs/50456004651) 成功，31 tests / 0 failures / 0 errors / 0 skipped；两项属性测试各 300 次；12 个新增跨语言 JSON 场景；构建 10s。
+- 收尾将 SQLite JDBC 声明为 runtime 依赖，使使用主工程持久化适配器的消费者能自动获得驱动；收尾提交需重跑 CI。
+- 本地没有 javac/Maven，运行证据来自 GitHub Actions，不宣称本地通过。
 
-## 验证证据
-- 首轮提交：`d45a6b67d66597642c46413ea4739a7e05802b51`
-- [GitHub Actions run 50453783421](https://github.com/valuetodays/points-core/actions/runs/50453783421)（push）成功。
-- Java 25.0.5.1 / Maven 3.9.15，8 tests / 0 failures / 0 errors / 0 skipped，BUILD SUCCESS，22s。
-- EXP-00 候选成果已达基础设施验收条件；尚未合并到 main，也尚未开始 EXP-01。
+### 范围与下一步
+本阶段只持久化原始账户和资产元数据，不实现余额、发放、交易、生命周期、有效期等业务。PR #2 待统一验收、合并。下一阶段 EXP-02 进入积分发放及余额查询；发放操作与原始资产存储端口严格分离，集中确认可能影响外部业务语义的决策。

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP01-S012",
+  "description": "任意外部账户及来源持久化",
+  "given": {
+    "accountId": "a1",
+    "ownerType": "external-opaque",
+    "ownerId": "o1",
+    "scale": 2,
+    "batchId": "b1",
+    "nature": "gift",
+    "sourceDomain": "external-domain",
+    "sourceType": "new-event",
+    "sourceReference": "ref1",
+    "amount": "1.25"
+  },
+  "when": {
+    "action": "foundation.persistBatch"
+  },
+  "then": {
+    "accountId": "a1",
+    "ownerType": "external-opaque",
+    "ownerId": "o1",
+    "scale": 2,
+    "status": "ACTIVE",
+    "batchId": "b1",
+    "nature": "gift",
+    "sourceDomain": "external-domain",
+    "sourceType": "new-event",
+    "sourceReference": "ref1",
+    "units": "125"
+  }
+}

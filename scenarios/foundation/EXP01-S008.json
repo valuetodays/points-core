@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP01-S008",
+  "description": "拒绝科学计数法",
+  "given": {
+    "scale": 2,
+    "amount": "1e2"
+  },
+  "when": {
+    "action": "quantity.parse"
+  },
+  "then": {
+    "error": "INVALID_QUANTITY"
+  }
+}

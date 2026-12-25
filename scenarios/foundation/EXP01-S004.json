@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP01-S004",
+  "description": "拒绝多余小数位",
+  "given": {
+    "scale": 2,
+    "amount": "1.001"
+  },
+  "when": {
+    "action": "quantity.parse"
+  },
+  "then": {
+    "error": "EXCESS_PRECISION"
+  }
+}
