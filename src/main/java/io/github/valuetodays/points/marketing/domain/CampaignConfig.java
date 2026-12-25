@@ -8,13 +8,22 @@ import java.util.Comparator;
 public record CampaignConfig(String eventType, Long fixedRewardUnits, int scale,
                              Instant startsAt, Instant endsAt, EventSchema ruleSchema, Condition condition,
                              List<FrequencyPolicy> frequencyPolicies,
-                             RewardPolicy.Proportional proportionalReward, PaymentFactBinding paymentBinding, RewardSettings rewardSettings) {
+                             RewardPolicy.Proportional proportionalReward, PaymentFactBinding paymentBinding, RewardSettings rewardSettings,
+                             Long budgetMaximumUnits) {
     public CampaignConfig {
         if (frequencyPolicies == null || frequencyPolicies.stream().anyMatch(java.util.Objects::isNull)) {
             throw new CampaignException("INVALID_FREQUENCY_POLICY");
         }
         frequencyPolicies = frequencyPolicies.stream()
                 .sorted(Comparator.comparing(FrequencyPolicy::period)).toList();
+    }
+
+    public CampaignConfig(String eventType, Long fixedRewardUnits, int scale, Instant startsAt, Instant endsAt,
+                          EventSchema ruleSchema, Condition condition, List<FrequencyPolicy> frequencyPolicies,
+                          RewardPolicy.Proportional proportionalReward, PaymentFactBinding paymentBinding,
+                          RewardSettings rewardSettings) {
+        this(eventType,fixedRewardUnits,scale,startsAt,endsAt,ruleSchema,condition,frequencyPolicies,
+                proportionalReward,paymentBinding,rewardSettings,null);
     }
 
     public CampaignConfig(String eventType, Long fixedRewardUnits, int scale, Instant startsAt, Instant endsAt,

@@ -1,0 +1,8 @@
+{
+  "schemaVersion":1,
+  "id":"campaign-budget-history",
+  "description":"预算上限版本独立，零与不限严格区分",
+  "given":{"budgets":[null,9223372036854775807,0,null]},
+  "when":{"action":"campaign.budgetPublication"},
+  "then":{"results":["PUBLISHED:1","PUBLISHED:2","PUBLISHED:3","PUBLISHED:4"],"history":["UNLIMITED","9223372036854775807","0","UNLIMITED"]}
+}
