@@ -37,4 +37,4 @@ RED 核查：[CI #95](https://github.com/valuetodays/points-core/actions/runs/51
 - 领域层只增加只读草稿访问，存储端口无 JDBC 依赖。使用既有 CampaignAdministration 作为可信事务回调；create 为内部空聚合初始化，不等同已授权公开创建活动。回调仅允许本地领域操作，不做外部网络调用或其他不可回滚副作用；拒绝未审计、零次或多次变更。C2 将提供封装后的授权持久化入口和独立 JSON 持久化场景，完整 MKT-01 验收留 C2。
 - 时间以 ISO-8601 文本无损保存（未完成草稿可含非法/空时间以便修复），领域操作时刻仍按已确认微秒规则校验；数量为 SQLite INTEGER，不使用浮点。参考实现每次重放全部活动操作，尚未做容量/性能评估或历史快照优化。
 - 10 项真实 SQLite Java 集成测试：空草稿/非法字段无损、重开历史与终止、过期版本、双连接并发发布、回调失败、SQL trigger 故障注入、授权拒绝、非法变更次数、隔离及损坏日志检测。覆盖 S010/S012 的存储前提，同时回归 S001/S007/S008/S009/S011；不含事件受理或奖励发放。
-- [RED #119](https://github.com/valuetodays/points-core/actions/runs/51748463219) 实测 308 项，原 298 通过，新增 10 项预期未实现错误，零跳过。GREEN 待核查。
+- [RED #119](https://github.com/valuetodays/points-core/actions/runs/51748463219) 实测 308 项，原 298 通过，新增 10 项预期未实现错误，零跳过。[GREEN Push #120](https://github.com/valuetodays/points-core/actions/runs/51748662694)、[GREEN PR #121](https://github.com/valuetodays/points-core/actions/runs/51748666274) 实测 308/308，零失败、错误、跳过（15.935s / 20.014s）。

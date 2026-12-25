@@ -77,4 +77,4 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 
 ## MKT-01C1 — 独立 SQLite 存储及并发版本控制（研发中）
 
-[阶段计划](docs/experiments/MKT-01.md)。追加活动操作日志、事务内版本比较、重开与回滚。10 项真实 SQLite 集成测试；[RED #119](https://github.com/valuetodays/points-core/actions/runs/51748463219) 原 298 通过、新增 10 项预期未实现错误。GREEN 待核验。C2 持久化运营入口及跨语言场景尚未实施。
+[阶段计划](docs/experiments/MKT-01.md)。追加活动操作日志、事务内版本比较、重开与回滚。10 项真实 SQLite 集成测试；[RED #119](https://github.com/valuetodays/points-core/actions/runs/51748463219) 原 298 通过、新增 10 项预期未实现错误。[GREEN Push #120](https://github.com/valuetodays/points-core/actions/runs/51748662694)、[GREEN PR #121](https://github.com/valuetodays/points-core/actions/runs/51748666274) 实测 308/308，零失败、错误、跳过（15.935s / 20.014s）。 [PR #26](https://github.com/valuetodays/points-core/pull/26) 待最终文档回归及合并。C2 持久化运营入口及跨语言场景尚未实施。
