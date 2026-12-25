@@ -25,3 +25,14 @@
 - DEC-49：固定绝对截止或按事件时刻计算确定截止；保存立即生效意图，而不是改写核心实际入账时间。用途、nature/source 独立，兑现时不可修改原请求。核心属性具体映射随 C1/MKT-05 核查公开契约。
 - DEC-50：只在同一可信事实/受益人内按显式组合规则选择；组内高优先级胜，同优先级稳定活动 ID 裁决，组间叠加，胜者预算不足/失败不重选。尚未确认的新业务语义均不提前开发。
 - S035、S049 最终并发占用/预算失败不回退、S041 历史累计溢出、S045 实际 core 请求传递等要在 MKT-04/05 验收。MKT-03 只覆盖相应纯领域计算/配置与选择部分。
+
+
+## A1 纯领域频控计算（DEC-47）
+
+- FrequencyPolicy 定义单项 ONCE/DAY/WEEK/MONTH/CAMPAIGN、正的 signed 64-bit maximum，ONCE 固定为 1；未指定时区使用 UTC，只接受 Java tzdb 中的 IANA ID（含 UTC），不接受裸偏移或未注册缩写。时刻须为 signed 64-bit UTC 微秒范围内的绝对时刻；不使用服务器默认时区、浮点或固定 24 小时替代日历。
+- 周期使用事件发生时刻在活动时区对应的 LocalDate：日即该日期，周为前一或当日周一，月为当月首日。ONCE/CAMPAIGN 为全活动生命周期，无日期 bucket。按每条历史占用的原事件发生时间判断与候选同周期；迟到事实仍需计入已先占用且事件时刻较晚但属于同周期的事实。
+- FrequencyParticipation 为受信任历史数据的纯领域形态，仅包含稳定活动 ID、受益人 ID、复合业务事实 ID、发生时刻和状态，刻意没有账户或活动版本。PENDING/UNKNOWN/SUCCEEDED 计入，FAILED_FINAL（已确认未发而且不能再提交）排除；此状态不是根据查询未命中推断，成功后撤销仍保留计数。FrequencyEvaluator 过滤同活动/同受益人，校验相关业务事实不重复，候选已记录时拒绝重新评估（MKT-04 将返回原计划），不从资格命中列表直接推导占用。
+- FrequencyAssessment 返回周期起点（全周期无日期）、已计次数、上限与可用/剩余；超过新上限不重置，剩余最低为 0。对历史事实来源及状态的可信性由后续事务持久化承担；A1 不保证列表完备、不实现状态迁移或并发占用。仅按传入的单个策略计算，不允许在线更改活动策略；A2 再处理版本配置及需要所有者确认的周期/时区修改、是否允许多项组合等语义。
+- 11 项 Java 测试 + 5 项独立 JSON 场景，覆盖 S031～34 的纯数学、时区自然日历/DST/周月边界、晚到事实、最大整数、状态/重复事实/无效输入。S035 的事务最后一个额度不在 A1；不修改 CampaignConfig、SQLite、资格历史、核心生产代码或发放记录。
+- [RED #180](https://github.com/valuetodays/points-core/actions/runs/51764324952)：421 项，原 405 通过，16 项预期未实现失败（4 failures、12 errors），零跳过。
+ [GREEN Push #181](https://github.com/valuetodays/points-core/actions/runs/51764428365)、[GREEN PR #182](https://github.com/valuetodays/points-core/actions/runs/51764432839) 均实测 421/421，零失败、错误、跳过。 [PR #34](https://github.com/valuetodays/points-core/pull/34)；最终合并及 Main CI 见 Issue #20。

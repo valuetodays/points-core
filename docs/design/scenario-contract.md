@@ -88,3 +88,8 @@ given 恰含 schemaVersion（正整数）、registeredVersion（正整数）、c
 ## MKT-02C3 qualification.sequence
 
 given.steps 是顺序操作，when.action=qualification.sequence。固定 payment.confirmed v1 / payments，units signed 64-bit 整数必需、first 布尔可选，发生时刻 1970-01-01T00:00:00Z，活动窗口延续 60s，固定奖励 100 最小单位、scale=0。publish 含 op、at、id、version（0 创建，否则当前聚合版本）、condition（C1 树）；先保存草稿再发布，输出 PUBLISHED:实际版本号。receive 含 op、at（验证与首次收件固定时钟）、source、message、fact、units、first（null 表示属性缺失）；测试授权拒绝 untrusted。每步重开真实 SQLite。then.results 按步骤返回发布、稳定 EventException code，或 disposition|按活动 ID 自然序逗号连接的 id@观察聚合版本/发生时发布版本:outcome[:reason]（无发生时版本以 - 表示；无活动仅保留 |）。使用原资格头及明细，不重新匹配重放，不发积分。夹具仅表达可信事实输入与资格，不代表真实付款、频次或发放。
+
+
+## MKT-03A1 frequency.assess
+
+given 恰含 period（ONCE/DAY/WEEK/MONTH/CAMPAIGN）、maximum（正 signed 64-bit 整数，ONCE=1）、zone（IANA 时区或 null 表示 UTC）、campaign、beneficiary、occurredAt（UTC 微秒绝对时刻）、history（数组，每项 campaign、beneficiary、fact、occurredAt、state）。夹具事实域 domain，候选 factId=candidate、固定受益人由 given 提供、账户仅为测试上下文。state=PENDING/UNKNOWN/SUCCEEDED/FAILED_FINAL，前三种占用计数，最后一种只代表已证明不能到账和不能再发的确定终止。仅统计同活动及同受益人在事件日/周/月或生命周期内的占用，周一为周首、月为自然月，迟到候选计入同周期先占用的其他事实。then.result 为 bucketStart:used:remaining:AVAILABLE 或 LIMIT_REACHED（完整格式末段为上述状态；全周期 bucket 为 -）、或稳定错误码。remaining 不小于 0；重复历史事实或候选已记录拒绝重算。本动作只执行纯领域计数，不创建资格占用、预算或积分交易。

@@ -110,3 +110,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-02C3 — 原子资格判定、幂等重放及阶段验收
 
 [实施计划](docs/experiments/MKT-02.md) / [场景契约](docs/design/scenario-contract.md) / [验收矩阵](docs/acceptance/marketing-mkt-02.md)。基线 [Main #170](https://github.com/valuetodays/points-core/actions/runs/51761333898) 388/388。11 项 Java + 3 项 JSON RED/GREEN、3 项追加阶段回归；受理与完整资格原子冻结、精确 schema、双层重放与拒绝、旧收件不回填、并发发布及回滚。[RED #172](https://github.com/valuetodays/points-core/actions/runs/51762504150) 原 388 通过、新增 14 预期失败。[GREEN Push #173](https://github.com/valuetodays/points-core/actions/runs/51762667475)、[GREEN PR #174](https://github.com/valuetodays/points-core/actions/runs/51762670108) 均实测 402/402，零失败、错误、跳过。 [PR #33](https://github.com/valuetodays/points-core/pull/33)；最终附加回归及 Main CI 见 Issue #20。MKT-02 阶段验收范围见矩阵；下一步 MKT-03，不提前实施频控、奖励计算、预算或发奖。
+
+
+## MKT-03A1 — 频控纯领域策略及自然周期计算（实现及测试完成）
+
+[实施计划](docs/experiments/MKT-03.md) / [场景契约](docs/design/scenario-contract.md)。基线 [Main #177](https://github.com/valuetodays/points-core/actions/runs/51763098302) 405/405。MKT-03 已拆分 A1/A2/B1/B2/C1/C2/D，A1 11 项 Java、5 项 JSON；一次/日/周/月/全周期、IANA 时区与 DST、受益人/活动历史计数、占用状态与重复事实拒绝。[RED #180](https://github.com/valuetodays/points-core/actions/runs/51764324952) 原 405 通过、新增 16 预期失败。[GREEN Push #181](https://github.com/valuetodays/points-core/actions/runs/51764428365)、[GREEN PR #182](https://github.com/valuetodays/points-core/actions/runs/51764432839) 均实测 421/421，零失败、错误、跳过。[PR #34](https://github.com/valuetodays/points-core/pull/34)；最终合并及 Main CI 见 Issue #20。A2 活动频控配置与历史，后续奖励计算、期限、组合及验收待实施；实际次数和预算原子占用仍为 MKT-04。
