@@ -23,4 +23,4 @@ main 合并提交 `ead5448bbfef3de59e73327998657194e6983f08`。
 
 ## EXP-04 — 积分使用范围与即时扣减
 
-[已确认决策](docs/decisions/0005-consumption.md)；[场景及验收](docs/experiments/EXP-04.md)。开发分支，待 RED/GREEN CI。
+[已确认决策](docs/decisions/0005-consumption.md)；[场景及验收](docs/experiments/EXP-04.md)。[PR #8](https://github.com/valuetodays/points-core/pull/8) 已提交；RED #28 负对照，GREEN #29、#30 均 123/123，零失败、错误及跳过。待阶段合并。

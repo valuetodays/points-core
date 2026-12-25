@@ -57,7 +57,7 @@
 
 ## 验收证据
 - [RED CI #28](https://github.com/valuetodays/points-core/actions/runs/51703719021)：123 项，0 断言失败、49 错误、0 跳过；原有 74 项通过，新增 49 项均因未实现消费功能或相应表而失败，编译成功，12 秒。
-- GREEN：待实际 CI。
+- GREEN：实现提交 `e7858231323767f44973620a026e2ef378f4ad66` 的 [Push CI #29](https://github.com/valuetodays/points-core/actions/runs/51703924660) 与 [PR CI #30](https://github.com/valuetodays/points-core/actions/runs/51703937062) 均成功；实际 Maven 日志均为 123/123、0 失败、0 错误、0 跳过，各耗时 9 秒。新增 41 个 JSON 场景及 8 个 Java SQLite 集成测试，覆盖 46 个约定问题，原 74 项保留。
 
 ## 实现说明
 - 发放批次范围为不可变值对象；历史无 scope 行即不限用途。精确用途集合存储，可重新构建原请求用于幂等。旧发放与过期记录不改写。
