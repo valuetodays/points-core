@@ -105,3 +105,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-02C2 — 活动规则配置、发布校验及历史版本持久化（实现及测试完成）
 
 [实施计划](docs/experiments/MKT-02.md) / [场景契约](docs/design/scenario-contract.md)。基线 [Main #163](https://github.com/valuetodays/points-core/actions/runs/51760225053) 377/377。8 项 Java、3 项 JSON；规则及完整 schema 快照、注册校验、SQLite 追加日志及兼容迁移、精确整数、重开历史、回滚与损坏日志拒绝。[RED #165](https://github.com/valuetodays/points-core/actions/runs/51760873276) 原 377 通过、新增 11 预期失败。[GREEN Push #166](https://github.com/valuetodays/points-core/actions/runs/51761067657)、[GREEN PR #167](https://github.com/valuetodays/points-core/actions/runs/51761071398) 均实测 388/388，零失败、错误、跳过。[PR #32](https://github.com/valuetodays/points-core/pull/32)；最终合并及 Main CI 见 Issue #20。C3 原子资格判定、幂等重放及阶段验收仍待实施，未进入 MKT-03。
+
+
+## MKT-02C3 — 原子资格判定、幂等重放及阶段验收
+
+[实施计划](docs/experiments/MKT-02.md) / [场景契约](docs/design/scenario-contract.md) / [验收矩阵](docs/acceptance/marketing-mkt-02.md)。基线 [Main #170](https://github.com/valuetodays/points-core/actions/runs/51761333898) 388/388。11 项 Java + 3 项 JSON RED/GREEN、3 项追加阶段回归；受理与完整资格原子冻结、精确 schema、双层重放与拒绝、旧收件不回填、并发发布及回滚。[RED #172](https://github.com/valuetodays/points-core/actions/runs/51762504150) 原 388 通过、新增 14 预期失败。[GREEN Push #173](https://github.com/valuetodays/points-core/actions/runs/51762667475)、[GREEN PR #174](https://github.com/valuetodays/points-core/actions/runs/51762670108) 均实测 402/402，零失败、错误、跳过。 [PR #33](https://github.com/valuetodays/points-core/pull/33)；最终附加回归及 Main CI 见 Issue #20。MKT-02 阶段验收范围见矩阵；下一步 MKT-03，不提前实施频控、奖励计算、预算或发奖。

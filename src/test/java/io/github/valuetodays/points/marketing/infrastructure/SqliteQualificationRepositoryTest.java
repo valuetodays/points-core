@@ -220,4 +220,64 @@ class SqliteQualificationRepositoryTest {
             assertEquals(1,rows.getInt(1));
         }
     }
+
+    @Test void registrationAndIndependentLoginFactsQualifyWithoutImplicitFrequencyPolicy() {
+        var registration=new EventSchema("registration.completed",1,"users",Map.of());
+        var login=new EventSchema("login.completed",1,"users",Map.of());
+        var admin=new PersistentCampaignAdministration(new SqliteCampaignRepository(db()),(s,id,a)->true,
+                clock(T),Set.of(registration.eventType(),login.eventType()),List.of(registration,login));
+        for (var schema:List.of(registration,login)) {
+            String id=schema.eventType();
+            admin.createDraft(id,new CampaignConfig(id,100L,0,T,T.plusSeconds(60)),"ops","draft");
+            admin.publish(id,1,"ops","publish");
+        }
+        var app=intake(T,registration,login);
+        var registered=app.receive("users",new EventSubmission("registration","users","registration-fact",
+                registration.eventType(),1,T,"subject","beneficiary","account",Map.of()));
+        assertEquals(QUALIFIED,decision(registered,registration.eventType()).outcome());
+        assertEquals(EVENT_TYPE_MISMATCH,decision(registered,login.eventType()).outcome());
+        for (int i=0;i<2;i++) {
+            var logged=app.receive("users",new EventSubmission("login-"+i,"users","session-"+i,
+                    login.eventType(),1,T,"subject","beneficiary","account",Map.of()));
+            assertEquals(RECEIVED,logged.disposition());
+            assertEquals(QUALIFIED,decision(logged,login.eventType()).outcome());
+            assertEquals(EVENT_TYPE_MISMATCH,decision(logged,registration.eventType()).outcome());
+        }
+    }
+
+    @Test void failedPaymentNotificationCannotQualifySuccessfulPaymentCampaign() {
+        publish("paid",rule(V1,RANGE),T);
+        var failure=new EventSchema("payment.failed",1,"payments",V1.fields());
+        var result=intake(T,V1,failure).receive("source",new EventSubmission("failed","payments","f",
+                failure.eventType(),1,T,"subject","beneficiary","account",Map.of("units",10L)));
+        assertEquals(RECEIVED,result.disposition());
+        assertEquals(EVENT_TYPE_MISMATCH,decision(result,"paid").outcome());
+        assertEquals(result.decisions(),intake(T,V1,failure).receive("source",new EventSubmission("failed","payments","f",
+                failure.eventType(),1,T,"subject","beneficiary","account",Map.of("units",10L))).decisions());
+    }
+
+    @Test void concurrentPublicationAndReceiptHaveOneCoherentSnapshot() throws Exception {
+        publish("a",rule(V1,RANGE),T);
+        var a=admin(T);
+        a.saveDraft("a",rule(V1,new Condition.Comparison("units",EQ,List.of(99L))),2,"ops","edit");
+        var app=intake(T,V1);
+        var go=new CountDownLatch(1);
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            var publish=pool.submit(()->{go.await();return a.publish("a",3,"ops","publish");});
+            var receive=pool.submit(()->{go.await();return app.receive("source",event("m","f",10L));});
+            go.countDown();
+            assertEquals(2L,publish.get(20,TimeUnit.SECONDS).number());
+            var first=receive.get(20,TimeUnit.SECONDS);
+            var decision=decision(first,"a");
+            if (decision.eventRevision()==1L) {
+                assertEquals(3L,decision.campaignVersion());
+                assertEquals(QUALIFIED,decision.outcome());
+            } else {
+                assertEquals(2L,decision.eventRevision());
+                assertEquals(4L,decision.campaignVersion());
+                assertEquals(CONDITION_NOT_MATCHED,decision.outcome());
+            }
+            assertEquals(first.decisions(),intake(T.plusSeconds(1),V1).receive("source",event("m","f",10L)).decisions());
+        }
+    }
 }
