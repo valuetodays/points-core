@@ -119,7 +119,7 @@ class RewardPlannerTest {
                 settings("zero",null,0,null,null)));
         assertTrue(plan(List.of(zero),List.of()).isEmpty());
         var c=published("a",fixed(100,settings("a",null,0,null,null),List.of(),null));
-        assertEquals("ACCOUNT_SCALE_MISMATCH",assertThrows(CampaignException.class,
+        assertEquals("REWARD_SCALE_MISMATCH",assertThrows(EventException.class,
                 ()->new RewardPlanner().plan(qualified(List.of(c)),SCHEMA,List.of(c),0,List.of())).code());
     }
 }

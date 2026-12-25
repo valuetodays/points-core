@@ -60,7 +60,7 @@ final class RewardPlanScenarios {
         var campaigns=ids.stream().map(id->new SqliteCampaignRepository(db).find(id).orElseThrow()).toList();
         String actual;
         try {
-            var plans=new RewardPlanner().plan(accepted,validator.schemaFor(accepted.receipt().event()),campaigns,2,history);
+            var plans=new RewardPlanner().plan(accepted,SCHEMA,campaigns,2,history);
             actual=String.join(",",plans.stream().map(p->p.campaignId()+"@"+p.revision()+":"+p.item().quantity().units()
                     +":"+p.item().quantity().scale()+":"+(p.item().validity().expiresAt()==null?"PERMANENT":p.item().validity().expiresAt())
                     +":"+p.item().source().reference()+":"+String.join("+",new TreeSet<>(p.item().scope().purposes()))).toList());
