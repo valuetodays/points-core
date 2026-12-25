@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-01A-before-publication",
+  "description": "Published campaign window: before-publication",
+  "given": {
+    "publishedAt": "2026-01-01T00:00:01Z",
+    "startsAt": "2026-01-01T00:00:10Z",
+    "endsAt": "2026-01-01T00:01:00Z",
+    "queryAt": "2026-01-01T00:00:00Z"
+  },
+  "when": {
+    "action": "campaign.window"
+  },
+  "then": {
+    "status": "DRAFT",
+    "publishedRevision": false
+  }
+}
