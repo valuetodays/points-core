@@ -252,6 +252,9 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
         CampaignOperation last = operations.getLast();
         CampaignConfig draft = last.type() == CampaignOperation.Type.SAVE_DRAFT
                 ? campaign.draft().orElseThrow() : null;
+        if (last.type()==CampaignOperation.Type.PUBLISH) {
+            SqliteRewardRepository.validatePublishedBudget(connection,campaign.id(),campaign.revisions().getLast().config());
+        }
         append(connection, campaign.id(), last, draft);
         return result;
     }

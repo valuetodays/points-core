@@ -134,3 +134,8 @@ given 恰含 maximum（非负 signed 64-bit 最小积分单位或 null 表示不
 ## MKT-04A2 campaign.budgetPublication
 
 given.budgets 为按顺序保存、尝试发布的预算上限数组，每项 null 表示不限或 signed 64-bit 整数（负值保留草稿但不可发布）。夹具固定 registration.completed、scale=2、100 最小单位固定奖励；每步使用真实 SQLite、同一活动稳定 ID、独立重开，时钟按秒递增。then.results 为 PUBLISHED:revision 或预览错误码:发布错误码（负值 INVALID_BUDGET:INVALID_CONFIG）；then.history 为最终已发布版本预算的十进制字符串，null 用 UNLIMITED 表示，保留 0 与 Long.MAX_VALUE。失败保持草稿版本且不产生发布版本，无实际占用、释放或核心交易；实际历史预算下调及跨版本累计由 B 阶段写事务验证。
+
+
+## MKT-04B1 reward.intake
+
+given 为 budget（null 不限或非负 signed 64-bit 最小单位）、once（布尔）、events（数组，每项 message、fact、beneficiary、account）。固定 registration.completed v1 / registration、固定奖励 100、scale=0、永久、显式叠加，同一活动 a，时钟固定 Epoch，活动有效期 60 秒。每条事件使用重新打开 SQLite 的可信首次奖励受理入口。then.results 按步骤为 RECEIVED / MESSAGE_REPLAY / FACT_REPLAY + 冒号 + 所选活动 id:state（逗号连接，无选择为空）。PENDING 同时占用预算和次数，BUDGET_INSUFFICIENT 不占用但保存原拒绝；重放不重算。真实 SQLite 并发、故障回滚及版本下调由 Java 集成测试补充；不调用真实积分发放。

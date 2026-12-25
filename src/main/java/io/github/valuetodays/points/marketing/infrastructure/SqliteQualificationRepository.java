@@ -53,6 +53,15 @@ public final class SqliteQualificationRepository implements QualificationReposit
 
     @Override
     public QualificationResult qualify(BusinessEvent event, EventSchema schema) {
+        return qualifyWith(event,schema,(c,result)->result);
+    }
+
+    @FunctionalInterface
+    interface QualificationWork<T> {
+        T apply(Connection connection,QualificationResult result) throws SQLException;
+    }
+
+    <T> T qualifyWith(BusinessEvent event,EventSchema schema,QualificationWork<T> work) {
         return receipts.receiveWith(event,(c,result)->{
             var fact = result.receipt().event().fact();
             List<QualificationDecision> decisions;
@@ -63,7 +72,7 @@ public final class SqliteQualificationRepository implements QualificationReposit
             } else {
                 decisions=read(c,fact);
             }
-            return new QualificationResult(result.disposition(),result.receipt(),decisions);
+            return work.apply(c,new QualificationResult(result.disposition(),result.receipt(),decisions));
         });
     }
 
