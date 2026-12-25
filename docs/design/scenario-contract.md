@@ -188,3 +188,7 @@ given.profile 为 registration/recharge/invitation（三个明确测试夹具，
 ## MKT-07A reward.fulfill 活动级汇总
 
 沿用真实独立营销/Core SQLite、固定活动 a。summary 步骤无需参数，使用既有 READ 授权查询最新已提交发布版本及所有历史选择。then.results 为 SUMMARY:occupied:succeeded:remaining:pendingCount:unknownCount:succeededCount:failedFinalCount:budgetInsufficientCount，其中最小单位精确整数，剩余不限为 null。成功撤销仍计入占用与历史成功，未知保留占用；明确终止未到账才释放，拒绝不占用；状态计数仅包括选择记录，不包括所有资格候选。MKT-07A-01 验证真实核心发放/未知/预算拒绝/撤销/重放/余额独立；Java 补充跨活动、跨发布、终止释放、授权与空活动。查询不写记录、不调用 core，与单笔对账的证明范围不同。
+
+## RCH-01A recharge.orderLifecycle
+
+given 恰含 currency、moneyUnits、moneyScale、pointUnits、pointScale、steps。夹具固定部署币种 CNY/2、套餐 p、受益人 user/u、账户 a、可信时钟 Epoch 起绝对秒、有效期 1800 秒；数量为精确整数（正 signed 64-bit 最小单位，scale 0～18）。steps 支持 order（id、at）、revise（moneyUnits、pointUnits）、disable、inspect（id）、status（id、at）、cancel（id、at），其余字段拒绝。then.results 首项为 PACKAGE_CREATED 或稳定业务错误码；有效套餐的后续步骤分别返回 ORDER:金额最小单位:积分最小单位、REVISED、DISABLED、SNAPSHOT:金额最小单位:积分最小单位:截止 epoch 秒、WAITING/EXPIRED/CANCELLED、CANCELLED:首次取消 epoch 秒、或稳定错误码。无效套餐夹具 steps 为空。旧订单以原快照查询；纯领域动作，不调用 SQLite、账户授权、支付或核心发放，后续阶段使用实际应用入口测试。
