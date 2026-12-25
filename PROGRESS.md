@@ -192,3 +192,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-05C — 跨域综合业务场景与阶段验收
 
 基线 [Main #258](https://github.com/valuetodays/points-core/actions/runs/51806430819) 603/603，PR #49 合并 main 5448e6586dff6b7609c0cd054d43a2f71ba6addb。[验收矩阵](docs/acceptance/marketing-mkt-05.md)。新增 2 Java + 3 独立 JSON：真实注册赠送、比例充值赠送与独立购买基础积分、邀请双方独立恢复，另验证受理失败不调用核心及受限账户不自动恢复/换账户。首次 [CI #260](https://github.com/valuetodays/points-core/actions/runs/51807535936) 607/608，失败原因为测试夹具时钟退回发放前，零错误/跳过；修正单调时钟及独立首充事实后 [CI #261](https://github.com/valuetodays/points-core/actions/runs/51807703287) 608/608、零失败/错误/跳过，Maven 14.979 秒。此次仅修改测试与正式文档；A/B 真实 RED 已在实施计划归档。最终 PR/Main CI 见 Issue #20。MKT-05 验收范围结束后再进入 MKT-06 纠错、撤销及营销对账；不声称已具备生产异步交付或外部邀请关系认证。
+
+
+## MKT-06A — 可信纠错受理、原关联与未发安全终止
+
+基线 [Main #264](https://github.com/valuetodays/points-core/actions/runs/51808106730) 608/608，PR #50 合并 main 664d3f630c7c1bf05a71f1b00cc67f90e34d0da4。[实施计划](docs/experiments/MKT-06.md)。5 Java + 3 独立 JSON：[RED #266](https://github.com/valuetodays/points-core/actions/runs/51809460033) 616 项，608 旧项通过、8 预期不通过（4 failures、4 errors、0 skipped）；[GREEN #267](https://github.com/valuetodays/points-core/actions/runs/51809620390) 616/616，零失败、错误、跳过，Maven 17.375s；追加 4 Java 回归。可信纠错事实和原奖励关联原子落库；早到阻断后续发放；既有非成功计划禁止新提交，核查原核心成功或在持久屏障下确认未发并释放一次。活跃/无跟踪的空查询不释放，核心成功仍保留占用。最终 PR/Main CI 见 PR 与 Issue #20。B 才实际撤销原批次与不足协调，C 才完成对账验收；核心生产代码不变。

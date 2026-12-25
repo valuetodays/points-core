@@ -164,3 +164,8 @@ given.budget 为 null 或非负整数，given.steps 为按序操作。夹具固�
 ## MKT-05C reward.business
 
 given.profile 为 registration/recharge/invitation（三个明确测试夹具，不是生产统一配置），given.steps 为顺序操作。T=2026-12-25T00:00:00Z、固定积分 scale=2，步骤可选 at（T 后秒数），默认上一时点 +1s，不允许时钟回退；事件发生固定 T。每步重开独立真实营销和核心 SQLite。open 含 account、beneficiary；receive 含 message、fact、account、beneficiary、可选 source（默认 profile，错误来源拒绝），充值另含 paid 最小单位/currency/first，邀请另含 invitation/role。base 含 fact、account、units，夹具独立购买域 caller/source 发放而非营销；fulfill/recover 含 fact；balance/audit 含 account；eligible 含 account、purpose。then.results 按序返回 OPEN、disposition:EMPTY 或 disposition:state:units、BASE:units、GRANT:account:units:原绝对截止或 PERMANENT、BALANCE:units:批次数量、ELIGIBLE:units、AUDIT:status:核心交易数，或稳定业务错误码。真实回执与冻结原请求精确相等，同事实回执完全相同。各 profile 的具体活动条款与证据见 MKT-05 验收。邀请两个不同事实仅表示上游可信受益人输入，不替代邀请关系认证。
+
+
+## MKT-06A reward.fulfill 可信纠错
+
+沿用 MKT-05A/B 的真实独立 SQLite、固定活动 a 和 registration 夹具。correct 步骤含 message、correction（独立纠错事实 ID）、fact（原 registration 事实）、account（原受益人=账户），可选 source（默认 trusted）；使用专用 v1 纠错事件，不经过普通奖励受理，结果为 RECEIVED / MESSAGE_REPLAY / FACT_REPLAY 或稳定错误码。reconcileCorrection 含 fact，由真实纠错核查入口执行，返回 FAILED_FINAL / SUCCEEDED / BUDGET_INSUFFICIENT 或稳定错误码（如 REWARD_EXECUTION_IN_PROGRESS、REWARD_TERMINATION_UNPROVEN）。早到纠错命中的计划保存 FAILED_FINAL；持久纠错后的原非成功计划 fulfill/recover 返回 REWARD_CORRECTED，不再提交。确认未发才释放预算/次数，仍可能迟到的原执行保留占用；查到核心成功只保存原成功链接，本批不撤销。通过实际余额、核心批次数、原选择重放及新事实验证。

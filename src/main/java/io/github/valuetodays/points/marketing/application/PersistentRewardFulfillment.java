@@ -77,7 +77,7 @@ public final class PersistentRewardFulfillment {
         return repository.confirmFencedUngrant(fact,campaignId);
     }
 
-    private static void verifyReceipt(GrantRequest request,RewardFulfillmentRepository.Completion completion,GrantReceipt original) {
+    static void verifyReceipt(GrantRequest request,RewardFulfillmentRepository.Completion completion,GrantReceipt original) {
         if (!request.equals(original.request()) || (completion!=null && (!completion.grantId().equals(original.id())
                 || !completion.batchId().equals(original.batches().getFirst().id())))) {
             throw new EventException("REWARD_RECEIPT_MISMATCH");
