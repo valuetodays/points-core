@@ -6,10 +6,12 @@ Java 25 / Maven / SQLite。目标是让营销、邀请、会员、组织等外�
 ## 研发方式
 
 DDD + BDD + TDD；业务规范与语言无关的 JSON 场景先行，领域层不依赖 JDBC 或 Web 框架。
-当前 EXP-00 仅验证场景执行器、JDBC 持久化和 CI 基础设施，不代表积分业务已实现。
+当前 EXP-00～09 已完成，V0.1 为积分核心域功能验收里程碑（非生产发布）。正式开户、资产生命周期、八类积分交易、查询与对账已具备；外部领域独立实现。当前 Maven 版本仍为开发快照。
 
 - [研发进度](PROGRESS.md)
 - [协作与研发纪律](AGENTS.md)
+- [V0.1 阶段性验收](docs/acceptance/core-v0.1.md)
+- [外部业务接入指南](docs/design/core-integration-v0.1.md)
 - [领域设计草案](docs/design/core-domain-v0.1.md)
 - [决策记录](docs/decisions/0001-baseline.md)
 - [场景契约](docs/design/scenario-contract.md)
