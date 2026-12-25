@@ -58,3 +58,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-00 — 通用营销活动体系（业务决策已确认）
 
 独立营销领域方向已确认；[设计规范](docs/design/marketing-domain-v0.1.md)、[DEC-43～54 正式决策](docs/decisions/0010-marketing-proposal.md)、[72 项候选场景与实施计划](docs/experiments/MKT-00.md)、[Issue #20](https://github.com/valuetodays/points-core/issues/20)。核心基线 `9b8a7a965077fa280538b532df69e34dfd30d157`，[Main CI #84](https://github.com/valuetodays/points-core/actions/runs/51731139568) 实际 260/260，零失败/错误/跳过。PR #21 已合并 main `cc5f2213656a8475f08c63c1de2d2d3d91ebc6db`；[Main CI #88](https://github.com/valuetodays/points-core/actions/runs/51732307403) 实际 260/260。2026-12-25 所有者明确确认 DEC-43～54 全部，并补充确认采用同仓独立营销领域，不创建新仓库，独立 Maven 模块或分包均可。首期独立营销包保持现有 Maven 坐标与核心代码不变；下一阶段 MKT-01。72 项为候选验收场景，尚未实施。
+
+
+## MKT-01A — 活动草稿、发布与版本窗口（研发中）
+
+[阶段计划](docs/experiments/MKT-01.md)。决策确认 PR #22 已合并至 main `ba0f15cdbb25f9bd6357b582bc9ca9bb0a5e0b63`；[Push #92](https://github.com/valuetodays/points-core/actions/runs/51733325305)、[PR #93](https://github.com/valuetodays/points-core/actions/runs/51733330259)、[Main #96](https://github.com/valuetodays/points-core/actions/runs/51733490398) 实际 260/260，零失败、错误、跳过。[RED #97](https://github.com/valuetodays/points-core/actions/runs/51733553392) 260 原测试通过、11 新测试预期未实现错误、零跳过。GREEN 实现已提交，等待 CI。MKT-01A 仅活动聚合基础与固定积分配置形态，暂停、配置完整性及 SQLite 仍待 B/C。
