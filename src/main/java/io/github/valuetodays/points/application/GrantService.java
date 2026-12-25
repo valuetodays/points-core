@@ -39,6 +39,7 @@ public final class GrantService {
                 return receipt;
             }
             var account = requiredAccount(tx, request.accountId());
+            account.status().requireNewWork();
             Instant now = now();
             var snapshot = summarize(account, tx.lifecycleAssets(account.id()), now);
             var available = snapshot.available();
@@ -120,6 +121,7 @@ public final class GrantService {
                 return receipt;
             }
             var account = requiredAccount(tx, request.accountId());
+            account.status().requireContinuation();
             Instant now = now();
             var expired = tx.lifecycleAssets(account.id()).stream()
                     .filter(a -> a.stateAt(now) == AssetState.EXPIRED && a.unreserved().units() > a.registeredExpired().units())
@@ -169,6 +171,7 @@ public final class GrantService {
                 return receipt;
             }
             var account = requiredAccount(tx, request.accountId());
+            account.status().requireNewWork();
             if (request.quantity().scale() != account.scale()) {
                 throw new DomainException("UNIT_MISMATCH");
             }
@@ -226,6 +229,7 @@ public final class GrantService {
                 return prior.get();
             }
             var account = requiredAccount(tx, request.accountId());
+            account.status().requireNewWork();
             if (account.scale() != request.quantity().scale()) {
                 throw new DomainException("UNIT_MISMATCH");
             }
@@ -255,13 +259,14 @@ public final class GrantService {
                 }
                 return prior.get();
             }
+            var account = requiredAccount(tx, request.accountId());
+            account.status().requireContinuation();
             var facts = tx.reservation(request.reservationId())
                     .orElseThrow(() -> new DomainException("RESERVATION_NOT_FOUND"));
             var freeze = facts.freeze();
             if (!freeze.request().caller().equals(request.caller()) || !freeze.request().accountId().equals(request.accountId())) {
                 throw new DomainException("RESERVATION_OWNER_MISMATCH");
             }
-            var account = requiredAccount(tx, request.accountId());
             if (account.scale() != request.quantity().scale()) {
                 throw new DomainException("UNIT_MISMATCH");
             }
@@ -318,6 +323,8 @@ public final class GrantService {
                 }
                 return prior.get();
             }
+            var account = requiredAccount(tx, request.accountId());
+            account.status().requireContinuation();
             var original = requiredRefundable(tx, request.caller(), request.accountId(),
                     request.originalKind(), request.originalId());
             if (original.scale() != request.quantity().scale()) {
@@ -326,7 +333,6 @@ public final class GrantService {
             if (original.remaining().units() < request.quantity().units()) {
                 throw new DomainException("REFUND_AMOUNT_EXCEEDED");
             }
-            var account = requiredAccount(tx, request.accountId());
             Instant now = now();
             var assets = tx.lifecycleAssets(account.id());
             var snapshot = summarize(account, assets, now);
@@ -352,8 +358,9 @@ public final class GrantService {
                 }
                 return prior.get();
             }
-            var grant = requiredGrant(tx, request.caller(), request.accountId(), request.grantId());
             var account = requiredAccount(tx, request.accountId());
+            account.status().requireContinuation();
+            var grant = requiredGrant(tx, request.caller(), request.accountId(), request.grantId());
             Instant now = now();
             var assets = tx.lifecycleAssets(account.id());
             var snapshot = summarize(account, assets, now);

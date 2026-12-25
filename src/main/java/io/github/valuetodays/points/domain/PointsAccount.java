@@ -1,16 +1,18 @@
 package io.github.valuetodays.points.domain;
 
-public record PointsAccount(String id, OwnerRef owner, int scale) {
+public record PointsAccount(String id, OwnerRef owner, int scale, AccountStatus status) {
+    public PointsAccount(String id, OwnerRef owner, int scale) {
+        this(id,owner,scale,AccountStatus.ACTIVE);
+    }
     public PointsAccount {
         Identity.require(id);
         if (owner == null) {
             throw new DomainException("INVALID_OWNER");
         }
         Quantity.validateScale(scale);
-    }
-
-    public AccountStatus status() {
-        return AccountStatus.ACTIVE;
+        if (status==null) {
+            throw new DomainException("INVALID_ACCOUNT_STATUS");
+        }
     }
 
     /** Defines the original identity and attributes; not a grant or balance mutation. */

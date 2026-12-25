@@ -20,6 +20,16 @@ public final class SqliteGrantStore implements GrantStore {
         transaction(true, c -> {
             try (var s = c.createStatement()) {
                 s.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS account_open (
+                            id TEXT PRIMARY KEY NOT NULL,
+                            caller TEXT NOT NULL, request_id TEXT NOT NULL,
+                            account_id TEXT NOT NULL UNIQUE,
+                            source_domain TEXT NOT NULL, source_type TEXT NOT NULL, source_reference TEXT NOT NULL,
+                            occurred_at TEXT NOT NULL,
+                            UNIQUE(caller,request_id), FOREIGN KEY(account_id) REFERENCES account(id)
+                        ) STRICT
+                        """);
+                s.executeUpdate("""
                         CREATE TABLE IF NOT EXISTS grant_tx (
                             id TEXT PRIMARY KEY NOT NULL,
                             caller TEXT NOT NULL, request_id TEXT NOT NULL,
@@ -281,10 +291,71 @@ public final class SqliteGrantStore implements GrantStore {
                         return Optional.empty();
                     }
                     return Optional.of(new PointsAccount(r.getString("id"),
-                            new OwnerRef(r.getString("owner_type"), r.getString("owner_id")), r.getInt("scale")));
+                            new OwnerRef(r.getString("owner_type"), r.getString("owner_id")), r.getInt("scale"),
+                            SqliteAccountState.load(c,id).status()));
                 }
             } catch (SQLException ex) {
                 throw new StorageException("Find grant account", ex);
+            }
+        }
+
+
+        @Override public Optional<AccountLifecycle.OpenReceipt> accountOpen(String caller,String requestId) {
+            return readOpening("WHERE o.caller=? AND o.request_id=?",caller,requestId);
+        }
+
+        @Override public Optional<AccountLifecycle.OpenReceipt> accountOpening(String accountId) {
+            return readOpening("WHERE o.account_id=?",accountId);
+        }
+
+        private Optional<AccountLifecycle.OpenReceipt> readOpening(String filter,Object... args) {
+            String sql="SELECT o.*,a.owner_type,a.owner_id,a.scale FROM account_open o JOIN account a ON a.id=o.account_id "+filter;
+            try (var p=statement(sql,args); var r=p.executeQuery()) {
+                if (!r.next()) {
+                    return Optional.empty();
+                }
+                var request=new AccountLifecycle.Open(r.getString("caller"),r.getString("request_id"),r.getString("account_id"),
+                        new OwnerRef(r.getString("owner_type"),r.getString("owner_id")),r.getInt("scale"),source(r));
+                return Optional.of(new AccountLifecycle.OpenReceipt(r.getString("id"),request,Instant.parse(r.getString("occurred_at"))));
+            } catch (SQLException ex) {
+                throw new StorageException("Read account opening",ex);
+            }
+        }
+
+        @Override public void appendAccountOpen(AccountLifecycle.OpenReceipt receipt) {
+            var r=receipt.request();
+            try {
+                insert("INSERT INTO account(id,owner_type,owner_id,scale,status) VALUES(?,?,?,?,?)",
+                        r.accountId(),r.owner().type(),r.owner().id(),r.scale(),AccountStatus.ACTIVE.name());
+                insert("INSERT INTO account_open(id,caller,request_id,account_id,source_domain,source_type,source_reference,occurred_at) VALUES(?,?,?,?,?,?,?,?)",
+                        receipt.id(),r.caller(),r.requestId(),r.accountId(),r.source().domain(),r.source().type(),r.source().reference(),receipt.occurredAt().toString());
+            } catch (SQLException ex) {
+                throw new StorageException("Append account opening",ex);
+            }
+        }
+
+
+        @Override public Optional<AccountLifecycle.TransitionReceipt> accountTransition(String caller,String requestId) {
+            try {
+                return SqliteAccountState.find(c,caller,requestId);
+            } catch(SQLException ex) {
+                throw new StorageException("Read account transition",ex);
+            }
+        }
+
+        @Override public List<AccountLifecycle.TransitionReceipt> accountHistory(String accountId) {
+            try {
+                return SqliteAccountState.load(c,accountId).history();
+            } catch(SQLException ex) {
+                throw new StorageException("Read account history",ex);
+            }
+        }
+
+        @Override public void appendAccountTransition(AccountLifecycle.TransitionReceipt receipt) {
+            try {
+                SqliteAccountState.append(c,receipt);
+            } catch(SQLException ex) {
+                throw new StorageException("Append account transition",ex);
             }
         }
 

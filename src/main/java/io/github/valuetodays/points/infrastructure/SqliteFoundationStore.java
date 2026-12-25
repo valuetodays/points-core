@@ -40,6 +40,7 @@ public final class SqliteFoundationStore implements FoundationStore {
                         FOREIGN KEY(account_id, scale) REFERENCES account(id, scale)
                     ) STRICT
                     """);
+            SqliteAccountState.initialize(sql);
             c.commit();
         } catch (SQLException ex) {
             throw new StorageException("Initialize SQLite foundation", ex);
@@ -95,7 +96,8 @@ public final class SqliteFoundationStore implements FoundationStore {
                     return Optional.empty();
                 }
                 return Optional.of(new PointsAccount(rows.getString("id"),
-                        new OwnerRef(rows.getString("owner_type"), rows.getString("owner_id")), rows.getInt("scale")));
+                        new OwnerRef(rows.getString("owner_type"), rows.getString("owner_id")), rows.getInt("scale"),
+                        SqliteAccountState.load(c,id).status()));
             }
         } catch (SQLException ex) {
             throw new StorageException("Find account", ex);

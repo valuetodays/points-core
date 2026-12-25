@@ -18,8 +18,13 @@ class ExternalBusinessContractTest {
     private GrantService core(Instant at) { return new GrantService(new SqliteGrantStore(db()), Clock.fixed(at, ZoneOffset.UTC)); }
     private LedgerService ledger(Instant at) { return new LedgerService(new SqliteGrantStore(db()), Clock.fixed(at, ZoneOffset.UTC)); }
     private void provision(String account, String type, String owner, int scale) {
-        // Fixture provisioning only; a production account-opening contract is not implemented yet.
-        new SqliteFoundationStore(db()).insertAccount(new PointsAccount(account, new OwnerRef(type, owner), scale));
+        var accounts=new AccountService(new SqliteGrantStore(db()),Clock.fixed(T,ZoneOffset.UTC));
+        var request=new AccountLifecycle.Open("external-provisioning","open:"+account,account,new OwnerRef(type,owner),scale,
+                source("external-provisioning","account",account));
+        var receipt=accounts.open(request);
+        assertEquals(receipt,accounts.open(request));
+        assertEquals(receipt.account(),accounts.account(account));
+        assertTrue(ledger(T).page(new Ledger.Filter(account)).transactions().isEmpty());
     }
     private Quantity q(long n) { return new Quantity(n,0); }
     private SourceRef source(String domain,String type,String ref) { return new SourceRef(domain,type,ref); }

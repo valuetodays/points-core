@@ -55,34 +55,40 @@ public final class LedgerService {
         return store.read(tx->{
             var account=requiredAccount(tx,accountId);
             Instant observed=now();
-            var findings=new ArrayList<Finding>();
-            var checks=new ArrayList<String>();
-            boolean incomplete=false;
-            LedgerReplay.Result replay=null;
-            try {
-                replay=LedgerReplay.replay(account,tx.ledgerFacts(accountId),observed,true);
-                findings.addAll(replay.findings());
-                checks.add("RAW_FACTS_RELATIONS_AND_CONSERVATION");
-            } catch(IllegalArgumentException|DateTimeException|ArithmeticException ex) {
-                findings.add(new Finding("RAW_FACTS_UNINTERPRETABLE",null,null,"readable coherent facts",describe(ex)));
-                incomplete=true;
-            }
-            try {
-                var actual=GrantService.summarize(account,tx.lifecycleAssets(accountId),observed);
-                if(replay!=null && replay.snapshot()!=null) {
-                    compare(replay.snapshot(),actual,findings);
-                    checks.add("INDEPENDENT_REPLAY_VS_PRODUCTION_PROJECTION");
-                } else {
-                    incomplete=true;
-                }
-            } catch(IllegalArgumentException|ArithmeticException|DateTimeException ex) {
-                findings.add(new Finding("PROJECTION_INVALID",null,null,"constructible production projection",describe(ex)));
-                incomplete=true;
-            }
-            boolean contradicted=findings.stream().anyMatch(f->!f.code().equals("RAW_FACTS_UNINTERPRETABLE") && !f.code().equals("PROJECTION_INVALID"));
-            var status=contradicted?Status.FAIL:incomplete?Status.INCOMPLETE:Status.PASS;
-            return new Audit(accountId,observed,status,checks,findings);
+            return audit(tx,account,observed);
         });
+    }
+
+    /** Shared by read-only audit and close, without opening another transaction. */
+    static Audit audit(GrantStore.Read tx,PointsAccount account,Instant observed) {
+        String accountId=account.id();
+        var findings=new ArrayList<Finding>();
+        var checks=new ArrayList<String>();
+        boolean incomplete=false;
+        LedgerReplay.Result replay=null;
+        try {
+            replay=LedgerReplay.replay(account,tx.ledgerFacts(accountId),observed,true);
+            findings.addAll(replay.findings());
+            checks.add("RAW_FACTS_RELATIONS_AND_CONSERVATION");
+        } catch(IllegalArgumentException|DateTimeException|ArithmeticException ex) {
+            findings.add(new Finding("RAW_FACTS_UNINTERPRETABLE",null,null,"readable coherent facts",describe(ex)));
+            incomplete=true;
+        }
+        try {
+            var actual=GrantService.summarize(account,tx.lifecycleAssets(accountId),observed);
+            if(replay!=null && replay.snapshot()!=null) {
+                compare(replay.snapshot(),actual,findings);
+                checks.add("INDEPENDENT_REPLAY_VS_PRODUCTION_PROJECTION");
+            } else {
+                incomplete=true;
+            }
+        } catch(IllegalArgumentException|ArithmeticException|DateTimeException ex) {
+            findings.add(new Finding("PROJECTION_INVALID",null,null,"constructible production projection",describe(ex)));
+            incomplete=true;
+        }
+        boolean contradicted=findings.stream().anyMatch(f->!f.code().equals("RAW_FACTS_UNINTERPRETABLE") && !f.code().equals("PROJECTION_INVALID"));
+        var status=contradicted?Status.FAIL:incomplete?Status.INCOMPLETE:Status.PASS;
+        return new Audit(accountId,observed,status,checks,findings);
     }
 
     private static String describe(RuntimeException ex) {
