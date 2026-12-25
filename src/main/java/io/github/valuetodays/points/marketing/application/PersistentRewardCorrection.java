@@ -81,6 +81,16 @@ public final class PersistentRewardCorrection {
         if (found.isEmpty() && prior!=null && prior.state()==RewardRevocationResult.State.REVOKED) {
             throw new EventException("REWARD_REVOCATION_RECEIPT_NOT_FOUND");
         }
+        if (found.isEmpty() && responsibility(fact,campaignId).revoked().units()>0) {
+            var latest=repository.readFullRevocation(fact,campaignId);
+            if (latest==null || latest.state()!=RewardRevocationResult.State.REVOKED) {
+                throw new EventException("PARTIAL_REVOCATION_RECORDED");
+            }
+            found=core.findRevocation(request.caller(),request.requestId());
+            if (found.isEmpty()) {
+                throw new EventException("REWARD_REVOCATION_RECEIPT_NOT_FOUND");
+            }
+        }
         var allocation=request.allocations().getFirst();
         Correction.RevokeReceipt receipt;
         try {
@@ -99,6 +109,13 @@ public final class PersistentRewardCorrection {
             return repository.recordFullRevocation(fact,campaignId,
                     new RewardRevocationResult(allocation.quantity(),null,shortage));
         }
+        verifyRevocation(request,receipt);
+        return repository.recordFullRevocation(fact,campaignId,
+                new RewardRevocationResult(allocation.quantity(),receipt.id(),null));
+    }
+
+    private static void verifyRevocation(Correction.Revoke request,Correction.RevokeReceipt receipt) {
+        var allocation=request.allocations().getFirst();
         if (!request.equals(receipt.request()) || receipt.effects().size()!=1) {
             throw new EventException("REWARD_REVOCATION_MISMATCH");
         }
@@ -107,8 +124,6 @@ public final class PersistentRewardCorrection {
                 || (effect.flow()!=Correction.Flow.PENDING_REVOKED && effect.flow()!=Correction.Flow.AVAILABLE_REVOKED)) {
             throw new EventException("REWARD_REVOCATION_MISMATCH");
         }
-        return repository.recordFullRevocation(fact,campaignId,
-                new RewardRevocationResult(allocation.quantity(),receipt.id(),null));
     }
 
     public static Correction.Revoke fullRequestFor(RewardPlanner.Plan plan,RewardFulfillmentRepository.Completion completion) {
@@ -119,15 +134,50 @@ public final class PersistentRewardCorrection {
     }
 
     public EventReceiptResult receivePartialAuthorization(String source,EventSubmission submission) {
-        throw new EventException("PARTIAL_NOT_IMPLEMENTED");
+        var event=validator.validate(source,submission);
+        if (!PARTIAL_SCHEMA.equals(validator.schemaFor(event))) {
+            throw new EventException("INVALID_PARTIAL_AUTHORIZATION");
+        }
+        var original=new BusinessEvent.FactIdentity(target(event,"originalDomain"),target(event,"originalFact"));
+        long units=(Long)event.attributes().get("units");
+        long scale=(Long)event.attributes().get("scale");
+        if (units<=0 || scale<0 || scale>18) {
+            throw new EventException("INVALID_PARTIAL_QUANTITY");
+        }
+        target(event,"reason");
+        return repository.recordPartialAuthorization(event,original,target(event,"campaign"),new Quantity(units,(int)scale));
     }
 
     public Correction.RevokeReceipt revokePartial(BusinessEvent.FactIdentity authorization) {
-        throw new EventException("PARTIAL_NOT_IMPLEMENTED");
+        var approved=repository.partialAuthorization(authorization);
+        if (reconcile(approved.original(),approved.campaignId())!=RewardIntakeResult.State.SUCCEEDED) {
+            throw new EventException("REWARD_NOT_GRANTED");
+        }
+        var original=repository.fenceCorrection(approved.original(),approved.campaignId()).termination();
+        var request=partialRequestFor(approved,original.plan(),original.completion());
+        var found=core.findRevocation(request.caller(),request.requestId());
+        if (found.isEmpty() && approved.receiptId()!=null) {
+            throw new EventException("REWARD_REVOCATION_RECEIPT_NOT_FOUND");
+        }
+        // A rejected exact amount remains unexecuted; there is no reduced substitute.
+        var receipt=found.orElseGet(()->core.revoke(request));
+        verifyRevocation(request,receipt);
+        repository.recordPartialSuccess(authorization,receipt.id());
+        return receipt;
     }
 
     public RewardCorrectionRepository.Responsibility responsibility(BusinessEvent.FactIdentity fact,String campaignId) {
-        throw new EventException("PARTIAL_NOT_IMPLEMENTED");
+        return repository.responsibility(fact,campaignId);
+    }
+
+    public static Correction.Revoke partialRequestFor(RewardCorrectionRepository.PartialAuthorization approved,
+                                                        RewardPlanner.Plan plan,RewardFulfillmentRepository.Completion completion) {
+        var original=PersistentRewardFulfillment.requestFor(plan);
+        var id=approved.authorization();
+        var key="revoke-partial:v1:"+id.domain().length()+":"+id.domain()+id.factId().length()+":"+id.factId();
+        return new Correction.Revoke(original.caller(),key,original.accountId(),completion.grantId(),
+                List.of(new ConsumptionAllocation(completion.batchId(),approved.quantity())),
+                new SourceRef("marketing","reward-partial-authorization",id.factId()));
     }
 
     private static String target(BusinessEvent event,String name) {

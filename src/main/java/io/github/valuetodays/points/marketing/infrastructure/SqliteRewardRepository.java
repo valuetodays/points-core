@@ -90,6 +90,22 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
                         AND available>=0 AND pending>=0 AND frozen>=0 AND consumed>=0 AND expired>=0 AND revoked>=0))
                 ) STRICT
                 """);
+            s.executeUpdate("""
+                CREATE TABLE IF NOT EXISTS marketing_reward_partial_authorization (
+                    domain TEXT NOT NULL, fact_id TEXT NOT NULL,
+                    original_domain TEXT NOT NULL, original_fact_id TEXT NOT NULL, campaign_id TEXT NOT NULL,
+                    units INTEGER NOT NULL CHECK(units>0), scale INTEGER NOT NULL CHECK(scale BETWEEN 0 AND 18),
+                    receipt_id TEXT UNIQUE,
+                    PRIMARY KEY(domain,fact_id),
+                    FOREIGN KEY(domain,fact_id) REFERENCES marketing_event_fact(domain,fact_id),
+                    FOREIGN KEY(original_domain,original_fact_id,campaign_id)
+                        REFERENCES marketing_reward_completion(domain,fact_id,campaign_id)
+                ) STRICT
+                """);
+            s.executeUpdate("""
+                CREATE INDEX IF NOT EXISTS marketing_reward_partial_target ON marketing_reward_partial_authorization
+                (original_domain,original_fact_id,campaign_id)
+                """);
         } catch (SQLException ex) {
             throw failure(ex);
         }
@@ -97,22 +113,136 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
 
     @Override
     public EventReceiptResult recordPartialAuthorization(BusinessEvent event,BusinessEvent.FactIdentity original,String campaignId,Quantity quantity) {
-        throw new EventException("PARTIAL_NOT_IMPLEMENTED");
+        return receipts.receiveWith(event,(c,result)->{
+            if (result.disposition()!=RECEIVED) {
+                var saved=partialAuthorization(c,event.fact());
+                if (!saved.original().equals(original) || !saved.campaignId().equals(campaignId) || !saved.quantity().equals(quantity)) {
+                    throw new EventException("REWARD_REVOCATION_MISMATCH");
+                }
+                return result;
+            }
+            var plan=selection(c,original,campaignId).plan();
+            if (!plan.beneficiaryId().equals(event.beneficiaryId()) || !plan.accountId().equals(event.accountId())) {
+                throw new EventException("CORRECTION_ORIGINAL_MISMATCH");
+            }
+            var responsibility=responsibility(c,original,campaignId);
+            var prior=readFullRevocation(c,original,campaignId);
+            if (prior==null || prior.state()!=RewardRevocationResult.State.WAIT_COORDINATION) {
+                throw new EventException("REWARD_NOT_WAITING_COORDINATION");
+            }
+            if (quantity.scale()!=responsibility.original().scale() || quantity.units()<=0
+                    || quantity.units()>=responsibility.original().units() || quantity.units()>responsibility.remaining().units()) {
+                throw new EventException("INVALID_PARTIAL_QUANTITY");
+            }
+            try (var insert=c.prepareStatement("""
+                    INSERT INTO marketing_reward_partial_authorization(domain,fact_id,original_domain,original_fact_id,campaign_id,units,scale)
+                    VALUES (?,?,?,?,?,?,?)
+                    """)) {
+                bind(insert,event.fact());
+                insert.setString(3,original.domain());
+                insert.setString(4,original.factId());
+                insert.setString(5,campaignId);
+                insert.setLong(6,quantity.units());
+                insert.setInt(7,quantity.scale());
+                insert.executeUpdate();
+            }
+            return result;
+        });
     }
 
     @Override
     public PartialAuthorization partialAuthorization(BusinessEvent.FactIdentity authorization) {
-        throw new EventException("PARTIAL_NOT_IMPLEMENTED");
+        return fulfillmentWrite(c->partialAuthorization(c,authorization));
+    }
+
+    private static PartialAuthorization partialAuthorization(Connection c,BusinessEvent.FactIdentity authorization) throws SQLException {
+        try (var query=c.prepareStatement("""
+                SELECT original_domain,original_fact_id,campaign_id,units,scale,receipt_id
+                FROM marketing_reward_partial_authorization WHERE domain=? AND fact_id=?
+                """)) {
+            bind(query,authorization);
+            try (var rows=query.executeQuery()) {
+                if (!rows.next()) {
+                    throw new EventException("PARTIAL_AUTHORIZATION_NOT_FOUND");
+                }
+                return new PartialAuthorization(authorization,new BusinessEvent.FactIdentity(rows.getString(1),rows.getString(2)),
+                        rows.getString(3),new Quantity(rows.getLong(4),rows.getInt(5)),rows.getString(6));
+            }
+        }
     }
 
     @Override
     public void recordPartialSuccess(BusinessEvent.FactIdentity authorization,String receiptId) {
-        throw new EventException("PARTIAL_NOT_IMPLEMENTED");
+        fulfillmentWrite(c->{
+            var saved=partialAuthorization(c,authorization);
+            if (receiptId==null || receiptId.isBlank()) {
+                throw new EventException("REWARD_REVOCATION_MISMATCH");
+            }
+            if (saved.receiptId()!=null) {
+                if (!saved.receiptId().equals(receiptId)) {
+                    throw new EventException("REWARD_REVOCATION_MISMATCH");
+                }
+                return null;
+            }
+            var responsibility=responsibility(c,saved.original(),saved.campaignId());
+            if (saved.quantity().scale()!=responsibility.remaining().scale()
+                    || saved.quantity().units()>responsibility.remaining().units()) {
+                throw new EventException("REWARD_REVOCATION_MISMATCH");
+            }
+            try (var update=c.prepareStatement("""
+                    UPDATE marketing_reward_partial_authorization SET receipt_id=? WHERE domain=? AND fact_id=? AND receipt_id IS NULL
+                    """)) {
+                update.setString(1,receiptId);
+                update.setString(2,authorization.domain());
+                update.setString(3,authorization.factId());
+                if (update.executeUpdate()!=1) {
+                    throw new EventException("EVENT_STORAGE_FAILURE");
+                }
+            }
+            return null;
+        });
     }
 
     @Override
     public Responsibility responsibility(BusinessEvent.FactIdentity fact,String campaignId) {
-        throw new EventException("PARTIAL_NOT_IMPLEMENTED");
+        return fulfillmentWrite(c->responsibility(c,fact,campaignId));
+    }
+
+    private static Responsibility responsibility(Connection c,BusinessEvent.FactIdentity fact,String campaignId) throws SQLException {
+        var selection=selection(c,fact,campaignId);
+        var plan=selection.plan();
+        if (!corrected(c,fact,campaignId,plan.beneficiaryId(),plan.accountId())) {
+            throw new EventException("CORRECTION_NOT_FOUND");
+        }
+        if (selection.state()!=SUCCEEDED || completion(c,fact,campaignId)==null) {
+            throw new EventException("REWARD_NOT_GRANTED");
+        }
+        var original=plan.item().quantity();
+        long partial=0;
+        try (var query=c.prepareStatement("""
+                SELECT units,scale FROM marketing_reward_partial_authorization
+                WHERE original_domain=? AND original_fact_id=? AND campaign_id=? AND receipt_id IS NOT NULL
+                """)) {
+            bind(query,fact);
+            query.setString(3,campaignId);
+            try (var rows=query.executeQuery()) {
+                while (rows.next()) {
+                    long units=rows.getLong(1);
+                    if (rows.getInt(2)!=original.scale() || units<=0 || units>original.units()-partial) {
+                        throw new EventException("REWARD_REVOCATION_MISMATCH");
+                    }
+                    partial+=units;
+                }
+            }
+        }
+        var full=readFullRevocation(c,fact,campaignId);
+        if (full!=null && full.state()==RewardRevocationResult.State.REVOKED) {
+            if (partial!=0) {
+                throw new EventException("REWARD_REVOCATION_MISMATCH");
+            }
+            partial=original.units();
+        }
+        return new Responsibility(original,new Quantity(partial,original.scale()),new Quantity(original.units()-partial,original.scale()));
     }
 
     @Override
