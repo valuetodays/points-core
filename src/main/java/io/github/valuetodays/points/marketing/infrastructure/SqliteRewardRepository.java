@@ -3,6 +3,7 @@ package io.github.valuetodays.points.marketing.infrastructure;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import io.github.valuetodays.points.application.GrantItem;
+import io.github.valuetodays.points.application.Correction;
 import io.github.valuetodays.points.application.GrantReceipt;
 import io.github.valuetodays.points.domain.*;
 import io.github.valuetodays.points.marketing.application.*;
@@ -75,6 +76,20 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
                 CREATE INDEX IF NOT EXISTS marketing_reward_correction_target
                 ON marketing_reward_correction(original_domain,original_fact_id,campaign_id)
                 """);
+            s.executeUpdate("""
+                CREATE TABLE IF NOT EXISTS marketing_reward_revocation (
+                    domain TEXT NOT NULL, fact_id TEXT NOT NULL, campaign_id TEXT NOT NULL,
+                    receipt_id TEXT UNIQUE,
+                    available INTEGER, pending INTEGER, frozen INTEGER, consumed INTEGER, expired INTEGER, revoked INTEGER,
+                    PRIMARY KEY(domain,fact_id,campaign_id),
+                    FOREIGN KEY(domain,fact_id,campaign_id) REFERENCES marketing_reward_completion(domain,fact_id,campaign_id),
+                    CHECK((receipt_id IS NOT NULL AND available IS NULL AND pending IS NULL AND frozen IS NULL
+                        AND consumed IS NULL AND expired IS NULL AND revoked IS NULL)
+                        OR (receipt_id IS NULL AND available IS NOT NULL AND pending IS NOT NULL AND frozen IS NOT NULL
+                        AND consumed IS NOT NULL AND expired IS NOT NULL AND revoked IS NOT NULL
+                        AND available>=0 AND pending>=0 AND frozen>=0 AND consumed>=0 AND expired>=0 AND revoked>=0))
+                ) STRICT
+                """);
         } catch (SQLException ex) {
             throw failure(ex);
         }
@@ -82,7 +97,98 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
 
     @Override
     public RewardRevocationResult readFullRevocation(BusinessEvent.FactIdentity fact,String campaignId) {
-        throw new EventException("REVOCATION_NOT_IMPLEMENTED");
+        return fulfillmentWrite(c->readFullRevocation(c,fact,campaignId));
+    }
+
+    private static RewardRevocationResult readFullRevocation(Connection c,BusinessEvent.FactIdentity fact,String campaignId) throws SQLException {
+        try (var query=c.prepareStatement("""
+                SELECT receipt_id,available,pending,frozen,consumed,expired,revoked FROM marketing_reward_revocation
+                WHERE domain=? AND fact_id=? AND campaign_id=?
+                """)) {
+            bind(query,fact);
+            query.setString(3,campaignId);
+            try (var rows=query.executeQuery()) {
+                if (!rows.next()) {
+                    return null;
+                }
+                var quantity=selection(c,fact,campaignId).plan().item().quantity();
+                var link=completion(c,fact,campaignId);
+                if (link==null) {
+                    throw new EventException("REWARD_COMPLETION_NOT_FOUND");
+                }
+                String receipt=rows.getString(1);
+                if (receipt!=null) {
+                    return new RewardRevocationResult(quantity,receipt,null);
+                }
+                int scale=quantity.scale();
+                var current=new Correction.Revocable(link.batchId(),new Quantity(rows.getLong(2),scale),
+                        new Quantity(rows.getLong(3),scale),new Quantity(rows.getLong(4),scale),new Quantity(rows.getLong(5),scale),
+                        new Quantity(rows.getLong(6),scale),new Quantity(rows.getLong(7),scale));
+                return new RewardRevocationResult(quantity,null,new Correction.Shortfall(link.batchId(),quantity,current));
+            }
+        }
+    }
+
+    @Override
+    public RewardRevocationResult recordFullRevocation(BusinessEvent.FactIdentity fact,String campaignId,RewardRevocationResult result) {
+        return fulfillmentWrite(c->{
+            var selection=selection(c,fact,campaignId);
+            var plan=selection.plan();
+            var link=completion(c,fact,campaignId);
+            if (selection.state()!=SUCCEEDED || link==null || !corrected(c,fact,campaignId,plan.beneficiaryId(),plan.accountId())
+                    || !plan.item().quantity().equals(result.requested())) {
+                throw new EventException("REWARD_REVOCATION_MISMATCH");
+            }
+            var prior=readFullRevocation(c,fact,campaignId);
+            if (prior!=null && prior.state()==RewardRevocationResult.State.REVOKED) {
+                // Concurrent rejected attempts must never overwrite an already saved success.
+                if (result.receiptId()!=null && !prior.receiptId().equals(result.receiptId())) {
+                    throw new EventException("REWARD_REVOCATION_MISMATCH");
+                }
+                return prior;
+            }
+            var shortage=result.shortfall();
+            if ((result.receiptId()==null)==(shortage==null)) {
+                throw new EventException("REWARD_REVOCATION_MISMATCH");
+            }
+            try (var statement=c.prepareStatement("""
+                    INSERT INTO marketing_reward_revocation(domain,fact_id,campaign_id,receipt_id,available,pending,frozen,consumed,expired,revoked)
+                    VALUES (?,?,?,?,?,?,?,?,?,?)
+                    ON CONFLICT(domain,fact_id,campaign_id) DO UPDATE SET receipt_id=excluded.receipt_id,
+                    available=excluded.available,pending=excluded.pending,frozen=excluded.frozen,consumed=excluded.consumed,
+                    expired=excluded.expired,revoked=excluded.revoked
+                    """)) {
+                bind(statement,fact);
+                statement.setString(3,campaignId);
+                statement.setString(4,result.receiptId());
+                if (shortage==null) {
+                    for (int i=5;i<=10;i++) {
+                        statement.setNull(i,Types.BIGINT);
+                    }
+                } else {
+                    if (!link.batchId().equals(shortage.batchId()) || !result.requested().equals(shortage.requested())
+                            || !link.batchId().equals(shortage.current().batchId())) {
+                        throw new EventException("REWARD_REVOCATION_MISMATCH");
+                    }
+                    var current=shortage.current();
+                    var components=List.of(current.available(),current.pending(),current.frozen(),current.consumed(),current.expired(),current.revoked());
+                    long total=0;
+                    for (int i=0;i<components.size();i++) {
+                        var component=components.get(i);
+                        if (component.scale()!=result.requested().scale()) {
+                            throw new EventException("REWARD_REVOCATION_MISMATCH");
+                        }
+                        total=Math.addExact(total,component.units());
+                        statement.setLong(i+5,component.units());
+                    }
+                    if (total!=result.requested().units() || current.remaining().units()>=total) {
+                        throw new EventException("REWARD_REVOCATION_MISMATCH");
+                    }
+                }
+                statement.executeUpdate();
+            }
+            return result;
+        });
     }
 
     @Override
