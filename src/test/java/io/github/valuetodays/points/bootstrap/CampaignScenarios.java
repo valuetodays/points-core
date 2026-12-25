@@ -71,12 +71,16 @@ final class CampaignScenarios {
         var given = scenario.given();
         fields(given, Set.of("eventType", "units", "scale", "startsAt", "endsAt", "at"));
         fields(scenario.then(), Set.of("problems", "proposedStatus"));
+        var eventType = given.required("eventType");
+        if (!eventType.isTextual() && !eventType.isNull()) {
+            throw new IllegalArgumentException("Expected event type text or null");
+        }
         var units = given.required("units");
         var scale = given.required("scale");
         if (!units.isIntegralNumber() || !units.canConvertToLong() || !scale.isIntegralNumber() || !scale.canConvertToInt()) {
             throw new IllegalArgumentException("Invalid integral reward");
         }
-        var config = new CampaignConfig(given.required("eventType").textValue(), units.longValue(),
+        var config = new CampaignConfig(eventType.textValue(), units.longValue(),
                 scale.intValue(), time(given, "startsAt"), time(given, "endsAt"));
         var at = time(given, "at");
         var campaign = new Campaign(scenario.id());
@@ -94,7 +98,11 @@ final class CampaignScenarios {
             expected.add(problem.textValue());
         }
         assertEquals(expected, preview.problems());
-        assertEquals(scenario.then().required("proposedStatus").textValue(),
+        var expectedStatus = scenario.then().required("proposedStatus");
+        if (!expectedStatus.isTextual() && !expectedStatus.isNull()) {
+            throw new IllegalArgumentException("Expected status text or null");
+        }
+        assertEquals(expectedStatus.textValue(),
                 preview.proposedStatus() == null ? null : preview.proposedStatus().name());
         assertEquals(1L, campaign.version());
         assertEquals(0, campaign.revisions().size());

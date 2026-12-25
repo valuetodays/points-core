@@ -53,3 +53,7 @@ S 展示账户可用、待生效、冻结及每个批次消费/待生效/可用/
 ## MKT-01B1 campaign.lifecycle
 
 给定 startsAt、endsAt、publishedAt、operations（action 为 pause/resume/end、at 为 UTC 微秒时刻）、queries（按序待查绝对时刻）。when.action 为 campaign.lifecycle，then.statuses 为相同长度的预期状态列表（DRAFT/SCHEDULED/ACTIVE/PAUSED/ENDED）。操作依输入顺序以固定测试授权主体执行，查询历史状态不产生变更。自然结束优先于暂停；恢复不改变窗口；无积分发放或事件受理。
+
+## MKT-01B2 campaign.preview
+
+给定 eventType（字符串或 null）、units（signed 64-bit 整数）、scale（整数）、startsAt/endsAt/at（UTC 微秒时刻），when.action 为 campaign.preview；then.problems 为按稳定顺序返回的配置问题码数组，then.proposedStatus 为拟发布状态或 null。夹具仅保存草稿后调用领域预览；断言版本和发布记录不变。未注册事件及授权由应用层测试单独验证。本阶段不模拟资格、预算、积分发放。
