@@ -17,10 +17,11 @@ import static io.github.valuetodays.points.marketing.domain.EventReceiptResult.D
 public final class SqliteRewardRepository implements RewardIntakeRepository {
     private static final ObjectMapper JSON=new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private final SqliteQualificationRepository qualifications;
+    private final SqliteEventReceiptRepository receipts;
 
     public SqliteRewardRepository(Path db,Clock clock) {
         qualifications=new SqliteQualificationRepository(db,clock);
-        var receipts=new SqliteEventReceiptRepository(db,clock);
+        receipts=new SqliteEventReceiptRepository(db,clock);
         try (var c=receipts.connect();var s=c.createStatement()) {
             s.executeUpdate("""
                 CREATE TABLE IF NOT EXISTS marketing_reward_plan (
@@ -67,6 +68,77 @@ public final class SqliteRewardRepository implements RewardIntakeRepository {
             store(c,q.receipt().event().fact(),selections);
             return new RewardIntakeResult(q,selections);
         });
+    }
+
+
+    /**
+     * Internal persistence input, not evidence in itself. CONFIRMED_TERMINATED_UNGRANTED
+     * requires authoritative proof of no grant, no in-flight or possible late submission,
+     * and permanent termination. The future fulfillment coordinator must establish that
+     * proof before calling this method; a timeout or absent lookup is only UNKNOWN.
+     */
+    public enum TrustedOutcome { UNKNOWN, SUCCEEDED, CONFIRMED_TERMINATED_UNGRANTED }
+
+    /** Record a trusted conclusion on an existing selected reward, never a new grant. */
+    public RewardIntakeResult.State recordTrustedOutcome(BusinessEvent.FactIdentity fact,String campaignId,TrustedOutcome outcome) {
+        if (fact==null || fact.domain()==null || fact.domain().isBlank()
+                || fact.factId()==null || fact.factId().isBlank() || campaignId==null || campaignId.isBlank() || outcome==null) {
+            throw new EventException("INVALID_REWARD_OUTCOME");
+        }
+        var target=switch (outcome) {
+            case UNKNOWN -> UNKNOWN;
+            case SUCCEEDED -> SUCCEEDED;
+            case CONFIRMED_TERMINATED_UNGRANTED -> FAILED_FINAL;
+        };
+        // A single persisted state determines both budget and frequency occupation.
+        // Use the same SQLite writer lock as intake and campaign budget publication.
+        try (var c=receipts.connect();var transaction=c.createStatement()) {
+            transaction.execute("BEGIN IMMEDIATE");
+            try {
+                RewardIntakeResult.State current;
+                try (var query=c.prepareStatement("""
+                        SELECT state FROM marketing_reward_selection WHERE domain=? AND fact_id=? AND campaign_id=?
+                        """)) {
+                    bind(query,fact);
+                    query.setString(3,campaignId);
+                    try (var rows=query.executeQuery()) {
+                        if (!rows.next()) {
+                            throw new EventException("REWARD_SELECTION_NOT_FOUND");
+                        }
+                        current=RewardIntakeResult.State.valueOf(rows.getString(1));
+                    }
+                }
+                if (current!=target) {
+                    if (current!=PENDING && current!=UNKNOWN) {
+                        throw new EventException("REWARD_OUTCOME_CONFLICT");
+                    }
+                    try (var update=c.prepareStatement("""
+                            UPDATE marketing_reward_selection SET state=?
+                            WHERE domain=? AND fact_id=? AND campaign_id=? AND state=?
+                            """)) {
+                        update.setString(1,target.name());
+                        update.setString(2,fact.domain());
+                        update.setString(3,fact.factId());
+                        update.setString(4,campaignId);
+                        update.setString(5,current.name());
+                        if (update.executeUpdate()!=1) {
+                            throw new EventException("EVENT_STORAGE_FAILURE");
+                        }
+                    }
+                }
+                transaction.execute("COMMIT");
+                return target;
+            } catch (SQLException | RuntimeException | Error ex) {
+                try {
+                    transaction.execute("ROLLBACK");
+                } catch (SQLException rollbackFailure) {
+                    ex.addSuppressed(rollbackFailure);
+                }
+                throw ex;
+            }
+        } catch (SQLException ex) {
+            throw failure(ex);
+        }
     }
 
     /** Shared with publication within its existing writer transaction. */

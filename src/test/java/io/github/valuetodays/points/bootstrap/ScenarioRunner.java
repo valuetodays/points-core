@@ -80,7 +80,7 @@ final class ScenarioRunner {
             RewardConcurrencyScenarios.execute(scenario,db);
             return;
         }
-        if ("reward.intake".equals(action)) {
+        if ("reward.intake".equals(action) || "reward.outcome".equals(action)) {
             RewardIntakeScenarios.execute(scenario,db);
             return;
         }

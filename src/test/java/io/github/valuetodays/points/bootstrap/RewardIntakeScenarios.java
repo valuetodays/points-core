@@ -32,7 +32,17 @@ final class RewardIntakeScenarios {
         admin.createDraft("a",cfg,"ops","draft");
         admin.publish("a",1,"ops","publish");
         var actual=new ArrayList<String>();
-        for (var row:given.required("events")) {
+        for (var row:given.required(given.has("steps")?"steps":"events")) {
+            if (row.has("outcome")) {
+                try {
+                    var repo=new SqliteRewardRepository(db,clock);
+                    actual.add(repo.recordTrustedOutcome(new BusinessEvent.FactIdentity("registration",row.required("fact").textValue()),"a",
+                            SqliteRewardRepository.TrustedOutcome.valueOf(row.required("outcome").textValue())).name());
+                } catch (EventException ex) {
+                    actual.add(ex.code());
+                }
+                continue;
+            }
             var intake=new PersistentRewardIntake(new BusinessEventValidator((s,e)->true,clock,List.of(schema)),
                     new SqliteRewardRepository(db,clock));
             var submission=new EventSubmission(row.required("message").textValue(),"registration",row.required("fact").textValue(),

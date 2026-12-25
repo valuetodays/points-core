@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-outcome-success",
+  "description": "Trusted reward outcome and persisted occupation",
+  "given": {
+    "budget": 100,
+    "once": true,
+    "steps": [
+      {
+        "message": "m",
+        "fact": "f",
+        "beneficiary": "b",
+        "account": "a"
+      },
+      {
+        "fact": "f",
+        "outcome": "SUCCEEDED"
+      },
+      {
+        "fact": "f",
+        "outcome": "SUCCEEDED"
+      },
+      {
+        "fact": "f",
+        "outcome": "CONFIRMED_TERMINATED_UNGRANTED"
+      },
+      {
+        "fact": "f",
+        "outcome": "UNKNOWN"
+      },
+      {
+        "message": "alias",
+        "fact": "f",
+        "beneficiary": "b",
+        "account": "a"
+      },
+      {
+        "message": "same",
+        "fact": "same",
+        "beneficiary": "b",
+        "account": "different"
+      },
+      {
+        "message": "other",
+        "fact": "other",
+        "beneficiary": "other",
+        "account": "other"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.outcome"
+  },
+  "then": {
+    "results": [
+      "RECEIVED:a:PENDING",
+      "SUCCEEDED",
+      "SUCCEEDED",
+      "REWARD_OUTCOME_CONFLICT",
+      "REWARD_OUTCOME_CONFLICT",
+      "FACT_REPLAY:a:SUCCEEDED",
+      "RECEIVED:",
+      "RECEIVED:a:BUDGET_INSUFFICIENT"
+    ]
+  }
+}

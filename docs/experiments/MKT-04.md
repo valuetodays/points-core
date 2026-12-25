@@ -51,3 +51,11 @@
 - 发布预算从 100 下调至 0 与首次受理同时竞争：允许任一合法串行顺序。若发布先成功，新受理保留预算不足拒绝；若占用先成功，发布拒绝 BUDGET_BELOW_OCCUPIED 且保留原已发布配置及草稿。均检查实际发布历史、原事件奖励版本和数量。测试不要求某一线程获胜，也不声称单轮必然覆盖两种调度顺序；B1 的顺序测试另覆盖历史下调保护。
 - 3 个独立 JSON 场景分别验证真实多连接预算/次数竞争与双层重放；将结果作为无序多重集比较，核对 SQLite PENDING 数量与占用总额。Java 以启动闩锁协调，不靠 sleep；B1 已有第二选择故障注入全事务回滚。此为正确性回归而非吞吐/压力测试。
 - [首次测试 CI #235](https://github.com/valuetodays/points-core/actions/runs/51798259316)：562/562，零失败、错误、跳过，Maven 17.766 秒；SqliteRewardRepositoryTest 12/12，ScenarioRunnerTest 218/218。B1 已有 RED #231；B2 仅增加验证，首次通过，无生产代码变更。最终 PR/Main CI 见对应 PR / Issue #20。C 仍待实施确定未到账安全释放及阶段验收；实际核心调用留 MKT-05。
+
+## C 确定终止的安全释放
+
+- 不增加释放流水、余额表或新的数据库字段。稳定奖励身份为事实域/事实 ID/活动 ID；同一选择行在 BEGIN IMMEDIATE（与受理和预算发布相同写锁）内读取当前状态并更新。PENDING/UNKNOWN 可记录 UNKNOWN、SUCCEEDED 或 FAILED_FINAL；相同状态重复请求无写入；SUCCEEDED/FAILED_FINAL 终态不允许互换或退回 UNKNOWN，预算拒绝不可转成实际奖励，缺失选择不创建。失败回滚，状态值是预算和频次的唯一占用依据，FAILED_FINAL 同时排除两者，无重复返还或负数余额。
+- recordTrustedOutcome 是供后续内部履约协调器使用的存储契约，而非对外业务 API 或真实性证明。CONFIRMED_TERMINATED_UNGRANTED 仅可由已证明未到账、无正在进行/可能迟到提交且永久终止的可信结论调用；超时、查无记录、未知只允许 UNKNOWN。真实证据取得、稳定核心请求、任务执行和提交协调均留 MKT-05；本阶段测试直接注入可信结论，不调用核心，不宣称解决真实跨域恢复。
+- 原资格、奖励选择、数量/期限/来源及目标账户不变；受理重放返回同一原计划及当前持久化履约状态，不重新选择活动、复活原空计划、恢复预算拒绝或切换互斥候补。成功后撤销不回补（撤销本身后续实现）。新的独立事实才可使用释放后的额度与次数；活动发布下调读取真实剩余占用。
+- 6 项 Java + 3 个独立 JSON 首先 RED，[CI #240](https://github.com/valuetodays/points-core/actions/runs/51799231231) 571 项，562 原通过、9 项预期失败（2 failures、7 errors、0 skipped）；追加独立叠加和互斥不回退 Java 测试。真实 SQLite 复开、重复终止、UNKNOWN 保留、成功终态、缺失/拒绝、写入故障与发布、并发释放/受理、矛盾终态争抢。并发允许任一合法串行结果，非压力测试。
+- [MKT-04 验收矩阵](../acceptance/marketing-mkt-04.md)；最终 GREEN/合并/Main CI 以相应 PR / Issue #20 核查结果为准。

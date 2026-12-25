@@ -172,3 +172,7 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-04B2 — 多连接并发占用及重放验收
 
 基线 [Main #234](https://github.com/valuetodays/points-core/actions/runs/51796822145) 554/554。新增 5 项真实 SQLite Java 并发测试 + 3 项独立 JSON 场景；最后一份预算、同受益人不同账户次数争抢、消息/事实并发重放、发布下调与受理竞争、冲突事实。使用启动闩锁和独立连接，不依赖固定赢家或 sleep；核对真实持久化头、选择、消息及占用。[首次测试 CI #235](https://github.com/valuetodays/points-core/actions/runs/51798259316) 562/562，零失败、错误、跳过（Maven 17.766s；SQLite 奖励测试 12 项、JSON 场景 218 项）。B1 已有 RED，B2 是既有实现的补充回归，首次即通过，不制造 RED 或修改生产代码。最终 PR/Main CI 见对应 PR / Issue #20。下一步 C 安全释放及阶段验收，真正核心发放仍留 MKT-05。
+
+## MKT-04C — 确定终止安全释放及阶段验收
+
+基线 [Main #238](https://github.com/valuetodays/points-core/actions/runs/51798574074) 562/562，PR #45 合并 main bb96318749a89952b80b848cc74a774674d0da2f。6 项 Java + 3 个独立 JSON，[RED #240](https://github.com/valuetodays/points-core/actions/runs/51799231231) 实测 571 项，562 原通过、9 项预期未实现失败（2 failures、7 errors、0 skipped）。追加 1 项独立叠加/互斥不回退回归。原选择同一 SQLite 写锁下记录可信 UNKNOWN/SUCCEEDED/确定终止未发；FAILED_FINAL 排除预算/次数，重复同终态无操作、冲突终态拒绝，原计划/拒绝/空计划不重算。没有实际发放或外部结果验证入口，真实恢复/证明留 MKT-05。正式[阶段验收矩阵](docs/acceptance/marketing-mkt-04.md)，最终 GREEN/合并/Main CI 见对应 PR / Issue #20。核心生产代码不变。

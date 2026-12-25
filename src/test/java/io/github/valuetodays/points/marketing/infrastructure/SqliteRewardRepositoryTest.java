@@ -326,4 +326,144 @@ class SqliteRewardRepositoryTest {
         assertEquals(1,count("marketing_reward_selection"));
         assertEquals(100,occupiedUnits());
     }
+    private RewardIntakeResult.State outcome(String fact,String campaign,SqliteRewardRepository.TrustedOutcome outcome) {
+        return new SqliteRewardRepository(db(),clock(T.plusSeconds(2)))
+                .recordTrustedOutcome(new BusinessEvent.FactIdentity("registration",fact),campaign,outcome);
+    }
+
+    @Test void confirmedTerminationReleasesBudgetAndFrequencyButNeverReplansOldFacts() throws Exception {
+        publish("a",config("a",100,100L,true,null,0));
+        var first=receive("m1","f1","b","a1").selections().getFirst();
+        assertEquals(PENDING,first.state());
+        assertTrue(receive("m2","f2","b","a2").selections().isEmpty());
+        assertEquals(BUDGET_INSUFFICIENT,receive("m3","f3","other","a3").selections().getFirst().state());
+        assertEquals(FAILED_FINAL,outcome("f1","a",SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED));
+        assertEquals(FAILED_FINAL,outcome("f1","a",SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED));
+        var replay=receive("alias","f1","b","a1").selections().getFirst();
+        assertEquals(first.plan(),replay.plan());
+        assertEquals(FAILED_FINAL,replay.state());
+        assertTrue(receive("m2","f2","b","a2").selections().isEmpty());
+        assertEquals(BUDGET_INSUFFICIENT,receive("m3","f3","other","a3").selections().getFirst().state());
+        assertEquals(PENDING,receive("m4","f4","b","newAccount").selections().getFirst().state());
+        assertEquals(BUDGET_INSUFFICIENT,receive("m5","f5","other","a3").selections().getFirst().state());
+        assertEquals(100,occupiedUnits());
+        assertEquals(4,count("marketing_reward_selection"));
+    }
+
+    @Test void unknownAndSuccessRetainOccupationAndSuccessCannotBeReleased() {
+        publish("a",config("a",100,100L,true,null,0));
+        receive("m","f","b","a");
+        assertEquals(UNKNOWN,outcome("f","a",SqliteRewardRepository.TrustedOutcome.UNKNOWN));
+        assertEquals(UNKNOWN,outcome("f","a",SqliteRewardRepository.TrustedOutcome.UNKNOWN));
+        assertEquals(UNKNOWN,receive("m","f","b","a").selections().getFirst().state());
+        assertTrue(receive("m2","f2","b","different").selections().isEmpty());
+        assertEquals(BUDGET_INSUFFICIENT,receive("m3","f3","other","a3").selections().getFirst().state());
+        assertEquals(SUCCEEDED,outcome("f","a",SqliteRewardRepository.TrustedOutcome.SUCCEEDED));
+        assertEquals(SUCCEEDED,outcome("f","a",SqliteRewardRepository.TrustedOutcome.SUCCEEDED));
+        assertEquals("REWARD_OUTCOME_CONFLICT",assertThrows(EventException.class,()->outcome("f","a",
+                SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED)).code());
+        assertEquals("REWARD_OUTCOME_CONFLICT",assertThrows(EventException.class,()->outcome("f","a",
+                SqliteRewardRepository.TrustedOutcome.UNKNOWN)).code());
+        assertEquals(SUCCEEDED,receive("alias","f","b","a").selections().getFirst().state());
+        assertTrue(receive("m4","f4","b","different").selections().isEmpty());
+        assertEquals(BUDGET_INSUFFICIENT,receive("m5","f5","other","a3").selections().getFirst().state());
+    }
+
+    @Test void unknownCanBeFinalizedAndOnlySelectedRewardCanChange() {
+        publish("a",config("a",100,100L,false,null,0));
+        publish("b",config("b",100,0L,false,null,0));
+        receive("m","f","b","a");
+        assertEquals("REWARD_SELECTION_NOT_FOUND",assertThrows(EventException.class,()->outcome("missing","a",
+                SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED)).code());
+        assertEquals("REWARD_OUTCOME_CONFLICT",assertThrows(EventException.class,()->outcome("f","b",
+                SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED)).code());
+        assertEquals(UNKNOWN,outcome("f","a",SqliteRewardRepository.TrustedOutcome.UNKNOWN));
+        assertEquals(FAILED_FINAL,outcome("f","a",SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED));
+        assertEquals("REWARD_OUTCOME_CONFLICT",assertThrows(EventException.class,()->outcome("f","a",
+                SqliteRewardRepository.TrustedOutcome.SUCCEEDED)).code());
+        assertEquals(List.of(FAILED_FINAL,BUDGET_INSUFFICIENT),receive("alias","f","b","a").selections()
+                .stream().map(RewardIntakeResult.Selection::state).toList());
+    }
+
+    @Test void failedReleaseWriteRollsBackAndPublicationUsesActualRemainingOccupation() throws Exception {
+        publish("a",config("a",100,100L,false,null,0));
+        receive("m","f","b","a");
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+db());var s=c.createStatement()) {
+            s.executeUpdate("CREATE TRIGGER fail_release BEFORE UPDATE OF state ON marketing_reward_selection BEGIN SELECT RAISE(ABORT,'injected'); END");
+        }
+        assertEquals("EVENT_STORAGE_FAILURE",assertThrows(EventException.class,()->outcome("f","a",
+                SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED)).code());
+        assertEquals(PENDING,receive("m","f","b","a").selections().getFirst().state());
+        var edit=admin(T.plusSeconds(2));
+        edit.saveDraft("a",config("a",100,0L,false,null,0),2,"ops","lower");
+        assertEquals("BUDGET_BELOW_OCCUPIED",assertThrows(CampaignException.class,()->edit.publish("a",3,"ops","publish")).code());
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+db());var s=c.createStatement()) {
+            s.executeUpdate("DROP TRIGGER fail_release");
+        }
+        assertEquals(FAILED_FINAL,outcome("f","a",SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED));
+        edit.publish("a",3,"ops","publish");
+        assertEquals(0L,new SqliteCampaignRepository(db()).find("a").orElseThrow().revisions().getLast().config().budgetMaximumUnits());
+    }
+
+    @Test void concurrentFinalizationAndNewIntakeNeverDoubleRelease() throws Exception {
+        publish("a",config("a",100,100L,false,null,0));
+        receive("m","f","b","a");
+        var jobs=new ArrayList<Callable<String>>();
+        for (int i=0;i<4;i++) {
+            jobs.add(()->outcome("f","a",SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED).name());
+        }
+        for (int i=0;i<4;i++) {
+            int n=i;
+            jobs.add(()->receive("m"+n,"new"+n,"b"+n,"a"+n).selections().getFirst().state().name());
+        }
+        var outcomes=race(jobs);
+        assertEquals(4,outcomes.stream().filter("FAILED_FINAL"::equals).count());
+        assertTrue(outcomes.stream().filter("PENDING"::equals).count()<=1);
+        // Even if all racing candidates preceded release, a fresh one can use at most the one released allocation.
+        var later=receive("later","later","another","another").selections().getFirst().state();
+        assertTrue(later==PENDING || later==BUDGET_INSUFFICIENT);
+        assertEquals(100,occupiedUnits());
+        assertEquals(FAILED_FINAL,receive("m","f","b","a").selections().getFirst().state());
+    }
+
+    @Test void contradictoryConcurrentTerminalOutcomesCannotBothSucceed() throws Exception {
+        publish("a",config("a",100,100L,false,null,0));
+        receive("m","f","b","a");
+        var jobs=new ArrayList<Callable<String>>();
+        for (var target:List.of(SqliteRewardRepository.TrustedOutcome.SUCCEEDED,
+                SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED)) {
+            jobs.add(()->{
+                try {
+                    return outcome("f","a",target).name();
+                } catch (EventException ex) {
+                    return ex.code();
+                }
+            });
+        }
+        var outcomes=race(jobs);
+        assertEquals(1,outcomes.stream().filter("REWARD_OUTCOME_CONFLICT"::equals).count());
+        var current=receive("m","f","b","a").selections().getFirst().state();
+        assertTrue(current==SUCCEEDED || current==FAILED_FINAL);
+        assertTrue(outcomes.contains(current.name()));
+        assertEquals(current==SUCCEEDED?BUDGET_INSUFFICIENT:PENDING,
+                receive("next","next","other","other").selections().getFirst().state());
+    }
+
+    @Test void releaseIsPerSelectedRewardWithoutExclusiveFallback() {
+        publish("a",config("a",100,100L,false,"g",10));
+        publish("b",config("b",100,100L,false,"g",1));
+        publish("c",config("c",100,100L,false,null,0));
+        var first=receive("m","f","b","a");
+        assertEquals(List.of("a","c"),first.selections().stream().map(s->s.plan().campaignId()).toList());
+        assertEquals(FAILED_FINAL,outcome("f","a",SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED));
+        var replay=receive("alias","f","b","a");
+        assertEquals(first.selections().stream().map(RewardIntakeResult.Selection::plan).toList(),
+                replay.selections().stream().map(RewardIntakeResult.Selection::plan).toList());
+        assertEquals(List.of(FAILED_FINAL,PENDING),replay.selections().stream().map(RewardIntakeResult.Selection::state).toList());
+        assertEquals("REWARD_SELECTION_NOT_FOUND",assertThrows(EventException.class,()->outcome("f","b",
+                SqliteRewardRepository.TrustedOutcome.SUCCEEDED)).code());
+        assertEquals(List.of(PENDING,BUDGET_INSUFFICIENT),receive("next","next","other","other").selections()
+                .stream().map(RewardIntakeResult.Selection::state).toList());
+    }
+
 }

@@ -144,3 +144,7 @@ given 为 budget（null 不限或非负 signed 64-bit 最小单位）、once（�
 ## MKT-04B2 reward.concurrentIntake
 
 沿用 reward.intake 的 given（budget、once、events），2～16 个事件以独立 SQLite 仓储/连接并发提交，使用统一启动闩锁及固定可信时钟。then.results 是同格式结果的无序多重集（保留重复项，不要求线程完成顺序或具体赢家）；then.occupiedUnits、then.pendingCount 是所有请求结束后实际 SQLite PENDING 选择的最小单位总额及行数。固定奖励 100、scale=0；场景覆盖预算最后一份、同受益人不同账户 ONCE、同事实双层消息/事实重放。仅用于正确性回归，不是并发性能测试；不实际发放或释放积分。
+
+## MKT-04C reward.outcome
+
+沿用 reward.intake 的 budget、once、固定夹具和结果格式，以 steps 代替 events。每步为同样的事件对象，或 {fact,outcome}（固定事实域 registration、活动 a）。outcome 为 UNKNOWN、SUCCEEDED、CONFIRMED_TERMINATED_UNGRANTED，表示测试夹具已取得可信结论，不模拟核心调用或验证外部证据。每步重开真实 SQLite；结论返回状态名（最后一种映射 FAILED_FINAL）或稳定错误码 REWARD_SELECTION_NOT_FOUND / REWARD_OUTCOME_CONFLICT。受理重放返回原选择及当前持久化状态，不重新匹配；空计划和 BUDGET_INSUFFICIENT 不复活。新事实实际检验释放后的频控/预算，未知/成功仍占用。此不是业务开放 API、任意释放权限或核心发放恢复实现。
