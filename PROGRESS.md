@@ -220,3 +220,7 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## 研发路线调整 — 先充值域，再邀请推广域（2026-12-26）
 
 MKT-07 已完成：PR #55 合并 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`，[Main CI #294](https://github.com/valuetodays/points-core/actions/runs/51818434360) 653/653，零失败、错误、跳过，Maven 24.723s；Issue #20 已关闭。所有者确认在已完成的核心域与营销域之后增加充值域（RECHARGE/RCH），再开展邀请推广域及跨领域综合验收。充值负责套餐、订单、可信支付事实、购买积分独立履约、充值赠送联动、退款关联撤销及对账，具体细则下一阶段集中确认；不建设真实支付渠道、货币账户、清结算或财务管理。见 [RCH-00](docs/experiments/RCH-00.md)。本轮仅更新正式规划，不新增生产代码、测试或已确认业务决策；下一步 RCH-00 具体场景及集中决策。
+
+## RCH-00 — 充值领域业务场景与集中决策（待所有者确认）
+
+已核查 main `24a83b5d1acebf2dac8b88a34219e22efd87ac5c`、PR #56 已合并；[Main CI #299](https://github.com/valuetodays/points-core/actions/runs/51820705523) 日志实际 653/653，零失败、错误、跳过，Maven 26.276s。读取 AGENTS、README、现有 core/marketing 验收、核心接入及场景契约后，补齐 [RCH-00](docs/experiments/RCH-00.md) 的 DEC-58～67 候选决策与 RCH-S001～32 候选验收场景。仅文档；所有候选仍未确认，未写生产代码或新增可执行测试，已确认业务决策仍为 DEC-01～57。待所有者集中确认，正式记录决策后才进入 RCH-01 RED。
