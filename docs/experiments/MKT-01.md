@@ -8,4 +8,4 @@
 
 MKT-01A 初始 RED：7 项领域测试及 4 项独立窗口 JSON 场景。测试定义不是实际通过证据。发布版本的时间为可信操作时刻，窗口左闭右开；查询历史版本与查询该时刻的可执行状态是不同操作。发布不得回填早于已发生变更的时间；自然结束后不得通过新版本复活。显式暂停与结束将在 B 中补齐。
 
-RED 核查：[CI #95](https://github.com/valuetodays/points-core/actions/runs/51733473803) 发现重复执行场景及未注册动作，修正测试路由后 [CI #97](https://github.com/valuetodays/points-core/actions/runs/51733553392) 确认真实负对照：271 项，260 原测试通过，11 项新增预期未实现错误，零跳过。随后实现最小领域逻辑；GREEN CI 待验证。
+RED 核查：[CI #95](https://github.com/valuetodays/points-core/actions/runs/51733473803) 发现重复执行场景及未注册动作，修正测试路由后 [CI #97](https://github.com/valuetodays/points-core/actions/runs/51733553392) 确认真实负对照：271 项，260 原测试通过，11 项新增预期未实现错误，零跳过。随后实现最小领域逻辑；[GREEN Push #98](https://github.com/valuetodays/points-core/actions/runs/51733696136)、[GREEN PR #99](https://github.com/valuetodays/points-core/actions/runs/51733699751) 均实测 271/271，零失败、错误、跳过（Maven 13.655s / 14.397s）。 仍未实现 B/C 中的工作。
