@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-01B1-scheduled",
+  "description": "Campaign lifecycle scheduled",
+  "given": {
+    "startsAt": "2026-01-01T00:00:20Z",
+    "endsAt": "2026-01-01T00:00:50Z",
+    "publishedAt": "2026-01-01T00:00:00Z",
+    "operations": [
+      {
+        "action": "pause",
+        "at": "2026-01-01T00:00:05Z"
+      },
+      {
+        "action": "resume",
+        "at": "2026-01-01T00:00:10Z"
+      }
+    ],
+    "queries": [
+      "2026-01-01T00:00:04Z",
+      "2026-01-01T00:00:05Z",
+      "2026-01-01T00:00:10Z",
+      "2026-01-01T00:00:19Z",
+      "2026-01-01T00:00:20Z"
+    ]
+  },
+  "when": {
+    "action": "campaign.lifecycle"
+  },
+  "then": {
+    "statuses": [
+      "SCHEDULED",
+      "PAUSED",
+      "SCHEDULED",
+      "SCHEDULED",
+      "ACTIVE"
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-01B1-end",
+  "description": "Campaign lifecycle end",
+  "given": {
+    "startsAt": "2026-01-01T00:00:00Z",
+    "endsAt": "2026-01-01T00:00:50Z",
+    "publishedAt": "2026-01-01T00:00:00Z",
+    "operations": [
+      {
+        "action": "pause",
+        "at": "2026-01-01T00:00:10Z"
+      },
+      {
+        "action": "end",
+        "at": "2026-01-01T00:00:15Z"
+      }
+    ],
+    "queries": [
+      "2026-01-01T00:00:09Z",
+      "2026-01-01T00:00:10Z",
+      "2026-01-01T00:00:14Z",
+      "2026-01-01T00:00:15Z",
+      "2026-01-01T00:00:40Z"
+    ]
+  },
+  "when": {
+    "action": "campaign.lifecycle"
+  },
+  "then": {
+    "statuses": [
+      "ACTIVE",
+      "PAUSED",
+      "PAUSED",
+      "ENDED",
+      "ENDED"
+    ]
+  }
+}

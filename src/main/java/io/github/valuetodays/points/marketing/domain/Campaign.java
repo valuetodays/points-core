@@ -10,7 +10,7 @@ import java.util.Optional;
  * application authorization and durable concurrency belong outside this aggregate.
  */
 public final class Campaign {
-    public enum Status { DRAFT, SCHEDULED, ACTIVE, ENDED }
+    public enum Status { DRAFT, SCHEDULED, ACTIVE, PAUSED, ENDED }
 
     private final String id;
     private final List<CampaignRevision> revisions = new ArrayList<>();
@@ -57,6 +57,22 @@ public final class Campaign {
         lastChange = at;
         version = next;
         return revision;
+    }
+
+    public void pause(long expectedVersion, Instant at, String operator, String reason) {
+        throw new UnsupportedOperationException("MKT-01B1 RED");
+    }
+
+    public void resume(long expectedVersion, Instant at, String operator, String reason) {
+        throw new UnsupportedOperationException("MKT-01B1 RED");
+    }
+
+    public void end(long expectedVersion, Instant at, String operator, String reason) {
+        throw new UnsupportedOperationException("MKT-01B1 RED");
+    }
+
+    public List<CampaignOperation> operations() {
+        throw new UnsupportedOperationException("MKT-01B1 RED");
     }
 
     public List<CampaignRevision> revisions() {
