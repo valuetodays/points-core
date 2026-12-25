@@ -204,3 +204,7 @@ given 恰含 currency、moneyUnits、moneyScale、pointUnits、pointScale、step
 ## RCH-02 recharge.persistedOrder 可信支付事实
 
 沿用 RCH-01B/C 的独立充值/core SQLite、显式开户、可信测试权限、每步重开仓储和 at 绝对秒。新增 payment（op,at,source,message,payment,order,currency,money,scale,occurred），source=trusted 为夹具唯一授权来源；money 是正 long 最小单位，scale 为显式整数，occurred 为真实支付发生 epoch 秒，不等同 at。返回 paymentId:outcome:first:首收 epoch 秒 或稳定错误码；outcome 为 ACCEPTED/UNKNOWN_ORDER/AMOUNT_MISMATCH/OUTSIDE_WINDOW/SECOND_PAYMENT，first 为布尔。重复消息或事实返回原首收结果；read/cancel 观察状态增加 PAID 并保留原取消秒，已付款取消拒绝。balance（op,at,account）使用真实核心公开 GrantService.balance，结果 BALANCE:units。JSON RCH-02-01～03 分别验证合法付款、两级去重、异常、迟到和首充不重排；Java 补并发/回滚/跨账户首充和跨来源身份。没有实际支付、积分发放或营销履约。
+
+## RCH-03 recharge.persistedOrder 购买积分履约
+
+沿用 RCH-02 真实独立充值/core SQLite、每步重开仓储、固定时钟及付款夹具。新增 purchase/fulfill/recover（op,at,payment），payment 为权威支付事实 ID；purchase 返回 state:积分最小单位（PENDING/UNKNOWN/SUCCEEDED），fulfill/recover 返回 GRANT:account:units:nature:source.domain:source.reference:PERMANENT 或 EXPIRING，或稳定错误码。新增 transition（op,at,action,revision），固定目标 a，调用实际核心 AccountService 状态变更，仅测试夹具，返回 ACTIVE/RESTRICTED/CLOSED；balance 继续通过实际核心公开读取。支付被确认时冻结购买计划，核心实际发放之前余额为 0；重复、恢复、套餐修改不影响原请求。JSON RCH-03-01～03 验证正常购买、受限恢复、关闭/异常；Java 验证实际回执完全一致、并发、故障回写、升级及冲突。未引入真实支付或营销赠送。
