@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "mkt-03-terms-fixed",
+  "description": "Marketing reward terms: fixed",
+  "given": {
+    "nature": "gift",
+    "source": {
+      "domain": "marketing",
+      "type": "campaign",
+      "reference": "year-end"
+    },
+    "purposes": null,
+    "fixedExpiry": "2027-01-01T00:00:00Z",
+    "relativeDays": null,
+    "occurredAt": "2026-12-25T10:00:00Z",
+    "receivedAt": "2026-12-25T10:01:00Z",
+    "units": 100,
+    "scale": 0
+  },
+  "when": {
+    "action": "reward.terms"
+  },
+  "then": {
+    "result": "gift|marketing:campaign:year-end|100:0|IMMEDIATE|2027-01-01T00:00:00Z|ANY"
+  }
+}

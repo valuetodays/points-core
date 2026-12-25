@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "mkt-03-terms-registration",
+  "description": "Marketing reward terms: registration",
+  "given": {
+    "nature": "gift",
+    "source": {
+      "domain": "marketing",
+      "type": "registration",
+      "reference": "welcome"
+    },
+    "purposes": null,
+    "fixedExpiry": null,
+    "relativeDays": null,
+    "occurredAt": "2026-12-25T10:00:00Z",
+    "receivedAt": "2026-12-25T10:01:00Z",
+    "units": 100,
+    "scale": 0
+  },
+  "when": {
+    "action": "reward.terms"
+  },
+  "then": {
+    "result": "gift|marketing:registration:welcome|100:0|IMMEDIATE|PERMANENT|ANY"
+  }
+}
