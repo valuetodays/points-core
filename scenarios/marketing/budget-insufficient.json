@@ -1,0 +1,8 @@
+{
+  "schemaVersion":1,
+  "id":"budget-insufficient",
+  "description":"预算不足则全额拒绝",
+  "given":{"maximum":100,"scale":2,"requested":41,"history":[{"units":60,"state":"SUCCEEDED"}]},
+  "when":{"action":"budget.assess"},
+  "then":{"result":"60:40:BUDGET_INSUFFICIENT"}
+}

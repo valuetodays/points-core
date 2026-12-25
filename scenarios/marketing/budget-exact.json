@@ -1,0 +1,8 @@
+{
+  "schemaVersion":1,
+  "id":"budget-exact",
+  "description":"预算刚好等于所需数量",
+  "given":{"maximum":100,"scale":2,"requested":40,"history":[{"units":60,"state":"PENDING"}]},
+  "when":{"action":"budget.assess"},
+  "then":{"result":"60:40:AVAILABLE"}
+}

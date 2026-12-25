@@ -1,0 +1,8 @@
+{
+  "schemaVersion":1,
+  "id":"budget-lower-limit",
+  "description":"低于已占用数量的上限拒绝",
+  "given":{"maximum":39,"scale":2,"requested":1,"history":[{"units":40,"state":"SUCCEEDED"}]},
+  "when":{"action":"budget.assess"},
+  "then":{"result":"BUDGET_BELOW_OCCUPIED"}
+}

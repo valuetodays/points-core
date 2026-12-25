@@ -1,0 +1,8 @@
+{
+  "schemaVersion":1,
+  "id":"budget-states",
+  "description":"待发、未知和已成功计入，最终未发不计入",
+  "given":{"maximum":100,"scale":2,"requested":40,"history":[{"units":10,"state":"PENDING"},{"units":20,"state":"UNKNOWN"},{"units":30,"state":"SUCCEEDED"},{"units":1000,"state":"FAILED_FINAL"}]},
+  "when":{"action":"budget.assess"},
+  "then":{"result":"60:40:AVAILABLE"}
+}
