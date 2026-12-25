@@ -31,17 +31,29 @@ public final class CampaignAdministration {
     }
 
     public void saveDraft(Campaign campaign, CampaignConfig config, long expectedVersion, String actor, String reason) {
-        requireAllowed(campaign, actor, SAVE_DRAFT);
+        requireAllowed(campaign.id(), actor, SAVE_DRAFT);
+        saveDraftAuthorized(campaign, config, expectedVersion, actor, reason);
+    }
+
+    void saveDraftAuthorized(Campaign campaign, CampaignConfig config, long expectedVersion, String actor, String reason) {
         campaign.saveDraft(config, expectedVersion, now(), actor, reason);
     }
 
     public PublicationPreview preview(Campaign campaign, long expectedVersion, String actor) {
-        requireAllowed(campaign, actor, PREVIEW);
+        requireAllowed(campaign.id(), actor, PREVIEW);
+        return previewAuthorized(campaign, expectedVersion);
+    }
+
+    PublicationPreview previewAuthorized(Campaign campaign, long expectedVersion) {
         return previewAt(campaign, expectedVersion, now());
     }
 
     public CampaignRevision publish(Campaign campaign, long expectedVersion, String actor, String reason) {
-        requireAllowed(campaign, actor, PUBLISH);
+        requireAllowed(campaign.id(), actor, PUBLISH);
+        return publishAuthorized(campaign, expectedVersion, actor, reason);
+    }
+
+    CampaignRevision publishAuthorized(Campaign campaign, long expectedVersion, String actor, String reason) {
         Instant at = now();
         var preview = previewAt(campaign, expectedVersion, at);
         if (preview.problems().contains("UNKNOWN_EVENT_TYPE")) {
@@ -52,17 +64,29 @@ public final class CampaignAdministration {
     }
 
     public void pause(Campaign campaign, long expectedVersion, String actor, String reason) {
-        requireAllowed(campaign, actor, PAUSE);
+        requireAllowed(campaign.id(), actor, PAUSE);
+        pauseAuthorized(campaign, expectedVersion, actor, reason);
+    }
+
+    void pauseAuthorized(Campaign campaign, long expectedVersion, String actor, String reason) {
         campaign.pause(expectedVersion, now(), actor, reason);
     }
 
     public void resume(Campaign campaign, long expectedVersion, String actor, String reason) {
-        requireAllowed(campaign, actor, RESUME);
+        requireAllowed(campaign.id(), actor, RESUME);
+        resumeAuthorized(campaign, expectedVersion, actor, reason);
+    }
+
+    void resumeAuthorized(Campaign campaign, long expectedVersion, String actor, String reason) {
         campaign.resume(expectedVersion, now(), actor, reason);
     }
 
     public void end(Campaign campaign, long expectedVersion, String actor, String reason) {
-        requireAllowed(campaign, actor, END);
+        requireAllowed(campaign.id(), actor, END);
+        endAuthorized(campaign, expectedVersion, actor, reason);
+    }
+
+    void endAuthorized(Campaign campaign, long expectedVersion, String actor, String reason) {
         campaign.end(expectedVersion, now(), actor, reason);
     }
 
@@ -75,10 +99,16 @@ public final class CampaignAdministration {
         return preview;
     }
 
-    private void requireAllowed(Campaign campaign, String actor, CampaignAuthorization.Action action) {
-        if (actor == null || actor.isBlank() || !authorization.allowed(actor, campaign.id(), action)) {
+    void requireAllowed(String campaignId, String actor, CampaignAuthorization.Action action) {
+        if (actor == null || actor.isBlank() || !authorization.allowed(actor, campaignId, action)) {
             throw new CampaignException("FORBIDDEN");
         }
+    }
+
+    CampaignView readAuthorized(Campaign campaign) {
+        Instant at = now();
+        return new CampaignView(campaign.id(), campaign.version(), at, campaign.statusAt(at),
+                campaign.draft(), campaign.revisions(), campaign.operations());
     }
 
     private Instant now() {

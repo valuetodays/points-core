@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-01C2-lifecycle",
+  "description": "Persisted campaign lifecycle",
+  "given": {
+    "startsAt": "2026-01-01T00:00:00Z",
+    "endsAt": "2026-01-01T00:01:00Z",
+    "steps": [
+      {
+        "op": "create",
+        "actor": "ops",
+        "version": 0,
+        "at": "2026-01-01T00:00:00Z",
+        "units": 100
+      },
+      {
+        "op": "preview",
+        "actor": "reader",
+        "version": 1,
+        "at": "2026-01-01T00:00:00Z",
+        "units": 100
+      },
+      {
+        "op": "publish",
+        "actor": "ops",
+        "version": 1,
+        "at": "2026-01-01T00:00:00Z",
+        "units": 100
+      },
+      {
+        "op": "pause",
+        "actor": "ops",
+        "version": 2,
+        "at": "2026-01-01T00:00:01Z",
+        "units": 100
+      },
+      {
+        "op": "save",
+        "actor": "ops",
+        "version": 3,
+        "at": "2026-01-01T00:00:02Z",
+        "units": 200
+      },
+      {
+        "op": "publish",
+        "actor": "ops",
+        "version": 4,
+        "at": "2026-01-01T00:00:03Z",
+        "units": 100
+      },
+      {
+        "op": "read",
+        "actor": "reader",
+        "version": 0,
+        "at": "2026-01-01T00:00:03Z",
+        "units": 100
+      },
+      {
+        "op": "resume",
+        "actor": "ops",
+        "version": 5,
+        "at": "2026-01-01T00:00:04Z",
+        "units": 100
+      },
+      {
+        "op": "end",
+        "actor": "ops",
+        "version": 6,
+        "at": "2026-01-01T00:00:05Z",
+        "units": 100
+      },
+      {
+        "op": "read",
+        "actor": "reader",
+        "version": 0,
+        "at": "2026-01-01T00:00:05Z",
+        "units": 100
+      },
+      {
+        "op": "resume",
+        "actor": "ops",
+        "version": 7,
+        "at": "2026-01-01T00:00:06Z",
+        "units": 100
+      }
+    ]
+  },
+  "when": {
+    "action": "campaign.persisted"
+  },
+  "then": {
+    "results": [
+      "OK",
+      "PREVIEW:ACTIVE",
+      "OK",
+      "OK",
+      "OK",
+      "OK",
+      "READ:5:PAUSED:2:5",
+      "OK",
+      "OK",
+      "READ:7:ENDED:2:7",
+      "CAMPAIGN_ENDED"
+    ]
+  }
+}

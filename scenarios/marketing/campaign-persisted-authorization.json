@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-01C2-authorization",
+  "description": "Persisted campaign authorization",
+  "given": {
+    "startsAt": "2026-01-01T00:00:00Z",
+    "endsAt": "2026-01-01T00:01:00Z",
+    "steps": [
+      {
+        "op": "create",
+        "actor": "reader",
+        "version": 0,
+        "at": "2026-01-01T00:00:00Z",
+        "units": 100
+      },
+      {
+        "op": "read",
+        "actor": "ops",
+        "version": 0,
+        "at": "2026-01-01T00:00:00Z",
+        "units": 100
+      },
+      {
+        "op": "create",
+        "actor": "ops",
+        "version": 0,
+        "at": "2026-01-01T00:00:00Z",
+        "units": 100
+      },
+      {
+        "op": "create",
+        "actor": "ops",
+        "version": 0,
+        "at": "2026-01-01T00:00:00Z",
+        "units": 100
+      },
+      {
+        "op": "publish",
+        "actor": "reader",
+        "version": 1,
+        "at": "2026-01-01T00:00:00Z",
+        "units": 100
+      },
+      {
+        "op": "preview",
+        "actor": "reader",
+        "version": 1,
+        "at": "2026-01-01T00:00:00Z",
+        "units": 100
+      },
+      {
+        "op": "save",
+        "actor": "ops",
+        "version": 1,
+        "at": "2026-01-01T00:00:01Z",
+        "units": 0
+      },
+      {
+        "op": "publish",
+        "actor": "ops",
+        "version": 1,
+        "at": "2026-01-01T00:00:01Z",
+        "units": 100
+      },
+      {
+        "op": "preview",
+        "actor": "reader",
+        "version": 2,
+        "at": "2026-01-01T00:00:01Z",
+        "units": 100
+      },
+      {
+        "op": "read",
+        "actor": "reader",
+        "version": 0,
+        "at": "2026-01-01T00:00:01Z",
+        "units": 100
+      }
+    ]
+  },
+  "when": {
+    "action": "campaign.persisted"
+  },
+  "then": {
+    "results": [
+      "FORBIDDEN",
+      "CAMPAIGN_NOT_FOUND",
+      "OK",
+      "CAMPAIGN_EXISTS",
+      "FORBIDDEN",
+      "PREVIEW:ACTIVE",
+      "OK",
+      "VERSION_CONFLICT",
+      "PREVIEW:REWARD_UNITS_INVALID",
+      "READ:2:DRAFT:0:2"
+    ]
+  }
+}
