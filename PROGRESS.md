@@ -29,4 +29,9 @@ main 合并提交 `ead5448bbfef3de59e73327998657194e6983f08`。
 
 DEC-19～24 已确认，见 [Issue #9](https://github.com/valuetodays/points-core/issues/9)。
 [决策](docs/decisions/0006-reservation.md) / [实验](docs/experiments/EXP-05.md)。
-RED CI #35：123 旧测试通过，新增 9 项预期失败。GREEN CI #36：132/132，零失败、错误及跳过。CI #37：155/155，零失败、错误、跳过；19 个 JSON 场景及 4 个 SQLite 集成测试扩充通过。最后 4 项边界补测待 CI，尚未合并。
+RED CI #35：123 旧测试通过，新增 9 项预期失败。GREEN CI #36：132/132，零失败、错误及跳过。CI #37：155/155，零失败、错误、跳过；19 个 JSON 场景及 4 个 SQLite 集成测试扩充通过。最后 4 项边界补测通过；[Push CI #38](https://github.com/valuetodays/points-core/actions/runs/51708785941) 和 [PR CI #39](https://github.com/valuetodays/points-core/actions/runs/51708789522) 均 159/159，零失败、错误及跳过。PR #10 已合并至 main `aae5f85fc8bba6fa88fc2ee70743e5ad4e3c323e`；[Main CI #40](https://github.com/valuetodays/points-core/actions/runs/51710505985) 实测 159/159，零失败、错误及跳过，10 秒。Issue #9 已关闭。
+
+
+## EXP-06 — 积分退款与发放撤销
+
+DEC-25～30 已确认；[Issue #11](https://github.com/valuetodays/points-core/issues/11)、[决策](docs/decisions/0007-correction.md)、[EXP-06 实验](docs/experiments/EXP-06.md)。RED CI #44：159 旧测试通过，新增 8 项预期失败。GREEN CI #45：167/167，零失败、错误、跳过。[CI #46](https://github.com/valuetodays/points-core/actions/runs/51714027031)：188/188，零失败、错误及跳过。13 个 JSON 组合场景及 16 项 SQLite 集成测试通过；最后 4 项并发、只读和非法撤销补测待 CI。

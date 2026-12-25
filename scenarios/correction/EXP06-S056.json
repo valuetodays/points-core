@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP06-S056",
+  "description": "撤销拒绝不属于原发放的资产与重复明细",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g2",
+        "items": [
+          {
+            "label": "y",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "revoke",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "v",
+        "grant": "g",
+        "allocations": [
+          {
+            "label": "x",
+            "units": "1",
+            "scale": 0
+          },
+          {
+            "label": "y",
+            "units": "1",
+            "scale": 0
+          }
+        ],
+        "source": "revoke",
+        "caller": "caller"
+      },
+      {
+        "op": "revoke",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "v",
+        "grant": "g",
+        "allocations": [
+          {
+            "label": "x",
+            "units": "1",
+            "scale": 0
+          },
+          {
+            "label": "x",
+            "units": "2",
+            "scale": 0
+          }
+        ],
+        "source": "revoke",
+        "caller": "caller"
+      },
+      {
+        "op": "revoke",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "b",
+        "key": "v",
+        "grant": "g",
+        "allocations": [
+          {
+            "label": "x",
+            "units": "1",
+            "scale": 0
+          }
+        ],
+        "source": "revoke",
+        "caller": "caller"
+      },
+      {
+        "op": "revoke",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "v",
+        "grant": "g",
+        "allocations": [
+          {
+            "label": "x",
+            "units": "1",
+            "scale": 0
+          }
+        ],
+        "source": "revoke",
+        "caller": "other"
+      },
+      {
+        "op": "revoke",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "v",
+        "grant": "missing",
+        "allocations": [
+          {
+            "label": "x",
+            "units": "1",
+            "scale": 0
+          }
+        ],
+        "source": "revoke",
+        "caller": "caller"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "correction.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "G:200",
+      "REVOCATION_BATCH_MISMATCH",
+      "INVALID_REVOCATION_REQUEST",
+      "CORRECTION_OWNER_MISMATCH",
+      "CORRECTION_OWNER_MISMATCH",
+      "REVOCATION_GRANT_NOT_FOUND",
+      "S:200:0:0:x=0/0/100/0/0/0/0,y=0/0/100/0/0/0/0"
+    ]
+  }
+}

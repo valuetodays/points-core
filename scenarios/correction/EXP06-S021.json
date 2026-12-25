@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP06-S021",
+  "description": "逆序恢复，不受之后的策略和新批次影响",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "40",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T00:01:00Z",
+            "scope": null
+          },
+          {
+            "label": "y",
+            "units": "60",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "80",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g2",
+        "items": [
+          {
+            "label": "z",
+            "units": "30",
+            "nature": "paid",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c2",
+        "units": "10",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v2"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "r",
+        "units": "45",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "CONSUMPTION",
+        "original": "c"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "r2",
+        "units": "15",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "CONSUMPTION",
+        "original": "c"
+      },
+      {
+        "op": "refundable",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "kind": "CONSUMPTION",
+        "original": "c",
+        "caller": "caller"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "correction.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "C:20:20:v1:x=40,y=40",
+      "G:50",
+      "C:40:40:v2:z=10",
+      "RF:85:0:0:35:v1:y=AVAILABLE=40,x=AVAILABLE=5",
+      "RF:100:0:0:20:v1:x=AVAILABLE=15",
+      "RFQ:20:x=40/20/20,y=40/40/0",
+      "S:100:0:0:x=20/0/20/0/0/0/0,y=0/0/60/0/0/0/0,z=10/0/20/0/0/0/0"
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP06-S051",
+  "description": "待生效和当前可用撤销，顺序规范化及重放",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "40",
+            "nature": "gift",
+            "start": "2026-12-25T00:01:00Z",
+            "end": null,
+            "scope": null
+          },
+          {
+            "label": "y",
+            "units": "60",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "revoke",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "v",
+        "grant": "g",
+        "allocations": [
+          {
+            "label": "x",
+            "units": "20",
+            "scale": 0
+          },
+          {
+            "label": "y",
+            "units": "30",
+            "scale": 0
+          }
+        ],
+        "source": "revoke",
+        "caller": "caller"
+      },
+      {
+        "op": "revoke",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "v",
+        "grant": "g",
+        "allocations": [
+          {
+            "label": "y",
+            "units": "30",
+            "scale": 0
+          },
+          {
+            "label": "x",
+            "units": "20",
+            "scale": 0
+          }
+        ],
+        "source": "revoke",
+        "caller": "caller"
+      },
+      {
+        "op": "revocable",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "grant": "g",
+        "caller": "caller"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "correction.sequence"
+  },
+  "then": {
+    "results": [
+      "G:60",
+      "V:30:20:0:x=PENDING_REVOKED=20,y=AVAILABLE_REVOKED=30",
+      "VR:30:20:0:x=PENDING_REVOKED=20,y=AVAILABLE_REVOKED=30",
+      "VQ:x=20/20,y=30/30",
+      "S:30:20:0:x=0/20/0/0/0/0/20,y=0/0/30/0/0/0/30",
+      "S:50:0:0:x=0/0/20/0/0/0/20,y=0/0/30/0/0/0/30"
+    ]
+  }
+}

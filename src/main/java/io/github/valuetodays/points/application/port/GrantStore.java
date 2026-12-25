@@ -1,6 +1,7 @@
 package io.github.valuetodays.points.application.port;
 
 import io.github.valuetodays.points.application.ConsumptionReceipt;
+import io.github.valuetodays.points.application.Correction;
 import io.github.valuetodays.points.application.ExpirationReceipt;
 import io.github.valuetodays.points.application.GrantReceipt;
 import io.github.valuetodays.points.application.Reservation;
@@ -20,6 +21,10 @@ public interface GrantStore {
         Optional<Reservation.FreezeReceipt> freeze(String caller, String requestId);
         Optional<Reservation.Facts> reservation(String id);
         Optional<Reservation.ActionReceipt> action(String operation, String caller, String requestId);
+        Optional<Correction.Refundable> refundable(Correction.OriginalKind kind, String originalId);
+        Optional<GrantReceipt> grantById(String id);
+        Optional<Correction.RefundReceipt> refund(String caller, String requestId);
+        Optional<Correction.RevokeReceipt> revocation(String caller, String requestId);
     }
 
     interface Write extends Read {
@@ -28,6 +33,8 @@ public interface GrantStore {
         void appendConsumption(ConsumptionReceipt receipt, DeductionPolicy policy);
         void appendFreeze(Reservation.FreezeReceipt receipt, DeductionPolicy policy);
         void appendAction(Reservation.ActionReceipt receipt);
+        void appendRefund(Correction.RefundReceipt receipt);
+        void appendRevocation(Correction.RevokeReceipt receipt);
     }
 
     <T> T write(Function<Write, T> fn);

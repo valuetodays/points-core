@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP06-S039",
+  "description": "到期释放与到期退款独立登记",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T00:01:00Z",
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "70",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "act",
+        "units": "20",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f",
+        "mode": "FINAL",
+        "caller": "caller"
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "e"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "r",
+        "units": "20",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "SETTLEMENT",
+        "original": "act"
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "e2"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "correction.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "F:30:30:70:v1:x=70",
+      "A:0:0:20:50:0:v1:x=SETTLE=20,x=RELEASE_EXPIRED=50",
+      "E:x=30",
+      "RF:0:0:0:0:v1:x=EXPIRED=20",
+      "E:",
+      "S:0:0:0:x=0/0/0/100/100/0/0"
+    ]
+  }
+}

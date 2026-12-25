@@ -37,3 +37,7 @@ EXP-00 唯一动作是测试基础设施用的 bootstrap.sqliteRoundTrip：given
 R 展示累计结算、释放、剩余、closed、overdue 和原始/结算/释放/剩余分配。
 S 展示账户可用、待生效、冻结及每个批次消费/待生效/可用/过期/登记过期/冻结。
 失败步骤以稳定 DomainException code 表示。历史回执重放须与原回执结构完全相等，快照按守恒不变量校验。
+
+## EXP-06 correction.sequence
+
+沿用 reservation.sequence 的 grant/consume/freeze/act/eligible/expire/reservation，另增 refund、revoke、refundable、revocable。原交易用夹具操作 key 解析真实交易 ID；grant key 及批次 label 仅是夹具引用，不是生产 API。refund 指定 kind（CONSUMPTION/SETTLEMENT）、original、caller、source、scale、units；revoke 指定 grant、caller、source、allocations（label、units、scale），多明细按批次身份规范化。RF/RR 表示退款/重放（可用、待生效、冻结、余可退、原策略、批次流向数量），V/VR 表示撤销/重放（可用、待生效、冻结、按 label 排序显示流向），RFQ/VQ 表示当前可退/撤查询。S 增加每批次已撤销量；守恒断言包含净消费、待生效、可用、逻辑过期、冻结、撤销。原 reservation.sequence 的输出不变。拒绝以稳定领域错误码表示。

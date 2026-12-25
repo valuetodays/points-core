@@ -90,7 +90,7 @@ public final class GrantService {
             pending = pending.add(assetPending);
             frozen = frozen.add(a.frozen());
             views.add(new AssetSnapshot(a.batch(), a.window(), state, a.registeredAt(), a.scope(), a.consumed(),
-                    assetPending, assetAvailable, a.quantityAt(AssetState.EXPIRED, now), a.registeredExpired(), a.frozen()));
+                    assetPending, assetAvailable, a.quantityAt(AssetState.EXPIRED, now), a.registeredExpired(), a.frozen(), a.revoked()));
         }
         // Validate the aggregate outstanding limit, not the historical issued or expired total.
         available.add(pending).add(frozen);
@@ -306,6 +306,103 @@ public final class GrantService {
 
     public Optional<Reservation.ActionReceipt> findReservationAction(String operation, String caller, String key) {
         return store.read(tx -> tx.action(operation, caller, key));
+    }
+
+    public Correction.RefundReceipt refund(Correction.Refund request) {
+        Objects.requireNonNull(request);
+        return store.write(tx -> {
+            var prior = tx.refund(request.caller(), request.requestId());
+            if (prior.isPresent()) {
+                if (!prior.get().request().equals(request)) {
+                    throw new DomainException("IDEMPOTENCY_CONFLICT");
+                }
+                return prior.get();
+            }
+            var original = requiredRefundable(tx, request.caller(), request.accountId(),
+                    request.originalKind(), request.originalId());
+            if (original.scale() != request.quantity().scale()) {
+                throw new DomainException("UNIT_MISMATCH");
+            }
+            if (original.remaining().units() < request.quantity().units()) {
+                throw new DomainException("REFUND_AMOUNT_EXCEEDED");
+            }
+            var account = requiredAccount(tx, request.accountId());
+            Instant now = now();
+            var assets = tx.lifecycleAssets(account.id());
+            var snapshot = summarize(account, assets, now);
+            var plan = CorrectionPlanner.refund(original, request.quantity(), assets, now);
+            // Expired refund effects consume no live account capacity.
+            var after = snapshot.available().add(plan.restored());
+            after.add(snapshot.pending()).add(snapshot.frozen());
+            var receipt = new Correction.RefundReceipt(UUID.randomUUID().toString(), request, now,
+                    original.policyVersion(), after, snapshot.pending(), snapshot.frozen(),
+                    original.remaining().subtract(request.quantity()), plan.effects());
+            tx.appendRefund(receipt);
+            return receipt;
+        });
+    }
+
+    public Correction.RevokeReceipt revoke(Correction.Revoke request) {
+        Objects.requireNonNull(request);
+        return store.write(tx -> {
+            var prior = tx.revocation(request.caller(), request.requestId());
+            if (prior.isPresent()) {
+                if (!prior.get().request().equals(request)) {
+                    throw new DomainException("IDEMPOTENCY_CONFLICT");
+                }
+                return prior.get();
+            }
+            var grant = requiredGrant(tx, request.caller(), request.accountId(), request.grantId());
+            var account = requiredAccount(tx, request.accountId());
+            Instant now = now();
+            var assets = tx.lifecycleAssets(account.id());
+            var snapshot = summarize(account, assets, now);
+            var current = CorrectionPlanner.revocable(grant.id(), assets, now);
+            var plan = CorrectionPlanner.revoke(request, current, account.scale());
+            var receipt = new Correction.RevokeReceipt(UUID.randomUUID().toString(), request, now,
+                    snapshot.available().subtract(plan.available()), snapshot.pending().subtract(plan.pending()),
+                    snapshot.frozen(), plan.effects());
+            tx.appendRevocation(receipt);
+            return receipt;
+        });
+    }
+
+    public Correction.Refundable refundable(String caller, String accountId, Correction.OriginalKind kind, String originalId) {
+        return store.read(tx -> requiredRefundable(tx, caller, accountId, kind, originalId));
+    }
+
+    private Correction.Refundable requiredRefundable(GrantStore.Read tx, String caller, String accountId,
+                                                      Correction.OriginalKind kind, String id) {
+        var original = tx.refundable(kind, id).orElseThrow(() -> new DomainException("REFUND_ORIGINAL_NOT_FOUND"));
+        requireCorrectionOwner(caller, accountId, original.caller(), original.accountId());
+        return original;
+    }
+
+    public Correction.RevocableView revocable(String caller, String accountId, String grantId) {
+        return store.read(tx -> {
+            var grant = requiredGrant(tx, caller, accountId, grantId);
+            return CorrectionPlanner.revocable(grant.id(), tx.lifecycleAssets(accountId), now());
+        });
+    }
+
+    private GrantReceipt requiredGrant(GrantStore.Read tx, String caller, String accountId, String id) {
+        var grant = tx.grantById(id).orElseThrow(() -> new DomainException("REVOCATION_GRANT_NOT_FOUND"));
+        requireCorrectionOwner(caller, accountId, grant.caller(), grant.accountId());
+        return grant;
+    }
+
+    private void requireCorrectionOwner(String caller, String accountId, String originalCaller, String originalAccount) {
+        if (!originalCaller.equals(caller) || !originalAccount.equals(accountId)) {
+            throw new DomainException("CORRECTION_OWNER_MISMATCH");
+        }
+    }
+
+    public Optional<Correction.RefundReceipt> findRefund(String caller, String requestId) {
+        return store.read(tx -> tx.refund(caller, requestId));
+    }
+
+    public Optional<Correction.RevokeReceipt> findRevocation(String caller, String requestId) {
+        return store.read(tx -> tx.revocation(caller, requestId));
     }
 
     private Instant now() {

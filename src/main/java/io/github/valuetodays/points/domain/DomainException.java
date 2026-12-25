@@ -1,6 +1,6 @@
 package io.github.valuetodays.points.domain;
 
-public final class DomainException extends IllegalArgumentException {
+public class DomainException extends IllegalArgumentException {
     private final String code;
 
     public DomainException(String code) {
