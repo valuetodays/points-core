@@ -51,4 +51,4 @@
 
 - [Push CI #59](https://github.com/valuetodays/points-core/actions/runs/51722749233) 和 [PR CI #60](https://github.com/valuetodays/points-core/actions/runs/51722772446) 均实测 224/224；8 个 ExternalBusinessContractTest 全部通过，零失败、错误及跳过，BUILD SUCCESS。代码基线 `854ad0c5bcf766bad5d01835fbe7a697124ceb3e`。
 - Git compare 核实仅测试及 3 份文档变更，src/main、schema 无改动。未做生产环境验收；未实现项仍是后续规划，不计入通过项。
-- PR #16 待合并，最终文档提交仍需 CI 验证。
+- 最终 [Push CI #61](https://github.com/valuetodays/points-core/actions/runs/51722889151) 和 [PR CI #62](https://github.com/valuetodays/points-core/actions/runs/51722896254) 实测均 224/224。PR #16 已合并至 `a2b842aca79cef8db4cbdcf78daed50addefb712`；[Main CI #63](https://github.com/valuetodays/points-core/actions/runs/51726708371) 实测 224/224、零失败/错误/跳过，18 秒，Issue #15 已关闭。
