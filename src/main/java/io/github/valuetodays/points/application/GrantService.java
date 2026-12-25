@@ -296,6 +296,10 @@ public final class GrantService {
         return store.read(tx -> tx.reservation(id));
     }
 
+    public Optional<Reservation.View> reservationView(String id) {
+        return store.read(tx -> tx.reservation(id).map(facts -> new Reservation.View(facts, now())));
+    }
+
     public Optional<Reservation.FreezeReceipt> findFreeze(String caller, String key) {
         return store.read(tx -> tx.freeze(caller, key));
     }

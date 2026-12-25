@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP05-S038",
+  "description": "全冻结到期扫描为空，冻结仍占据容量",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T00:01:00Z",
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "100",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "e"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a"
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "a1",
+        "units": "100",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f",
+        "mode": "PARTIAL",
+        "caller": "caller"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "reservation.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "F:0:0:100:v1:x=100",
+      "E:",
+      "S:0:0:100:x=0/0/0/0/0/100",
+      "A:0:0:100:0:0:v1:x=SETTLE=100",
+      "S:0:0:0:x=100/0/0/0/0/0"
+    ]
+  }
+}

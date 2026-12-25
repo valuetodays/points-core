@@ -90,6 +90,12 @@ public final class Reservation {
         }
     }
 
+    public record View(Facts facts, Instant observedAt) {
+        public boolean overdue() {
+            return facts.overdueAt(observedAt);
+        }
+    }
+
     public record ActionReceipt(String id, Action request, Instant occurredAt, String policyVersion,
                                 Quantity availableAfter, Quantity eligibleAfter, Quantity frozenAfter,
                                 Quantity settledAfter, Quantity releasedAfter, Quantity remainingAfter,

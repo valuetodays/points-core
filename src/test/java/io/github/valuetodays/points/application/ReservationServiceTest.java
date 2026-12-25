@@ -195,4 +195,127 @@ class ReservationServiceTest {
             pool.shutdownNow();
         }
     }
+
+    @Test void concurrentFinalAndReleaseCannotBothWin() throws Exception {
+        var s=setup();
+        grant(s,item("x",100,null));
+        var f=s.freeze(freeze("f",80,null));
+        var pool=Executors.newFixedThreadPool(2);
+        try {
+            var gate=new CountDownLatch(1);
+            var finalRequest=action("final",f.id(),20,FINAL);
+            var releaseRequest=action("release",f.id(),80,RELEASE);
+            Callable<Boolean> settle=()->{
+                gate.await();
+                try {
+                    s.act(finalRequest);
+                    return true;
+                } catch (DomainException e) {
+                    assertEquals("RESERVATION_CLOSED",e.code());
+                    return false;
+                }
+            };
+            Callable<Boolean> release=()->{
+                gate.await();
+                try {
+                    s.act(releaseRequest);
+                    return true;
+                } catch (DomainException e) {
+                    assertEquals("RESERVATION_CLOSED",e.code());
+                    return false;
+                }
+            };
+            var x=pool.submit(settle);
+            var y=pool.submit(release);
+            gate.countDown();
+            boolean settled=x.get(15,TimeUnit.SECONDS);
+            assertNotEquals(settled,y.get(15,TimeUnit.SECONDS));
+            assertEquals(q(settled?80:100),s.balance("a"));
+            assertTrue(s.findReservation(f.id()).orElseThrow().closed());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test void concurrentSameIdentityReplaysAndScanReleaseConserve() throws Exception {
+        var s=setup();
+        grant(s,item("x",100,E));
+        var f=s.freeze(freeze("f",80,null));
+        var later=at(E);
+        var request=action("final",f.id(),30,FINAL);
+        var pool=Executors.newFixedThreadPool(3);
+        try {
+            var gate=new CountDownLatch(1);
+            Callable<Reservation.ActionReceipt> call=()->{
+                gate.await();
+                return later.act(request);
+            };
+            var x=pool.submit(call);
+            var y=pool.submit(call);
+            var scan=pool.submit(()->{
+                gate.await();
+                return later.expire(new ExpirationRequest("c","scan","a"));
+            });
+            gate.countDown();
+            assertEquals(x.get(15,TimeUnit.SECONDS),y.get(15,TimeUnit.SECONDS));
+            assertEquals(q(20),scan.get(15,TimeUnit.SECONDS).batches().getFirst().quantity());
+            var asset=later.snapshot("a").assets().getFirst();
+            assertEquals(q(30),asset.consumed());
+            assertEquals(q(70),asset.registeredExpired());
+            assertEquals(q(0),asset.frozen());
+            assertTrue(later.findReservation(f.id()).orElseThrow().closed());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test void secondFreezeAllocationFailureRollsBackHeaderAndAllAllocations() throws Exception {
+        var s=setup();
+        grant(s,item("x",50,E),item("y",50,null));
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+db);var st=c.createStatement()) {
+            st.execute("CREATE TRIGGER fail_freeze BEFORE INSERT ON reservation_allocation WHEN NEW.ordinal=1 BEGIN SELECT RAISE(ABORT,'fault'); END");
+        }
+        var request=freeze("f",80,null);
+        assertThrows(StorageException.class,()->s.freeze(request));
+        assertTrue(s.findFreeze("c","f").isEmpty());
+        assertEquals(q(100),s.balance("a"));
+        assertEquals(q(0),s.snapshot("a").frozen());
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+db);var st=c.createStatement()) {
+            st.execute("DROP TRIGGER fail_freeze");
+        }
+        assertEquals(q(80),s.freeze(request).frozenAfter());
+    }
+
+    @Test void settlementFailureAndLegacyReceiptsRemainCompatible() throws Exception {
+        var s=setup();
+        var old=grant(s,item("x",50,E),item("y",50,null));
+        var consume=new ConsumptionRequest("c","old","a",q(10),null,SOURCE);
+        var consumed=s.consume(consume);
+        // Drop empty EXP-05 tables to recreate the EXP-04 schema before reopening.
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+db);var st=c.createStatement()) {
+            st.execute("DROP TABLE reservation_effect");
+            st.execute("DROP TABLE reservation_action");
+            st.execute("DROP TABLE reservation_allocation");
+            st.execute("DROP TABLE reservation");
+        }
+        s=at(T);
+        assertEquals(old,s.findGrant(old.caller(),old.requestId()).orElseThrow());
+        assertEquals(consumed,s.consume(consume));
+        assertEquals(q(0),s.snapshot("a").frozen());
+        var f=s.freeze(freeze("f",80,null));
+        var service=s;
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+db);var st=c.createStatement()) {
+            st.execute("CREATE TRIGGER fail_settle BEFORE INSERT ON reservation_effect WHEN NEW.ordinal=1 BEGIN SELECT RAISE(ABORT,'fault'); END");
+        }
+        var request=action("settle",f.id(),60,PARTIAL);
+        assertThrows(StorageException.class,()->service.act(request));
+        assertTrue(s.findReservationAction("SETTLE","c","settle").isEmpty());
+        assertEquals(q(80),s.findReservation(f.id()).orElseThrow().remaining());
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+db);var st=c.createStatement()) {
+            st.execute("DROP TRIGGER fail_settle");
+        }
+        assertEquals(q(60),s.act(request).settledAfter());
+        assertEquals(consumed,at(E).consume(consume));
+        assertEquals(old,at(E).findGrant(old.caller(),old.requestId()).orElseThrow());
+    }
 }

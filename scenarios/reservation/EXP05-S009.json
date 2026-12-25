@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP05-S009",
+  "description": "待生效和未登记过期不可冻结",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "40",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T00:01:00Z",
+            "scope": null
+          },
+          {
+            "label": "y",
+            "units": "60",
+            "nature": "gift",
+            "start": "2026-12-25T00:01:00Z",
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "41",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "61",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "60",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "reservation.sequence"
+  },
+  "then": {
+    "results": [
+      "G:40",
+      "INSUFFICIENT_BALANCE",
+      "INSUFFICIENT_BALANCE",
+      "F:0:0:60:v1:y=60",
+      "S:0:0:60:x=0/0/0/40/0/0,y=0/0/0/0/0/60"
+    ]
+  }
+}

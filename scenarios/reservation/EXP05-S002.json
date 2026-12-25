@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP05-S002",
+  "description": "冻结守恒，不形成消费",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "40",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      },
+      {
+        "op": "reservation",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "reservation": "f"
+      }
+    ]
+  },
+  "when": {
+    "action": "reservation.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "F:60:60:40:v1:x=40",
+      "S:60:0:40:x=0/0/60/0/0/40",
+      "R:0:0:40:false:false:x=40/0/0/40"
+    ]
+  }
+}

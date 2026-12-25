@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP05-S006",
+  "description": "未知用途不允许使用受限资产",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": [
+              "model"
+            ]
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "1",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "1",
+        "purpose": "other",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "1",
+        "purpose": "model",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      }
+    ]
+  },
+  "when": {
+    "action": "reservation.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "INSUFFICIENT_ELIGIBLE_BALANCE",
+      "INSUFFICIENT_ELIGIBLE_BALANCE",
+      "F:99:99:1:v1:x=1"
+    ]
+  }
+}

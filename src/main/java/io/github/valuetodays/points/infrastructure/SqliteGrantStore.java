@@ -262,7 +262,7 @@ public final class SqliteGrantStore implements GrantStore {
                     SELECT b.*, t.occurred_at, v.requested_start, v.effective_at, v.expires_at,
                            COALESCE(e.registered_at,(SELECT a.occurred_at FROM reservation_effect re
                               JOIN reservation_action a ON a.id=re.action_id
-                              WHERE re.batch_id=b.id AND re.kind='RELEASE_EXPIRED' LIMIT 1)) AS registered_at,
+                              WHERE re.batch_id=b.id AND re.kind='RELEASE_EXPIRED' ORDER BY a.rowid LIMIT 1)) AS registered_at,
                            COALESCE(x.units,0)+COALESCE((SELECT SUM(re.units) FROM reservation_effect re
                               WHERE re.batch_id=b.id AND re.kind='RELEASE_EXPIRED'),0) AS registered_units,
                            COALESCE((SELECT SUM(d.units) FROM consumption_entry d WHERE d.batch_id=b.id),0)

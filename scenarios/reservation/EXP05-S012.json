@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP05-S012",
+  "description": "非法账户、单位、零量和跨账户",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "b",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "1",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "absent",
+        "key": "f",
+        "units": "1",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "b",
+        "key": "f",
+        "units": "1",
+        "purpose": null,
+        "source": "job",
+        "scale": 1,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "b",
+        "key": "f",
+        "units": "0",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      }
+    ]
+  },
+  "when": {
+    "action": "reservation.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "INSUFFICIENT_BALANCE",
+      "ACCOUNT_NOT_FOUND",
+      "UNIT_MISMATCH",
+      "NON_POSITIVE_RESERVATION"
+    ]
+  }
+}

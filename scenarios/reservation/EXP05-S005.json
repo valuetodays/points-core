@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP05-S005",
+  "description": "用途限定及不指定用途",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "60",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T00:01:00Z",
+            "scope": [
+              "model"
+            ]
+          },
+          {
+            "label": "y",
+            "units": "40",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "50",
+        "purpose": "model",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "eligible",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "purpose": null
+      },
+      {
+        "op": "eligible",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "purpose": "model"
+      }
+    ]
+  },
+  "when": {
+    "action": "reservation.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "F:50:50:50:v1:x=50",
+      "Q:50:40",
+      "Q:50:50"
+    ]
+  }
+}
