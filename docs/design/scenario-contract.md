@@ -45,3 +45,7 @@ S 展示账户可用、待生效、冻结及每个批次消费/待生效/可用/
 ## EXP-07 ledger.sequence
 
 沿用 correction.sequence，增 ledger/history/audit。ledger 额外字段 types（数组）、caller、source（domain/type/reference 或 null）、from/to（时间或 null）、limit、cursor（null、next 或显式游标）；L:hasMore:类型/请求标识=效果数量，按实际稳定排序。history 指定 asOf，H 输出与 S 相同的批次守恒分量，但使用指定历史时点，含已登记失效与撤销。audit 输出 AUD:状态:排序后的问题代码。每步重开 SQLite；所有数量仍是最小单位精确整数，错误使用稳定领域代码。
+
+## MKT-01A campaign.window
+
+沿用 schemaVersion=1。given 仅包含 startsAt、endsAt、publishedAt、queryAt（ISO-8601 UTC 绝对时刻，微秒精度）；when.action 为 campaign.window；then 仅包含 status（DRAFT/SCHEDULED/ACTIVE/ENDED）和 publishedRevision（布尔值）。夹具使用固定注册赠送 100 最小单位、scale=0。查询历史发布版本是否存在不等同该时刻活动允许执行；本阶段不产生积分奖励。
