@@ -21,7 +21,29 @@ public final class GrantService {
     }
 
     public GrantReceipt grant(GrantRequest request) {
-        throw new UnsupportedOperationException("RED: grant not implemented");
+        Objects.requireNonNull(request);
+        return store.write(tx -> {
+            var prior = tx.grant(request.caller(), request.requestId());
+            if (prior.isPresent()) {
+                var receipt = prior.get();
+                if (!receipt.request().equals(request)) {
+                    throw new DomainException("IDEMPOTENCY_CONFLICT");
+                }
+                return receipt;
+            }
+            var account = requiredAccount(tx, request.accountId());
+            var total = tx.balance(account);
+            var batches = new ArrayList<AssetBatch>();
+            for (var item : request.items()) {
+                var batch = account.defineBatch(UUID.randomUUID().toString(), item.nature(), item.source(), item.quantity());
+                total = total.add(batch.originalQuantity());
+                batches.add(batch);
+            }
+            var receipt = new GrantReceipt(UUID.randomUUID().toString(), request.caller(), request.requestId(),
+                    account.id(), Instant.now(clock), total, batches);
+            tx.append(receipt);
+            return receipt;
+        });
     }
 
     public Quantity balance(String accountId) {

@@ -24,4 +24,5 @@ Java 集成测试额外验证持久化重开、跨账户冲突、并发、事务
 消费、冻结、退款、过期、使用限制、营销活动、会员、团队业务规则、生产旧数据迁移。无 HTTP 接口和 UI。发放存储实现仅作为参考适配器。
 
 ## 验收证据
-待 RED / GREEN 实际 CI。
+- [RED CI #14](https://github.com/valuetodays/points-core/actions/runs/51700361978)：46 项，3 失败、10 错误、0 跳过；均来自未启用发放入口的 UnsupportedOperationException，编译成功。耗时 10 秒。此负对照仅在开发分支。
+- GREEN：待实际 CI。
