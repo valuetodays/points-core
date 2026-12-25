@@ -72,4 +72,4 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 
 ## MKT-01B2 — 配置校验预览及授权应用契约（研发中）
 
-[阶段计划](docs/experiments/MKT-01.md)。当前固定奖励配置；运营操作授权端口、可信时钟、结构化预览、活动固定 scale 与草稿审计。[RED #112](https://github.com/valuetodays/points-core/actions/runs/51745599291) 原 282 通过，新增 16 项预期未实现失败。GREEN 待核验。完整事件属性/条件/奖励计算等随 MKT-02/03/04；C SQLite 持久化留后续。
+[阶段计划](docs/experiments/MKT-01.md)。当前固定奖励配置；运营操作授权端口、可信时钟、结构化预览、活动固定 scale 与草稿审计。[RED #112](https://github.com/valuetodays/points-core/actions/runs/51745599291) 原 282 通过，新增 16 项预期未实现失败。[GREEN Push #113](https://github.com/valuetodays/points-core/actions/runs/51745798619)、[GREEN PR #114](https://github.com/valuetodays/points-core/actions/runs/51745803756) 实测 298/298，零失败、错误、跳过（15.034s / 13.126s）。 [PR #25](https://github.com/valuetodays/points-core/pull/25) 待最终文档回归及合并。完整事件属性/条件/奖励计算等随 MKT-02/03/04；C SQLite 持久化留后续。
