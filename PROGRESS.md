@@ -100,3 +100,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-02C1 — 通用结构化条件与规则求值（实现及测试完成）
 
 [实施计划](docs/experiments/MKT-02.md) / [场景契约](docs/design/scenario-contract.md)。基线 [Main #156](https://github.com/valuetodays/points-core/actions/runs/51758320936) 361/361。10 项 Java、6 项 JSON；EQ/IN/整数闭区间、AND/OR、完整类型与 schema 校验、缺失事实拒绝、有限树规模，无任意脚本。[RED #158](https://github.com/valuetodays/points-core/actions/runs/51759850299) 原 361 通过、新增 16 预期失败。[GREEN Push #159](https://github.com/valuetodays/points-core/actions/runs/51759959389)、[GREEN PR #160](https://github.com/valuetodays/points-core/actions/runs/51759963881) 均实测 377/377，零失败、错误、跳过。[PR #31](https://github.com/valuetodays/points-core/pull/31)；最终合并及 Main CI 见 Issue #20。C2 活动规则发布、历史持久化，C3 原子资格与幂等重放仍待实施；不进入 MKT-03。
+
+
+## MKT-02C2 — 活动规则配置、发布校验及历史版本持久化（实现及测试完成）
+
+[实施计划](docs/experiments/MKT-02.md) / [场景契约](docs/design/scenario-contract.md)。基线 [Main #163](https://github.com/valuetodays/points-core/actions/runs/51760225053) 377/377。8 项 Java、3 项 JSON；规则及完整 schema 快照、注册校验、SQLite 追加日志及兼容迁移、精确整数、重开历史、回滚与损坏日志拒绝。[RED #165](https://github.com/valuetodays/points-core/actions/runs/51760873276) 原 377 通过、新增 11 预期失败。[GREEN Push #166](https://github.com/valuetodays/points-core/actions/runs/51761067657)、[GREEN PR #167](https://github.com/valuetodays/points-core/actions/runs/51761071398) 均实测 388/388，零失败、错误、跳过。[PR #32](https://github.com/valuetodays/points-core/pull/32)；最终合并及 Main CI 见 Issue #20。C3 原子资格判定、幂等重放及阶段验收仍待实施，未进入 MKT-03。
