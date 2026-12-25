@@ -195,4 +195,96 @@ class AccountStateTest {
         error("ACCOUNT_STATE_INCONSISTENT",()->s.account("a"));
         error("ACCOUNT_STATE_INCONSISTENT",()->g(T).grant(grant("unsafe",1,null)));
     }
+
+    @Test void transitionProjectionFailureRollsBackHistoryAndAllowsRetry() throws Exception {
+        provision();
+        var s=a(T);
+        var request=change("restrict",AccountAction.RESTRICT,0);
+        try(var cn=java.sql.DriverManager.getConnection("jdbc:sqlite:"+db());var stmt=cn.createStatement()){
+            stmt.executeUpdate("CREATE TRIGGER reject_state BEFORE INSERT ON account_state BEGIN SELECT RAISE(ABORT,'injected'); END");
+        }
+        assertThrows(io.github.valuetodays.points.application.port.StorageException.class,()->s.transition(request));
+        assertEquals(AccountStatus.ACTIVE,s.account("a").account().status());
+        assertEquals(0,s.account("a").revision());
+        assertTrue(s.history("a").isEmpty());
+        assertTrue(s.findTransition("external","restrict").isEmpty());
+        try(var cn=java.sql.DriverManager.getConnection("jdbc:sqlite:"+db());var stmt=cn.createStatement()){
+            stmt.executeUpdate("DROP TRIGGER reject_state");
+        }
+        var receipt=a(E).transition(request);
+        assertEquals(E,receipt.occurredAt());
+        assertEquals(1,receipt.revision());
+        assertEquals(List.of(receipt),a(E).history("a"));
+    }
+
+    @Test void competingRestrictionAndConsumptionCommitOnlyLegalSerializedOutcome() throws Exception {
+        provision();
+        g(T).grant(grant("grant",100,null));
+        var state=a(T);
+        var core=g(T);
+        var pool=Executors.newFixedThreadPool(2);
+        var go=new CountDownLatch(1);
+        try {
+            var restriction=pool.submit(()->attempt(state,change("restrict",AccountAction.RESTRICT,0),go));
+            var spending=pool.submit(()->{
+                go.await();
+                try {
+                    core.consume(consume("race",30));
+                    return "OK";
+                } catch(DomainException ex) {
+                    return ex.code();
+                }
+            });
+            go.countDown();
+            assertEquals("OK",restriction.get(20,TimeUnit.SECONDS));
+            String outcome=spending.get(20,TimeUnit.SECONDS);
+            assertTrue(Set.of("OK","ACCOUNT_RESTRICTED").contains(outcome),outcome);
+            var prior=core.findConsumption("external","race");
+            if (outcome.equals("OK")) {
+                assertTrue(prior.isPresent());
+                assertEquals(q(70),core.balance("a"));
+                assertEquals(prior.orElseThrow(),core.consume(consume("race",30)));
+            } else {
+                assertTrue(prior.isEmpty());
+                assertEquals(q(100),core.balance("a"));
+            }
+            error("ACCOUNT_RESTRICTED",()->core.consume(consume("new-after-restrict",1)));
+            assertEquals(Ledger.Status.PASS,l(T).audit("a").status());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test void sameTransitionIdentityConcurrentlyReplaysExactlyOneReceipt() throws Exception {
+        provision();
+        var x=a(T); var y=a(T.plusSeconds(1));
+        var request=change("restrict",AccountAction.RESTRICT,0);
+        var pool=Executors.newFixedThreadPool(2);
+        var go=new CountDownLatch(1);
+        try {
+            var first=pool.submit(()->{go.await();return x.transition(request);});
+            var second=pool.submit(()->{go.await();return y.transition(request);});
+            go.countDown();
+            var original=first.get(20,TimeUnit.SECONDS);
+            assertEquals(original,second.get(20,TimeUnit.SECONDS));
+            assertEquals(List.of(original),x.history("a"));
+            assertEquals(1,x.account("a").revision());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test void inconsistentProjectedStateRejectsNewOperationsAndNeverReportsActive(){
+        provision();
+        var s=a(T);
+        s.transition(change("restrict",AccountAction.RESTRICT,0));
+        try(var cn=java.sql.DriverManager.getConnection("jdbc:sqlite:"+db());var stmt=cn.createStatement()){
+            assertEquals(1,stmt.executeUpdate("UPDATE account_state SET status='ACTIVE' WHERE account_id='a'"));
+        } catch(java.sql.SQLException ex) {
+            throw new AssertionError(ex);
+        }
+        error("ACCOUNT_STATE_INCONSISTENT",()->s.account("a"));
+        error("ACCOUNT_STATE_INCONSISTENT",()->g(T).freeze(freeze("unsafe",1)));
+        error("ACCOUNT_STATE_INCONSISTENT",()->s.transition(change("restore",AccountAction.RESTORE,1)));
+    }
 }

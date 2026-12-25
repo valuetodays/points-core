@@ -91,3 +91,11 @@
 - 实现独立 `AccountLifecycle`/`AccountService` 开户和查询契约，使用原写事务保存账户及原始开户回执；旧账户保持 ACTIVE/修订号 0 和未知开户时间。不产生积分交易。
 - 新增 `AccountServiceTest` 首批 8 项；[RED #66](https://github.com/valuetodays/points-core/actions/runs/51727669892) 224 旧测试通过、8 项预期未实现失败（1 failure、7 errors）；[GREEN #67](https://github.com/valuetodays/points-core/actions/runs/51727758155) 232/232，零失败、错误及跳过。
 - 补测真实 SQLite 事务回滚（注入回执写入失败）与并发相同身份重放，[CI #68](https://github.com/valuetodays/points-core/actions/runs/51727907823) 实际 234/234（新增 10 项），零失败、错误及跳过；代码提交 `ddb21094841854c3100181266783f14216f24cdc`。EXP-09A 已完成。状态转换、状态门禁、关闭条件及旧库完整验收留待 EXP-09B～E，不把开户成功误称完整生命周期完成。
+
+
+## EXP-09B/C 实施及验证
+
+- 状态机采用独立状态投影与按修订号追加的状态历史；保留原账户表、既有外键及积分流水。每次读取有效状态时核对投影与有序历史的前置修订号/状态和合法变更；不一致明确拒绝，包括阻断新积分写入。此为一致性检查，不是防篡改签名或全库取证，同时删除完整投影及历史无法据此证明原事实。
+- RESTRICT/RESTORE 命令与开户共享生命周期幂等域；积分请求原幂等域不变。原回执在新状态后仍可重放，不生成交易。状态变更原子写入历史、状态投影；新积分操作在原 BEGIN IMMEDIATE 写事务内检查状态。继承既有账户身份、余额、用途、有效期和交易收尾规则。
+- [RED CI #70](https://github.com/valuetodays/points-core/actions/runs/51728333624)：234 旧测试通过，9 新增预期失败（2 failure、7 error）；[GREEN CI #71](https://github.com/valuetodays/points-core/actions/runs/51728542455)：243/243，零失败、错误、跳过。
+- 追加四项：状态更新失败回滚、真实 SQLite 受限/消费竞争、同请求并发重放、当前投影不一致拒绝，待 CI。关闭责任校验及 CLOSED 的完整端到端验收在 EXP-09D；目前 CLOSE 显式拒绝，未合并主分支。
