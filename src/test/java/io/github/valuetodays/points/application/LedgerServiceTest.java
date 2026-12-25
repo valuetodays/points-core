@@ -222,4 +222,90 @@ class LedgerServiceTest {
         mutate("UPDATE consumption_tx SET occurred_at='not-a-time' WHERE id=?",c.id());
         assertEquals(INCOMPLETE,l.audit("a").status());
     }
+
+    @Test void independentProjectionDifferenceDetectedWithoutChangingFacts() {
+        var s=setup();
+        grant(s,item("x",100,null));
+        var real=new SqliteGrantStore(db);
+        var badProjection=new io.github.valuetodays.points.application.port.GrantStore() {
+            @Override public <X> X write(java.util.function.Function<Write,X> fn) {
+                throw new AssertionError("read-only audit attempted write");
+            }
+            @Override public <X> X read(java.util.function.Function<Read,X> fn) {
+                return real.read(tx->fn.apply((Read)java.lang.reflect.Proxy.newProxyInstance(
+                        Read.class.getClassLoader(),new Class<?>[]{Read.class},(proxy,method,args)->{
+                            if(method.getName().equals("lifecycleAssets")) {
+                                return List.of();
+                            }
+                            try {
+                                return method.invoke(tx,args);
+                            } catch(java.lang.reflect.InvocationTargetException e) {
+                                throw e.getCause();
+                            }
+                        })));
+            }
+        };
+        var result=new LedgerService(badProjection,Clock.fixed(T,ZoneOffset.UTC)).audit("a");
+        assertEquals(FAIL,result.status());
+        assertTrue(result.findings().stream().anyMatch(f->f.code().equals("ACCOUNT_PROJECTION_MISMATCH")));
+        assertTrue(result.findings().stream().anyMatch(f->f.code().equals("BATCH_PROJECTION_MISMATCH")));
+        assertEquals(PASS,at(T).audit("a").status());
+    }
+
+    @Test void crossAccountRevocationFactIsNotSilentlyIgnored() throws Exception {
+        var s=setup();
+        var a=grant(s,item("x",100,null));
+        var b=s.grant(new GrantRequest("c","other","b",List.of(item("y",100,null))));
+        var v=s.revoke(new Correction.Revoke("c","v","a",a.id(),List.of(new ConsumptionAllocation(a.batches().getFirst().id(),q(20))),S));
+        try(var cn=DriverManager.getConnection("jdbc:sqlite:"+db);var p=cn.prepareStatement("UPDATE revocation_entry SET batch_id=? WHERE tx_id=?")) {
+            p.setString(1,b.batches().getFirst().id());
+            p.setString(2,v.id());
+            assertEquals(1,p.executeUpdate());
+        }
+        finding("DETAIL_RELATION_MISMATCH");
+        assertEquals(FAIL,at(T).audit("b").status());
+    }
+
+    @Test void legacyGrantWithoutLifecycleRowAndRawMetadataRemainDistinct() throws Exception {
+        var s=setup();
+        var g=grant(s,item("legacy",100,null));
+        mutate("DELETE FROM grant_validity WHERE batch_id=?",g.batches().getFirst().id());
+        var foundation=new SqliteFoundationStore(db);
+        foundation.insertOriginalBatch(new AssetBatch("metadata-only","a","gift",S,q(500)));
+        var l=at(T);
+        assertEquals(1,l.page(new Ledger.Filter("a")).transactions().size());
+        assertEquals(q(100),l.historical("a",T).available());
+        assertEquals(PASS,l.audit("a").status());
+        assertEquals(PASS,at(T).audit("a").status());
+    }
+
+    @Test void auditRemainsConsistentWhileWriterCommits() throws Exception {
+        var s=setup();
+        grant(s,item("x",100,null));
+        var pool=java.util.concurrent.Executors.newFixedThreadPool(2);
+        var start=new java.util.concurrent.CountDownLatch(1);
+        try {
+            var writer=pool.submit(()->{
+                start.await();
+                for(int i=0;i<12;i++) {
+                    consume(s,"concurrent-"+i,1);
+                }
+                return true;
+            });
+            var reader=pool.submit(()->{
+                start.await();
+                for(int i=0;i<12;i++) {
+                    var result=at(T).audit("a");
+                    assertEquals(PASS,result.status(),result.toString());
+                }
+                return true;
+            });
+            start.countDown();
+            assertTrue(writer.get(30,java.util.concurrent.TimeUnit.SECONDS));
+            assertTrue(reader.get(30,java.util.concurrent.TimeUnit.SECONDS));
+        } finally {
+            pool.shutdownNow();
+        }
+        assertEquals(q(88),at(T).historical("a",T).available());
+    }
 }

@@ -39,4 +39,4 @@ DEC-25～30 已确认；[Issue #11](https://github.com/valuetodays/points-core/i
 
 ## EXP-07 — 流水、历史余额与内部对账（研发中）
 
-DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/issues/13)、[决策](docs/decisions/0008-ledger-audit.md)、[实验](docs/experiments/EXP-07.md)。[RED CI #52](https://github.com/valuetodays/points-core/actions/runs/51719522308)：192 旧测试通过、5 项预期未实现失败；[GREEN CI #53](https://github.com/valuetodays/points-core/actions/runs/51719850005)：197/197，零失败、错误及跳过。新增 JSON 场景及负对照集成测试待 CI 验证。
+DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/issues/13)、[决策](docs/decisions/0008-ledger-audit.md)、[实验](docs/experiments/EXP-07.md)。[RED CI #52](https://github.com/valuetodays/points-core/actions/runs/51719522308)：192 旧测试通过、5 项预期未实现失败；[GREEN CI #53](https://github.com/valuetodays/points-core/actions/runs/51719850005)：197/197，零失败、错误及跳过。[CI #54](https://github.com/valuetodays/points-core/actions/runs/51720229371)：212/212，零失败、错误、跳过。新增 10 个 JSON 组合场景及 5 项 SQLite 边界/异常集成测试通过；最后 4 项一致读、旧库与独立投影负对照待 CI。
