@@ -67,4 +67,4 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 
 ## MKT-01B1 — 暂停、恢复、终止与操作审计（研发中）
 
-[阶段计划](docs/experiments/MKT-01.md)。8 项 Java 测试、3 项独立 JSON 场景；[RED #104](https://github.com/valuetodays/points-core/actions/runs/51739749775) 原 271 通过，新增 11 预期未实现失败（2 failures、9 errors）。GREEN 待核验。B2 配置校验/预览及授权契约、C SQLite 持久化留后续。
+[阶段计划](docs/experiments/MKT-01.md)。8 项 Java 测试、3 项独立 JSON 场景；[RED #104](https://github.com/valuetodays/points-core/actions/runs/51739749775) 原 271 通过，新增 11 预期未实现失败（2 failures、9 errors）。[GREEN Push #105](https://github.com/valuetodays/points-core/actions/runs/51739897547)、[GREEN PR #106](https://github.com/valuetodays/points-core/actions/runs/51739902234) 实测 282/282，零失败、错误、跳过（10.818s / 13.749s）。 [PR #24](https://github.com/valuetodays/points-core/pull/24) 待最后文档回归及合并。B2 配置校验/预览及授权契约、C SQLite 持久化留后续。

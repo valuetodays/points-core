@@ -17,4 +17,4 @@ RED 核查：[CI #95](https://github.com/valuetodays/points-core/actions/runs/51
 - 已发布活动（含定时未开始）可暂停或终止；恢复只解除暂停，不改变窗口或重新发布；未发布草稿不执行这三类操作。显式结束及自然到期均为终态，过去的状态和发布版本仍可查询。暂停期间新发布版本不隐式恢复；版本/时刻冲突及非法状态转换不改变聚合。
 - 成功发布、暂停、恢复、终止记录聚合操作版本、对应发布版本、绝对时刻、操作人引用、原因；同一微秒按操作版本确定状态，最后一个合法操作生效。操作审计不等同身份验证，真实授权及拒绝入口留 B2；草稿编辑审计/持久化随 B2/C 扩展。
 - 8 项 Java 测试 + 3 项独立 JSON 场景；覆盖 S007/S008 的活动层、S009/S010 的补测，S026 的历史状态前提。不能据此宣称已实现事件受理、旧计划履约、预算或重启审计。
-- [RED #104](https://github.com/valuetodays/points-core/actions/runs/51739749775) 实际 282 项，原 271 通过，新增 2 failures + 9 errors（未实现），零跳过。GREEN 待核查。
+- [RED #104](https://github.com/valuetodays/points-core/actions/runs/51739749775) 实际 282 项，原 271 通过，新增 2 failures + 9 errors（未实现），零跳过。[GREEN Push #105](https://github.com/valuetodays/points-core/actions/runs/51739897547)、[GREEN PR #106](https://github.com/valuetodays/points-core/actions/runs/51739902234) 实测 282/282，零失败、错误、跳过（10.818s / 13.749s）。
