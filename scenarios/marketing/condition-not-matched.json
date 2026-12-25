@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-02C1-not-matched",
+  "description": "Structured condition: not-matched",
+  "given": {
+    "condition": {
+      "op": "AND",
+      "children": [
+        {
+          "attribute": "first",
+          "op": "EQ",
+          "operands": [
+            true
+          ]
+        },
+        {
+          "attribute": "units",
+          "op": "BETWEEN",
+          "operands": [
+            10,
+            20
+          ]
+        }
+      ]
+    },
+    "attributes": {
+      "units": 10,
+      "currency": "CNY",
+      "first": false
+    }
+  },
+  "when": {
+    "action": "condition.evaluate"
+  },
+  "then": {
+    "result": "NOT_MATCHED"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-02C1-unknown-field",
+  "description": "Structured condition: unknown-field",
+  "given": {
+    "condition": {
+      "attribute": "unregistered",
+      "op": "EQ",
+      "operands": [
+        true
+      ]
+    },
+    "attributes": {
+      "units": 20,
+      "currency": "CNY"
+    }
+  },
+  "when": {
+    "action": "condition.evaluate"
+  },
+  "then": {
+    "result": "UNKNOWN_CONDITION_ATTRIBUTE"
+  }
+}

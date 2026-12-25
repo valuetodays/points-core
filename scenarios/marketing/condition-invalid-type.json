@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-02C1-invalid-type",
+  "description": "Structured condition: invalid-type",
+  "given": {
+    "condition": {
+      "op": "OR",
+      "children": [
+        {
+          "attribute": "currency",
+          "op": "EQ",
+          "operands": [
+            "CNY"
+          ]
+        },
+        {
+          "attribute": "units",
+          "op": "EQ",
+          "operands": [
+            "10"
+          ]
+        }
+      ]
+    },
+    "attributes": {
+      "units": 10,
+      "currency": "CNY"
+    }
+  },
+  "when": {
+    "action": "condition.evaluate"
+  },
+  "then": {
+    "result": "INVALID_CONDITION_OPERAND"
+  }
+}
