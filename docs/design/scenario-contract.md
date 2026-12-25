@@ -65,3 +65,7 @@ schemaVersion=1。given.startsAt/endsAt 为活动窗口；given.steps 为 op(cre
 ## MKT-02A1 event.validate
 
 given 包含 source（测试认证上下文，不是业务 payload）、eventId、factDomain、factId、type、version（整数）、at/now（绝对时刻）、subject、beneficiary、account、attributes（对象，文本/布尔/signed 64-bit 整数）。when.action 为 event.validate；then.result 为 VALID:source:eventId:factDomain:factId:units 或稳定错误码。固定夹具授权 payment-service + account-1；注册 payment.confirmed v1，权威域 payments，units（整数）及 currency（文本）必需。此为验证协议的跨语言测试夹具，不是固定生产事件清单，不证明付款成功或实际奖励已受理。
+
+## MKT-02A2 event.receive
+
+given.steps 数组，每步 source（认证上下文）、message、fact、units（signed 64-bit 整数）、now（绝对微秒时刻）。固定 payment.confirmed v1，payments 域，固定发生时间 2026-12-25T00:00:00Z，subject/beneficiary/account，units 整数必需，夹具拒绝 untrusted 来源。when.action=event.receive，then.results 对应每步：RECEIVED/MESSAGE_REPLAY/FACT_REPLAY:原source:原message:原units:原receivedAt，或稳定错误码。每步重开 SQLite 并实际执行授权与收件；别名保存不改原始快照。此测试不产生资格、预算或奖励。

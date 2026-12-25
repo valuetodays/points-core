@@ -18,3 +18,11 @@
 - A1 返回不可变验证快照，不持久化、不分配积分、不判断活动是否命中。内部 Java 记录不是安全凭证，对外只暴露认证适配器包装的验证/受理入口；不能接受调用方自行构造的快照绕过校验。
 
 [RED #135](https://github.com/valuetodays/points-core/actions/runs/51753990521)：331 项，原 317 项通过，新增 14 项预期失败（6 failures、8 errors），零跳过。10 项 Java 测试、4 项独立 JSON 场景。[GREEN Push #136](https://github.com/valuetodays/points-core/actions/runs/51754203064)、[GREEN PR #137](https://github.com/valuetodays/points-core/actions/runs/51754206610) 实测 331/331，零失败、错误、跳过（Maven 13.410s / 10.275s）。[PR #28](https://github.com/valuetodays/points-core/pull/28)；最终合并及 main CI 见 Issue #20。
+
+## A2 持久化事实收件箱（非活动资格受理）
+
+- 基线 PR #28 已合并 main `4c0ac1435cc07968c753a00a20562c81b541b2ba`，[Main #140](https://github.com/valuetodays/points-core/actions/runs/51754451238) 实测 331/331。验证入口先执行 A1 来源授权及 schema 验证，再访问内部持久化端口；不接受外部构造 BusinessEvent 绕过校验。历史重放仍须合法认证及可验证 schema；生产 schema 版本保留策略后续接入时需落实。
+- SQLite 事实、属性与消息别名在一个写事务内持久化，复合主键独立保证消息 (source,eventId) 与事实 (domain,factId) 身份；显式 BEGIN IMMEDIATE 在读前获取 SQLite 写锁，独立连接竞争，10s busy timeout，失败回滚。无 JVM 全局锁。精确属性使用 STRICT 表的 INTEGER/TEXT 及明确布尔类型，不用浮点、拼接键或哈希代替事实等价。
+- 先查消息身份，再查事实身份；同消息同事实内容为 MESSAGE_REPLAY；新消息同事实内容为 FACT_REPLAY 并保存该消息别名；否则 MESSAGE_CONFLICT 或 FACT_CONFLICT，原事实不改、失败消息不占用身份。初次 RECEIVED 固定原消息、完整事实及收件时刻。事实内容比较包含域/事实 ID、类型、schema 版本、发生时刻、主体、受益人、账户、带类型的属性；不比较运输消息身份或验证时刻。属性顺序无关。
+- 收件时刻从受锁事务中的可信 Clock 截断至微秒取得，首次保存时不得早于发生/验证时刻；重放返回原收件快照。收件与活动资格是两个不同事实，B 使用历史版本和首次收件时刻建立匹配逻辑，最终受理、资格及结果固化原子集成在 C；现阶段不产生奖励或下游副作用。未实现可靠投递、原始拒绝尝试审计、全量数据迁移及数据库恶意篡改防护。
+- 11 项真实 SQLite Java 测试和 3 项独立 JSON 场景，覆盖 S019～22 的收件/冲突/重开语义、并发、精确值、授权及事务回滚；不宣称资格结果或次数/预算已固化。[RED #143](https://github.com/valuetodays/points-core/actions/runs/51756505735) 345 项，331 原测试通过，14 预期未实现失败（1 failure、13 errors），零跳过。GREEN 待核查。

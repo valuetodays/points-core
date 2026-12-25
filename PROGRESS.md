@@ -87,3 +87,7 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-02A1 — 可信事件协议与来源边界（实现及测试完成）
 
 [阶段计划](docs/experiments/MKT-02.md)。基线 [Main #132](https://github.com/valuetodays/points-core/actions/runs/51752728107) 317/317。10 项 Java、4 项 JSON；独立消息/事实身份、注册 schema、来源/归属授权、精确属性及可信时钟验证。[RED #135](https://github.com/valuetodays/points-core/actions/runs/51753990521) 原 317 通过、新增 14 预期失败，[GREEN Push #136](https://github.com/valuetodays/points-core/actions/runs/51754203064)、[GREEN PR #137](https://github.com/valuetodays/points-core/actions/runs/51754206610) 实测 331/331，零失败、错误、跳过（Maven 13.410s / 10.275s）。[PR #28](https://github.com/valuetodays/points-core/pull/28)；最终合并及 main CI 见 Issue #20。下一步 A2 SQLite 去重，不宣称已完成持久化受理或条件规则。
+
+## MKT-02A2 — 事件持久化收件与双层去重（研发中）
+
+[实施计划](docs/experiments/MKT-02.md)。基线 [Main #140](https://github.com/valuetodays/points-core/actions/runs/51754451238) 331/331。11 项 Java SQLite + 3 项 JSON；消息别名、事实快照、首次收件时间、冲突、并发及回滚。[RED #143](https://github.com/valuetodays/points-core/actions/runs/51756505735) 原 331 通过，14 预期失败。GREEN 待核查。资格及实际奖励不在 A2 范围。
