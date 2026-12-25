@@ -73,3 +73,8 @@ given.steps 数组，每步 source（认证上下文）、message、fact、units
 ## MKT-02B campaign.match
 
 given.campaigns 数组含 id、operations；publish 操作含 op、at、type、units（正 64-bit 整数）、start、end，夹具自动保存草稿后发布（scale=0）；pause/resume/end 含 op、at。given.event 含 type、occurredAt、receivedAt，夹具验证时刻等于首次收件时刻，其余身份固定。when.action=campaign.match；then.results 每个活动按稳定 ID 的 UTF-16 code unit 自然序返回 id:outcome:eventRevision（缺失用 -）:eventStatus:receiptStatus。MATCHED 仅时效与类型满足，不固化资格或发奖。所有时刻为绝对微秒。
+
+
+## MKT-02C1 condition.evaluate
+
+given 包含 condition（树）与 attributes（对象）；测试 schema 固定 payment.confirmed v1 / payments，units（signed 64-bit 整数）与 currency（文本）必需，first（布尔）可选。叶节点恰含 op（EQ/IN/BETWEEN）、attribute、operands（标量数组）；组合节点恰含 op（AND/OR）、children（非空条件数组）。EQ 一个同类型标量；IN 至少一个同类型标量；BETWEEN 两个有序整数端点（闭区间）。不做类型转换或脚本；根深度 1、最多 16 层、128 节点、每叶最多 128 个操作数。then.result 为 MATCHED、NOT_MATCHED 或稳定错误码（如 UNKNOWN_CONDITION_ATTRIBUTE、INVALID_CONDITION_OPERAND、MISSING_CONDITION_ATTRIBUTE）。完整验证所有分支；任何被引用但缺失的事实拒绝，即使其他 OR 分支已命中。未引用可选字段不要求存在。此动作为纯规则求值夹具，不是运营发布 API、外部事件认证或已持久化资格。
