@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-02C3-history",
+  "description": "Atomic qualification history",
+  "given": {
+    "steps": [
+      {
+        "op": "publish",
+        "at": "1970-01-01T00:00:00Z",
+        "id": "a",
+        "version": 0,
+        "condition": {
+          "attribute": "units",
+          "op": "BETWEEN",
+          "operands": [
+            10,
+            20
+          ]
+        }
+      },
+      {
+        "op": "receive",
+        "at": "1970-01-01T00:00:00Z",
+        "source": "source",
+        "message": "m",
+        "fact": "f",
+        "units": 10,
+        "first": true
+      },
+      {
+        "op": "publish",
+        "at": "1970-01-01T00:00:00Z",
+        "id": "a",
+        "version": 2,
+        "condition": {
+          "attribute": "units",
+          "op": "EQ",
+          "operands": [
+            99
+          ]
+        }
+      },
+      {
+        "op": "publish",
+        "at": "1970-01-01T00:00:00Z",
+        "id": "b",
+        "version": 0,
+        "condition": {
+          "attribute": "units",
+          "op": "EQ",
+          "operands": [
+            10
+          ]
+        }
+      },
+      {
+        "op": "receive",
+        "at": "1970-01-01T00:00:00Z",
+        "source": "source",
+        "message": "m",
+        "fact": "f",
+        "units": 10,
+        "first": true
+      },
+      {
+        "op": "receive",
+        "at": "1970-01-01T00:00:00Z",
+        "source": "source",
+        "message": "alias",
+        "fact": "f",
+        "units": 10,
+        "first": true
+      },
+      {
+        "op": "receive",
+        "at": "1970-01-01T00:00:00Z",
+        "source": "source",
+        "message": "new",
+        "fact": "new",
+        "units": 10,
+        "first": true
+      }
+    ]
+  },
+  "when": {
+    "action": "qualification.sequence"
+  },
+  "then": {
+    "results": [
+      "PUBLISHED:1",
+      "RECEIVED|a@2/1:QUALIFIED",
+      "PUBLISHED:2",
+      "PUBLISHED:1",
+      "MESSAGE_REPLAY|a@2/1:QUALIFIED",
+      "FACT_REPLAY|a@2/1:QUALIFIED",
+      "RECEIVED|a@4/2:CONDITION_NOT_MATCHED,b@2/1:QUALIFIED"
+    ]
+  }
+}

@@ -77,6 +77,14 @@ public final class BusinessEventValidator {
                 submission.beneficiaryId(), submission.accountId(), submission.attributes());
     }
 
+    EventSchema schemaFor(BusinessEvent event) {
+        var schema = schemas.get(new SchemaKey(event.eventType(), event.schemaVersion()));
+        if (schema == null) {
+            throw new EventException("UNKNOWN_EVENT_SCHEMA");
+        }
+        return schema;
+    }
+
     private static void validateAttributes(EventSchema schema, Map<String, Object> attributes) {
         if (attributes == null) {
             throw new EventException("INVALID_EVENT_ATTRIBUTE");

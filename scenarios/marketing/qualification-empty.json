@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-02C3-empty",
+  "description": "Atomic qualification empty",
+  "given": {
+    "steps": [
+      {
+        "op": "receive",
+        "at": "1970-01-01T00:00:00Z",
+        "source": "source",
+        "message": "m",
+        "fact": "f",
+        "units": 10,
+        "first": true
+      },
+      {
+        "op": "publish",
+        "at": "1970-01-01T00:00:00Z",
+        "id": "a",
+        "version": 0,
+        "condition": {
+          "attribute": "units",
+          "op": "EQ",
+          "operands": [
+            10
+          ]
+        }
+      },
+      {
+        "op": "receive",
+        "at": "1970-01-01T00:00:00Z",
+        "source": "source",
+        "message": "alias",
+        "fact": "f",
+        "units": 10,
+        "first": true
+      },
+      {
+        "op": "receive",
+        "at": "1970-01-01T00:00:00Z",
+        "source": "source",
+        "message": "new",
+        "fact": "new",
+        "units": 10,
+        "first": true
+      }
+    ]
+  },
+  "when": {
+    "action": "qualification.sequence"
+  },
+  "then": {
+    "results": [
+      "RECEIVED|",
+      "PUBLISHED:1",
+      "FACT_REPLAY|",
+      "RECEIVED|a@2/1:QUALIFIED"
+    ]
+  }
+}

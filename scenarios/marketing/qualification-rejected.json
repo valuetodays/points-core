@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-02C3-rejected",
+  "description": "Atomic qualification rejected",
+  "given": {
+    "steps": [
+      {
+        "op": "publish",
+        "at": "1970-01-01T00:00:00Z",
+        "id": "a",
+        "version": 0,
+        "condition": {
+          "op": "OR",
+          "children": [
+            {
+              "attribute": "units",
+              "op": "EQ",
+              "operands": [
+                10
+              ]
+            },
+            {
+              "attribute": "first",
+              "op": "EQ",
+              "operands": [
+                true
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "op": "receive",
+        "at": "1970-01-01T00:00:00Z",
+        "source": "source",
+        "message": "m",
+        "fact": "f",
+        "units": 10,
+        "first": null
+      },
+      {
+        "op": "receive",
+        "at": "1970-01-01T00:00:00Z",
+        "source": "untrusted",
+        "message": "m",
+        "fact": "f",
+        "units": 10,
+        "first": null
+      },
+      {
+        "op": "receive",
+        "at": "1970-01-01T00:00:00Z",
+        "source": "source",
+        "message": "alias",
+        "fact": "f",
+        "units": 11,
+        "first": null
+      },
+      {
+        "op": "receive",
+        "at": "1970-01-01T00:00:00Z",
+        "source": "source",
+        "message": "alias",
+        "fact": "f",
+        "units": 10,
+        "first": null
+      }
+    ]
+  },
+  "when": {
+    "action": "qualification.sequence"
+  },
+  "then": {
+    "results": [
+      "PUBLISHED:1",
+      "RECEIVED|a@2/1:CONDITION_REJECTED:MISSING_CONDITION_ATTRIBUTE",
+      "UNTRUSTED_EVENT",
+      "FACT_CONFLICT",
+      "FACT_REPLAY|a@2/1:CONDITION_REJECTED:MISSING_CONDITION_ATTRIBUTE"
+    ]
+  }
+}
