@@ -16,7 +16,7 @@ import static io.github.valuetodays.points.marketing.application.RewardIntakeRes
 import static io.github.valuetodays.points.marketing.domain.EventReceiptResult.Disposition.RECEIVED;
 
 /** The qualification transaction owns the same writer lock as budget and frequency occupation. */
-public final class SqliteRewardRepository implements RewardIntakeRepository, RewardCorrectionRepository {
+public final class SqliteRewardRepository implements RewardIntakeRepository, RewardCorrectionRepository, PersistentCampaignRewardQuery.Repository {
     private static final ObjectMapper JSON=new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private final SqliteQualificationRepository qualifications;
     private final SqliteEventReceiptRepository receipts;
@@ -106,6 +106,60 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
                 CREATE INDEX IF NOT EXISTS marketing_reward_partial_target ON marketing_reward_partial_authorization
                 (original_domain,original_fact_id,campaign_id)
                 """);
+        } catch (SQLException ex) {
+            throw failure(ex);
+        }
+    }
+
+    @Override
+    public CampaignRewardSummary campaignRewardSummary(String campaignId) {
+        try (var c=receipts.connect();var transaction=c.createStatement()) {
+            transaction.execute("PRAGMA query_only=ON");
+            transaction.execute("BEGIN");
+            var campaign=SqliteCampaignRepository.findInTransaction(c,campaignId)
+                    .orElseThrow(()->new CampaignException("CAMPAIGN_NOT_FOUND"));
+            var revisions=campaign.revisions();
+            if (revisions.isEmpty()) {
+                throw new CampaignException("CAMPAIGN_NOT_PUBLISHED");
+            }
+            var revision=revisions.getLast();
+            var config=revision.config();
+            var counts=new EnumMap<RewardIntakeResult.State,Long>(RewardIntakeResult.State.class);
+            for (var state:RewardIntakeResult.State.values()) {
+                counts.put(state,0L);
+            }
+            long occupied=0;
+            long succeeded=0;
+            try (var query=c.prepareStatement("""
+                    SELECT units,scale,state FROM marketing_reward_selection WHERE campaign_id=?
+                    """)) {
+                query.setString(1,campaignId);
+                try (var rows=query.executeQuery()) {
+                    while (rows.next()) {
+                        var state=RewardIntakeResult.State.valueOf(rows.getString(3));
+                        var units=rows.getLong(1);
+                        if (rows.getInt(2)!=config.scale()) {
+                            throw new CampaignException("BUDGET_SCALE_MISMATCH");
+                        }
+                        counts.put(state,Math.addExact(counts.get(state),1L));
+                        if (state==PENDING || state==UNKNOWN || state==SUCCEEDED) {
+                            occupied=Math.addExact(occupied,units);
+                        }
+                        if (state==SUCCEEDED) {
+                            succeeded=Math.addExact(succeeded,units);
+                        }
+                    }
+                }
+            }
+            var maximum=config.budgetMaximumUnits();
+            if (maximum!=null && occupied>maximum) {
+                throw new CampaignException("BUDGET_BELOW_OCCUPIED");
+            }
+            transaction.execute("COMMIT");
+            return new CampaignRewardSummary(campaignId,revision.number(),config.scale(),maximum,
+                    occupied,succeeded,maximum==null?null:maximum-occupied,counts);
+        } catch (ArithmeticException ex) {
+            throw new CampaignException("BUDGET_OVERFLOW");
         } catch (SQLException ex) {
             throw failure(ex);
         }

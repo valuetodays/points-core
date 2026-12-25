@@ -116,6 +116,14 @@ final class RewardFulfillmentScenarios {
                                 +(report.coreRevoked()==null?"-":report.coreRevoked().units()));
                     }
                     case "terminate" -> actual.add(new PersistentRewardFulfillment(repo,core).terminateExpired(new BusinessEvent.FactIdentity("registration",fact),"a").name());
+                    case "summary" -> {
+                        var summary=new PersistentCampaignRewardQuery(repo,(actor,id,action)->actor.equals("ops")).read("a","ops");
+                        var counts=summary.counts();
+                        actual.add("SUMMARY:"+summary.occupiedUnits()+":"+summary.succeededUnits()+":"+summary.remainingUnits()
+                                +":"+counts.get(RewardIntakeResult.State.PENDING)+":"+counts.get(RewardIntakeResult.State.UNKNOWN)
+                                +":"+counts.get(RewardIntakeResult.State.SUCCEEDED)+":"+counts.get(RewardIntakeResult.State.FAILED_FINAL)
+                                +":"+counts.get(RewardIntakeResult.State.BUDGET_INSUFFICIENT));
+                    }
                     case "balance" -> actual.add("BALANCE:"+core.balance(account).units()+":"+core.assets(account).size());
                     default -> throw new IllegalArgumentException("Unknown step");
                 }

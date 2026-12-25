@@ -1134,7 +1134,7 @@ class RewardFulfillmentTest {
         assertEquals(0,empty.occupiedUnits());
         assertEquals(0L,empty.remainingUnits());
         assertEquals(0,empty.counts().values().stream().mapToLong(Long::longValue).sum());
-        assertThrows(CampaignException.class,()->query.read("missing","outsider"));
+        assertEquals("FORBIDDEN",assertThrows(CampaignException.class,()->query.read("missing","outsider")).code());
         assertEquals("CAMPAIGN_NOT_FOUND",assertThrows(CampaignException.class,()->query.read("missing","ops")).code());
         assertEquals("CAMPAIGN_NOT_PUBLISHED",assertThrows(CampaignException.class,()->query.read("draft","ops")).code());
     }
