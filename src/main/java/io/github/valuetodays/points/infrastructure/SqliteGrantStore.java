@@ -269,6 +269,10 @@ public final class SqliteGrantStore implements GrantStore {
             this.c = c;
         }
 
+        @Override public Ledger.Facts ledgerFacts(String accountId) {
+            return new SqliteLedgerReader(c).read(accountId);
+        }
+
         @Override public Optional<PointsAccount> account(String id) {
             try (var p = c.prepareStatement("SELECT id,owner_type,owner_id,scale FROM account WHERE id=?")) {
                 p.setString(1, id);

@@ -4,6 +4,7 @@ import io.github.valuetodays.points.application.ConsumptionReceipt;
 import io.github.valuetodays.points.application.Correction;
 import io.github.valuetodays.points.application.ExpirationReceipt;
 import io.github.valuetodays.points.application.GrantReceipt;
+import io.github.valuetodays.points.application.Ledger;
 import io.github.valuetodays.points.application.Reservation;
 import io.github.valuetodays.points.domain.*;
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.function.Function;
 public interface GrantStore {
     interface Read {
         Optional<PointsAccount> account(String id);
+        Ledger.Facts ledgerFacts(String accountId);
         Optional<GrantReceipt> grant(String caller, String requestId);
         List<AssetView> lifecycleAssets(String accountId);
         Optional<ExpirationReceipt> expiration(String caller, String requestId);

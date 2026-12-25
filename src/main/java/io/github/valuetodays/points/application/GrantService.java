@@ -77,7 +77,7 @@ public final class GrantService {
         });
     }
 
-    private AccountSnapshot summarize(PointsAccount account, List<AssetView> assets, Instant now) {
+    static AccountSnapshot summarize(PointsAccount account, List<AssetView> assets, Instant now) {
         var available = new Quantity(0, account.scale());
         var pending = new Quantity(0, account.scale());
         var frozen = new Quantity(0, account.scale());
