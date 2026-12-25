@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "mkt-03-select-groups",
+  "description": "Select qualified marketing rewards: groups",
+  "given": {
+    "candidates": [
+      {
+        "campaign": "z",
+        "group": "recharge",
+        "priority": 2
+      },
+      {
+        "campaign": "a",
+        "group": "recharge",
+        "priority": 1
+      },
+      {
+        "campaign": "b",
+        "group": "member",
+        "priority": 1
+      },
+      {
+        "campaign": "c",
+        "group": null,
+        "priority": 0
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.select"
+  },
+  "then": {
+    "selected": [
+      "b",
+      "c",
+      "z"
+    ]
+  }
+}

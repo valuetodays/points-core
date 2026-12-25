@@ -137,3 +137,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-03C1 — 奖励属性及三类有效期
 
 基线 [Main #205](https://github.com/valuetodays/points-core/actions/runs/51779942557) 476/476。DEC-49，注册永久、活动固定截止、充值后 30 天，直接复用核心 GrantItem/ValidityIntent 数据契约；按事件时间确定截止、首次收件过期拒绝、重试不延长、来源/性质/用途保留。8 项 Java + 5 独立 JSON，[RED #206](https://github.com/valuetodays/points-core/actions/runs/51780461863) 476 原通过、13 新项预期失败（3 failures、10 errors、零跳过）。最终 CI 见对应 PR 与 Issue #20。未修改核心生产、活动配置或数据库；不提前实施实际占用及发放。下一步 C2 奖励叠加与互斥。
+
+
+## MKT-03C2 — 奖励叠加与互斥选择
+
+基线 [Main #209](https://github.com/valuetodays/points-core/actions/runs/51780712202) 489/489。DEC-50，显式叠加、互斥组、高优先级及稳定 ID 裁决；同事实同受益人范围、重复拒绝、不可变结果且不返回候补。9 项 Java + 4 项独立 JSON；[RED #210](https://github.com/valuetodays/points-core/actions/runs/51789218818) 489 原通过、13 新项预期失败（3 failures、10 errors、零跳过）。最终 CI 见对应 PR 与 Issue #20。仅新增一个纯选择器，不修改活动配置、SQLite 或积分核心；下一步 D 候选计划与综合验收，预算失败不回退需 MKT-04/05 验证。

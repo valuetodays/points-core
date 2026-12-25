@@ -112,3 +112,7 @@ given 恰含 registered（模拟可信支付注册表是否注册）、unitsAttr
 ## MKT-03C1 reward.terms
 
 given 恰含 nature、source（domain/type/reference）、purposes（null 不限或非空用途数组）、fixedExpiry（null 或 UTC 微秒绝对时刻）、relativeDays（null 或正整数，明确每日至 24 小时的时长）、occurredAt、receivedAt（UTC 微秒绝对时刻，收到不早于发生）、units（非负 signed 64-bit 最小积分单位）、scale（0～18）。固定与相对截止不能同时指定，两者 null 表示永久。then.result 为 nature|domain:type:reference|units:scale|IMMEDIATE|expiresAt 或 PERMANENT|用途排序逗号连接或 ANY（完整格式使用竖线分隔），NO_REWARD 或稳定错误码。该夹具只产出核心公开 GrantItem 数据，不调用 GrantService，不表示已发布/占用/到账；Java 测试另验证原意图延迟处理的截止不变与过期拒绝。
+
+## MKT-03C2 reward.select
+
+given.candidates 为已符合资格且同一事实/受益人的候选数组；每项恰含 campaign（稳定活动 ID 非空文本）、group（null 显式叠加或非空互斥组文本）、priority（signed 32-bit 整数）。夹具固定 fact=payments/fact 与 beneficiary=beneficiary。then.selected 为所选活动 ID 数组：每组最大优先级胜、同优先级 ID 自然序（UTF-16 code unit）升序胜；不同组和显式叠加独立；结果按 ID 升序。Java 测试另验证混合事实/受益人和重复活动拒绝。不判定资格、不占用预算、不生成实际交易。

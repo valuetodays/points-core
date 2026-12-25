@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "mkt-03-select-stack",
+  "description": "Select qualified marketing rewards: stack",
+  "given": {
+    "candidates": [
+      {
+        "campaign": "registration",
+        "group": null,
+        "priority": 0
+      },
+      {
+        "campaign": "welcome",
+        "group": null,
+        "priority": 0
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.select"
+  },
+  "then": {
+    "selected": [
+      "registration",
+      "welcome"
+    ]
+  }
+}

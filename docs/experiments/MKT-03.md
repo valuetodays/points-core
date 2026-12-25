@@ -67,3 +67,9 @@
 - 场景：注册赠送永久、活动赠送固定截止、充值赠送自事件发生后 30 天截止。RewardTerms 使用核心公开契约 GrantItem、Quantity、SourceRef、ValidityIntent、UsageScope，纯计算产出可交给后续计划的单个 GrantItem；不进入核心服务。性质、来源及用途分别保留；固定截止和相对时长互斥，均无即永久。
 - 相对期以明确 Duration 表示，例 30 天为事件绝对时刻加 30×24 小时（不按服务器时区或自然月计算）；在首次受理按原始 occurredAt 计算，不以首次收件或重试时间重新起算。立即生效意图为 requestedStart=null，绝对截止为 expiresAt，核心已有窗口左闭右开。首次收件 >= 截止拒绝 REWARD_EXPIRED，零奖励无 GrantItem；实际延迟到截止时由原 ValidityIntent.resolve 拒绝。拒绝非法空/负/零期限、非微秒时间及 signed 64-bit 微秒溢出。真实计划与履约尚未实施；不在 C1 扩展 CampaignConfig、SQLite 或制造规则引擎，配置与版本整合在 D 集中验证。
 - 8 项 Java + 5 项独立 JSON 场景，覆盖 S043～45 纯属性/期限部分、延迟不延长、到期边界、用途/来源保留、零奖励与非法边界。[RED #206](https://github.com/valuetodays/points-core/actions/runs/51780461863) 原 476 通过，13 项预期失败（3 failures、10 errors、零跳过）。最终 GREEN/合并/Main CI 证据见对应 PR 与 Issue #20。
+
+## C2 活动奖励叠加与互斥（DEC-50）
+
+- RewardSelector 只选择同一业务事实（domain+factId）及同一受益人的已符合资格候选；输入包含稳定活动 ID、互斥组和 signed 32-bit 优先级。null 互斥组表示显式可叠加，每个非空组仅选一个：优先级高者先，同优先级活动 ID 按 Java String 自然序（UTF-16 code unit）升序。不同组及显式叠加活动可共同胜出；结果按稳定活动 ID 排序且不可变，不依赖输入顺序，不列出候补。拒绝重复活动 ID、混合事实/受益人及空身份/空白组；其他事件各自独立调用。无重新判定资格、无规则引擎、无数据库写入或核心发放。
+- S046～48 纯选择完成；S049 不返回候补，但真实预算不足或履约失败不回退仍须在 MKT-04/05 验收。D 再将活动版本配置、资格、奖励数学/属性及选择组合成候选计划；本轮未改 CampaignConfig 或 SQLite。
+- 9 项 Java + 4 项独立 JSON 场景。[RED #210](https://github.com/valuetodays/points-core/actions/runs/51789218818) 原 489 通过，13 项预期失败（3 failures、10 errors、零跳过）。最终 GREEN/合并/Main CI 见对应 PR 与 Issue #20。
