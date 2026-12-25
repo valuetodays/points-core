@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP05-S036",
+  "description": "独立预留不可串用",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "30",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f2",
+        "units": "60",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "a1",
+        "units": "31",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f",
+        "mode": "PARTIAL",
+        "caller": "caller"
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "a1",
+        "units": "20",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f2",
+        "mode": "PARTIAL",
+        "caller": "caller"
+      },
+      {
+        "op": "reservation",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "reservation": "f"
+      },
+      {
+        "op": "reservation",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "reservation": "f2"
+      }
+    ]
+  },
+  "when": {
+    "action": "reservation.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "F:70:70:30:v1:x=30",
+      "F:10:10:90:v1:x=60",
+      "RESERVATION_AMOUNT_EXCEEDED",
+      "A:10:70:20:0:40:v1:x=SETTLE=20",
+      "R:0:0:30:false:false:x=30/0/0/30",
+      "R:20:0:40:false:false:x=60/20/0/40"
+    ]
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP05-S052",
+  "description": "结算后释放容量，过期冻结仍占用容量",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "9223372036854775807",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T00:01:00Z",
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "9223372036854775807",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "g2",
+        "items": [
+          {
+            "label": "y",
+            "units": "1",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "a1",
+        "units": "5",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f",
+        "mode": "PARTIAL",
+        "caller": "caller"
+      },
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "g2",
+        "items": [
+          {
+            "label": "y",
+            "units": "5",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "r",
+        "units": "3",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f",
+        "mode": "RELEASE",
+        "caller": "caller"
+      },
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "g3",
+        "items": [
+          {
+            "label": "z",
+            "units": "3",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "reservation.sequence"
+  },
+  "then": {
+    "results": [
+      "G:9223372036854775807",
+      "F:0:0:9223372036854775807:v1:x=9223372036854775807",
+      "QUANTITY_OVERFLOW",
+      "A:0:9223372036854775802:5:0:9223372036854775802:v1:x=SETTLE=5",
+      "G:5",
+      "A:5:9223372036854775799:5:3:9223372036854775799:v1:x=RELEASE_EXPIRED=3",
+      "G:8",
+      "S:8:0:9223372036854775799:x=5/0/0/3/3/9223372036854775799,y=0/0/5/0/0/0,z=0/0/3/0/0/0"
+    ]
+  }
+}

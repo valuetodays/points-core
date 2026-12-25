@@ -111,6 +111,64 @@ public final class SqliteGrantStore implements GrantStore {
                         ) STRICT
                         """);
                 s.executeUpdate("CREATE INDEX IF NOT EXISTS consumption_entry_batch ON consumption_entry(batch_id)");
+                s.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS reservation (
+                            id TEXT PRIMARY KEY NOT NULL, caller TEXT NOT NULL, request_id TEXT NOT NULL,
+                            account_id TEXT NOT NULL, scale INTEGER NOT NULL, units INTEGER NOT NULL CHECK(units>0),
+                            purpose TEXT, source_domain TEXT NOT NULL, source_type TEXT NOT NULL, source_reference TEXT NOT NULL,
+                            deadline TEXT, occurred_at TEXT NOT NULL, policy_version TEXT NOT NULL,
+                            available_after INTEGER NOT NULL CHECK(available_after>=0),
+                            eligible_after INTEGER NOT NULL CHECK(eligible_after BETWEEN 0 AND available_after),
+                            frozen_after INTEGER NOT NULL CHECK(frozen_after>=0),
+                            UNIQUE(caller,request_id), UNIQUE(id,account_id,scale),
+                            FOREIGN KEY(account_id,scale) REFERENCES account(id,scale),
+                            FOREIGN KEY(policy_version) REFERENCES consumption_policy(version)
+                        ) STRICT
+                        """);
+                s.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS reservation_allocation (
+                            reservation_id TEXT NOT NULL, batch_id TEXT NOT NULL, account_id TEXT NOT NULL,
+                            scale INTEGER NOT NULL, ordinal INTEGER NOT NULL CHECK(ordinal>=0), units INTEGER NOT NULL CHECK(units>0),
+                            PRIMARY KEY(reservation_id,batch_id), UNIQUE(reservation_id,ordinal),
+                            UNIQUE(reservation_id,batch_id,account_id,scale),
+                            FOREIGN KEY(reservation_id,account_id,scale) REFERENCES reservation(id,account_id,scale),
+                            FOREIGN KEY(batch_id,account_id,scale) REFERENCES grant_batch(id,account_id,scale)
+                        ) STRICT
+                        """);
+                s.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS reservation_action (
+                            id TEXT PRIMARY KEY NOT NULL, reservation_id TEXT NOT NULL, caller TEXT NOT NULL, request_id TEXT NOT NULL,
+                            account_id TEXT NOT NULL, scale INTEGER NOT NULL, operation TEXT NOT NULL,
+                            mode TEXT NOT NULL, units INTEGER NOT NULL CHECK(units>=0),
+                            source_domain TEXT NOT NULL, source_type TEXT NOT NULL, source_reference TEXT NOT NULL,
+                            occurred_at TEXT NOT NULL, policy_version TEXT NOT NULL,
+                            available_after INTEGER NOT NULL CHECK(available_after>=0),
+                            eligible_after INTEGER NOT NULL CHECK(eligible_after BETWEEN 0 AND available_after),
+                            frozen_after INTEGER NOT NULL CHECK(frozen_after>=0),
+                            settled_after INTEGER NOT NULL CHECK(settled_after>=0), released_after INTEGER NOT NULL CHECK(released_after>=0),
+                            remaining_after INTEGER NOT NULL CHECK(remaining_after>=0),
+                            CHECK((operation='RELEASE' AND mode='RELEASE' AND units>0)
+                              OR (operation='SETTLE' AND (mode='FINAL' OR (mode='PARTIAL' AND units>0)))),
+                            UNIQUE(operation,caller,request_id), UNIQUE(id,reservation_id,account_id,scale),
+                            FOREIGN KEY(reservation_id,account_id,scale) REFERENCES reservation(id,account_id,scale),
+                            FOREIGN KEY(policy_version) REFERENCES consumption_policy(version)
+                        ) STRICT
+                        """);
+                s.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS reservation_effect (
+                            action_id TEXT NOT NULL, reservation_id TEXT NOT NULL, batch_id TEXT NOT NULL, account_id TEXT NOT NULL,
+                            scale INTEGER NOT NULL, ordinal INTEGER NOT NULL CHECK(ordinal>=0),
+                            kind TEXT NOT NULL CHECK(kind IN ('SETTLE','RELEASE_AVAILABLE','RELEASE_EXPIRED')),
+                            units INTEGER NOT NULL CHECK(units>0), PRIMARY KEY(action_id,ordinal),
+                            FOREIGN KEY(action_id,reservation_id,account_id,scale)
+                                REFERENCES reservation_action(id,reservation_id,account_id,scale),
+                            FOREIGN KEY(reservation_id,batch_id,account_id,scale)
+                                REFERENCES reservation_allocation(reservation_id,batch_id,account_id,scale)
+                        ) STRICT
+                        """);
+                s.executeUpdate("CREATE INDEX IF NOT EXISTS reservation_allocation_batch ON reservation_allocation(batch_id)");
+                s.executeUpdate("CREATE INDEX IF NOT EXISTS reservation_effect_batch ON reservation_effect(batch_id,kind)");
+                s.executeUpdate("CREATE INDEX IF NOT EXISTS reservation_effect_allocation ON reservation_effect(reservation_id,batch_id,kind)");
                 return null;
             } catch (SQLException ex) {
                 throw new StorageException("Initialize grant ledger", ex);
@@ -201,9 +259,18 @@ public final class SqliteGrantStore implements GrantStore {
 
         private List<AssetView> batchList(String filter, String key) {
             String sql = """
-                    SELECT b.*, t.occurred_at, v.requested_start, v.effective_at, v.expires_at, e.registered_at,
-                           COALESCE(x.units,0) AS registered_units,
-                           COALESCE((SELECT SUM(d.units) FROM consumption_entry d WHERE d.batch_id=b.id),0) AS consumed_units
+                    SELECT b.*, t.occurred_at, v.requested_start, v.effective_at, v.expires_at,
+                           COALESCE(e.registered_at,(SELECT a.occurred_at FROM reservation_effect re
+                              JOIN reservation_action a ON a.id=re.action_id
+                              WHERE re.batch_id=b.id AND re.kind='RELEASE_EXPIRED' ORDER BY a.rowid LIMIT 1)) AS registered_at,
+                           COALESCE(x.units,0)+COALESCE((SELECT SUM(re.units) FROM reservation_effect re
+                              WHERE re.batch_id=b.id AND re.kind='RELEASE_EXPIRED'),0) AS registered_units,
+                           COALESCE((SELECT SUM(d.units) FROM consumption_entry d WHERE d.batch_id=b.id),0)
+                              +COALESCE((SELECT SUM(re.units) FROM reservation_effect re
+                                 WHERE re.batch_id=b.id AND re.kind='SETTLE'),0) AS consumed_units,
+                           COALESCE((SELECT SUM(ra.units-COALESCE((SELECT SUM(re.units) FROM reservation_effect re
+                              WHERE re.reservation_id=ra.reservation_id AND re.batch_id=ra.batch_id),0))
+                              FROM reservation_allocation ra WHERE ra.batch_id=b.id),0) AS frozen_units
                     FROM grant_batch b
                     JOIN grant_tx t ON t.id=b.grant_id
                     LEFT JOIN grant_validity v ON v.batch_id=b.id
@@ -228,7 +295,8 @@ public final class SqliteGrantStore implements GrantStore {
                                 r.getString("grant_id"), Instant.parse(r.getString("occurred_at")), r.getInt("ordinal"),
                                 new Quantity(r.getLong("consumed_units"), batch.originalQuantity().scale()),
                                 time(r.getString("registered_at")),
-                                new Quantity(r.getLong("registered_units"), batch.originalQuantity().scale())));
+                                new Quantity(r.getLong("registered_units"), batch.originalQuantity().scale()),
+                                new Quantity(r.getLong("frozen_units"), batch.originalQuantity().scale())));
                     }
                     return List.copyOf(assets);
                 }
@@ -280,6 +348,147 @@ public final class SqliteGrantStore implements GrantStore {
                 }
             } catch (SQLException ex) {
                 throw new StorageException("Find consumption", ex);
+            }
+        }
+
+        private PreparedStatement statement(String sql, Object... args) throws SQLException {
+            var p = c.prepareStatement(sql);
+            try {
+                for (int i = 0; i < args.length; i++) {
+                    p.setObject(i+1,args[i]);
+                }
+                return p;
+            } catch (SQLException e) {
+                p.close();
+                throw e;
+            }
+        }
+
+        private void insert(String sql, Object... args) throws SQLException {
+            try (var p = statement(sql,args)) {
+                p.executeUpdate();
+            }
+        }
+
+        private Quantity quantity(ResultSet r, String column) throws SQLException {
+            return new Quantity(r.getLong(column),r.getInt("scale"));
+        }
+
+        private SourceRef source(ResultSet r) throws SQLException {
+            return new SourceRef(r.getString("source_domain"),r.getString("source_type"),r.getString("source_reference"));
+        }
+
+        private Reservation.FreezeReceipt readFreeze(ResultSet r) throws SQLException {
+            var request = new Reservation.Freeze(r.getString("caller"),r.getString("request_id"),r.getString("account_id"),
+                    quantity(r,"units"),r.getString("purpose"),source(r),time(r.getString("deadline")));
+            String id = r.getString("id");
+            var allocations = new ArrayList<ConsumptionAllocation>();
+            try (var p = statement("SELECT * FROM reservation_allocation WHERE reservation_id=? ORDER BY ordinal",id);
+                 var rows = p.executeQuery()) {
+                while (rows.next()) {
+                    allocations.add(new ConsumptionAllocation(rows.getString("batch_id"),quantity(rows,"units")));
+                }
+            }
+            return new Reservation.FreezeReceipt(id,request,time(r.getString("occurred_at")),r.getString("policy_version"),
+                    quantity(r,"available_after"),quantity(r,"eligible_after"),quantity(r,"frozen_after"),allocations);
+        }
+
+        @Override public Optional<Reservation.FreezeReceipt> freeze(String caller, String requestId) {
+            try (var p = statement("SELECT * FROM reservation WHERE caller=? AND request_id=?",caller,requestId);
+                 var r = p.executeQuery()) {
+                return r.next() ? Optional.of(readFreeze(r)) : Optional.empty();
+            } catch (SQLException e) {
+                throw new StorageException("Find freeze",e);
+            }
+        }
+
+        @Override public Optional<Reservation.Facts> reservation(String id) {
+            try (var p = statement("SELECT * FROM reservation WHERE id=?",id); var r = p.executeQuery()) {
+                if (!r.next()) {
+                    return Optional.empty();
+                }
+                var freeze = readFreeze(r);
+                var allocations = new ArrayList<Reservation.Allocation>();
+                try (var q = statement("""
+                        SELECT ra.*,
+                          COALESCE((SELECT SUM(re.units) FROM reservation_effect re
+                            WHERE re.reservation_id=ra.reservation_id AND re.batch_id=ra.batch_id AND re.kind='SETTLE'),0) settled,
+                          COALESCE((SELECT SUM(re.units) FROM reservation_effect re
+                            WHERE re.reservation_id=ra.reservation_id AND re.batch_id=ra.batch_id AND re.kind!='SETTLE'),0) released
+                        FROM reservation_allocation ra WHERE ra.reservation_id=? ORDER BY ordinal
+                        """,id); var rows = q.executeQuery()) {
+                    while (rows.next()) {
+                        allocations.add(new Reservation.Allocation(rows.getString("batch_id"),quantity(rows,"units"),
+                                quantity(rows,"settled"),quantity(rows,"released")));
+                    }
+                }
+                return Optional.of(new Reservation.Facts(freeze,allocations));
+            } catch (SQLException e) {
+                throw new StorageException("Find reservation",e);
+            }
+        }
+
+        @Override public Optional<Reservation.ActionReceipt> action(String operation, String caller, String requestId) {
+            try (var p = statement("SELECT * FROM reservation_action WHERE operation=? AND caller=? AND request_id=?",
+                    operation,caller,requestId); var r = p.executeQuery()) {
+                if (!r.next()) {
+                    return Optional.empty();
+                }
+                String id = r.getString("id");
+                var request = new Reservation.Action(caller,requestId,r.getString("account_id"),r.getString("reservation_id"),
+                        quantity(r,"units"),source(r),Reservation.Mode.valueOf(r.getString("mode")));
+                var effects = new ArrayList<Reservation.Effect>();
+                try (var q = statement("SELECT * FROM reservation_effect WHERE action_id=? ORDER BY ordinal",id);
+                     var rows = q.executeQuery()) {
+                    while (rows.next()) {
+                        effects.add(new Reservation.Effect(rows.getString("batch_id"),quantity(rows,"units"),
+                                Reservation.EffectKind.valueOf(rows.getString("kind"))));
+                    }
+                }
+                return Optional.of(new Reservation.ActionReceipt(id,request,time(r.getString("occurred_at")),
+                        r.getString("policy_version"),quantity(r,"available_after"),quantity(r,"eligible_after"),
+                        quantity(r,"frozen_after"),quantity(r,"settled_after"),quantity(r,"released_after"),
+                        quantity(r,"remaining_after"),effects));
+            } catch (SQLException e) {
+                throw new StorageException("Find reservation action",e);
+            }
+        }
+
+        @Override public void appendFreeze(Reservation.FreezeReceipt receipt, DeductionPolicy policy) {
+            var r = receipt.request();
+            try {
+                registerPolicy(policy);
+                insert("INSERT INTO reservation VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        receipt.id(),r.caller(),r.requestId(),r.accountId(),r.quantity().scale(),r.quantity().units(),
+                        r.purpose(),r.source().domain(),r.source().type(),r.source().reference(),
+                        r.deadline()==null ? null : r.deadline().toString(),receipt.occurredAt().toString(),receipt.policyVersion(),
+                        receipt.availableAfter().units(),receipt.eligibleAfter().units(),receipt.frozenAfter().units());
+                int ordinal = 0;
+                for (var a : receipt.allocations()) {
+                    insert("INSERT INTO reservation_allocation VALUES (?,?,?,?,?,?)",
+                            receipt.id(),a.batchId(),r.accountId(),r.quantity().scale(),ordinal++,a.quantity().units());
+                }
+            } catch (SQLException e) {
+                throw new StorageException("Append freeze",e);
+            }
+        }
+
+        @Override public void appendAction(Reservation.ActionReceipt receipt) {
+            var r = receipt.request();
+            try {
+                insert("INSERT INTO reservation_action VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        receipt.id(),r.reservationId(),r.caller(),r.requestId(),r.accountId(),r.quantity().scale(),
+                        r.operation(),r.mode().name(),r.quantity().units(),r.source().domain(),r.source().type(),r.source().reference(),
+                        receipt.occurredAt().toString(),receipt.policyVersion(),receipt.availableAfter().units(),
+                        receipt.eligibleAfter().units(),receipt.frozenAfter().units(),receipt.settledAfter().units(),
+                        receipt.releasedAfter().units(),receipt.remainingAfter().units());
+                int ordinal = 0;
+                for (var e : receipt.effects()) {
+                    insert("INSERT INTO reservation_effect VALUES (?,?,?,?,?,?,?,?)",
+                            receipt.id(),r.reservationId(),e.batchId(),r.accountId(),r.quantity().scale(),ordinal++,e.kind().name(),e.quantity().units());
+                }
+            } catch (SQLException e) {
+                throw new StorageException("Append reservation action",e);
             }
         }
 

@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP05-S022",
+  "description": "跨批次逆序释放",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "40",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T00:01:00Z",
+            "scope": null
+          },
+          {
+            "label": "y",
+            "units": "60",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "90",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "a1",
+        "units": "70",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f",
+        "mode": "RELEASE",
+        "caller": "caller"
+      },
+      {
+        "op": "reservation",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "reservation": "f"
+      }
+    ]
+  },
+  "when": {
+    "action": "reservation.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "F:10:10:90:v1:x=40,y=50",
+      "A:80:20:0:70:20:v1:y=RELEASE_AVAILABLE=50,x=RELEASE_AVAILABLE=20",
+      "R:0:70:20:false:false:x=40/0/20/20,y=50/0/50/0"
+    ]
+  }
+}

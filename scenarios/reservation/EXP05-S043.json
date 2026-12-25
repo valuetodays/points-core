@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP05-S043",
+  "description": "同一批次初始失效及多笔释放失效",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T00:01:00Z",
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "80",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "e"
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "a1",
+        "units": "30",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f",
+        "mode": "RELEASE",
+        "caller": "caller"
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "r2",
+        "units": "20",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f",
+        "mode": "RELEASE",
+        "caller": "caller"
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "settle",
+        "units": "30",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f",
+        "mode": "PARTIAL",
+        "caller": "caller"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a"
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "e2"
+      }
+    ]
+  },
+  "when": {
+    "action": "reservation.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "F:20:20:80:v1:x=80",
+      "E:x=20",
+      "A:0:50:0:30:50:v1:x=RELEASE_EXPIRED=30",
+      "A:0:30:0:50:30:v1:x=RELEASE_EXPIRED=20",
+      "A:0:0:30:50:0:v1:x=SETTLE=30",
+      "S:0:0:0:x=30/0/0/70/70/0",
+      "E:"
+    ]
+  }
+}

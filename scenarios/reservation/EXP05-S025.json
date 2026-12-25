@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP05-S025",
+  "description": "全量释放终结后新结算拒绝",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "80",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "a1",
+        "units": "80",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f",
+        "mode": "RELEASE",
+        "caller": "caller"
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "late",
+        "units": "1",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f",
+        "mode": "PARTIAL",
+        "caller": "caller"
+      },
+      {
+        "op": "reservation",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "reservation": "f"
+      }
+    ]
+  },
+  "when": {
+    "action": "reservation.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "F:20:20:80:v1:x=80",
+      "A:100:0:0:80:0:v1:x=RELEASE_AVAILABLE=80",
+      "RESERVATION_CLOSED",
+      "R:0:80:0:true:false:x=80/0/80/0"
+    ]
+  }
+}

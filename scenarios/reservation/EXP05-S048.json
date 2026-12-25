@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP05-S048",
+  "description": "期限无值、非法精度及截止边界",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "40",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": "2026-12-25T00:00:00Z"
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "40",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": "2026-12-25T00:01:00.000000001Z"
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "40",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": "2026-12-25T00:01:00Z"
+      },
+      {
+        "op": "reservation",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "reservation": "f"
+      },
+      {
+        "op": "reservation",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "reservation": "f"
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f2",
+        "units": "20",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "reservation",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "reservation": "f2"
+      }
+    ]
+  },
+  "when": {
+    "action": "reservation.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "INVALID_RESERVATION_DEADLINE",
+      "INVALID_TIME_PRECISION",
+      "F:60:60:40:v1:x=40",
+      "R:0:0:40:false:false:x=40/0/0/40",
+      "R:0:0:40:false:true:x=40/0/0/40",
+      "F:40:40:60:v1:x=20",
+      "R:0:0:20:false:false:x=20/0/0/20"
+    ]
+  }
+}
