@@ -109,3 +109,12 @@
 - [GREEN CI #75](https://github.com/valuetodays/points-core/actions/runs/51729256687) 实测 257/257，零失败、错误、跳过，Maven 13.346 秒，代码提交 `b6f70f2b8414a7af404104e3158d227dba8b106b`。10 项关闭测试覆盖 ACTIVE/RESTRICTED、终态及重复调用、可用/待生效/冻结、显式到期登记、到期后可退款及部分退款、结算及零结算、历史累计超过 long、关闭与发放/退款并发、损坏账本拒绝及原业务回执重放。
 - 保守关闭规则不变：若存在未全额退款的消费/结算，原业务责任尚未结束，账户不能关闭（可长期 RESTRICTED）；没有实现最终性替代方案。当前采用完整账本核对及逐原交易查询，未验证大历史量账户的关闭耗时；不宣称生产性能达标。
 - EXP-09D 完成；EXP-09E 继续核查旧库升级、正式开户接入、状态审计、全量回归及合并手续，当前不合并。
+
+
+## EXP-09E 实施及验证
+
+- 使用基线 main `a2b842aca79cef8db4cbdcf78daed50addefb712` 的真实旧版 foundation/grant store DDL，冻结于 `src/test/resources/legacy/exp08-ledger.sql`；合成原有两类账户、基础元数据、限定用途资产及八类完整历史交易。不是生产库导出，也不是先以新版创建再删除生命周期表模拟升级。
+- `AccountLifecycleUpgradeTest` 三项实际 SQLite 集成测试：旧表及索引 SQL、所有旧表行逐项比较保持不变，三个新增生命周期表无虚构记录；旧账户 ACTIVE/修订号 0/未知开户时间，旧账户 ID 不复用；八类旧原请求重放、历史余额、到期登记、对账保持，受限时退款收尾后可关闭并重开数据库重放；注入关闭投影失败验证同事务回滚及原身份重试；旧账户受限与冻结并发串行化、无孤立冻结，核查 SQLite foreign_key_check 和 integrity_check。
+- EXP-08 的八项业务接入用例全部改为 `AccountService.open` 正式开户，并验证原请求重放、当前账户及无积分流水，不再由外部调用基础设施夹具开户。业务测试仍仅模拟活动、邀请、会员、团队、充值、计费用法，不实现外部业务规则或权限。
+- [CI #77](https://github.com/valuetodays/points-core/actions/runs/51730008570) 实测 260/260（新增 3 项、原外部 8 项均通过），零失败、错误、跳过，Maven 16.717 秒；提交 `e50dd7e0b0a11c692de7bf9a6b2a79174e719774`。此前文档 [CI #76](https://github.com/valuetodays/points-core/actions/runs/51729371469) 257/257。
+- 仍未覆盖生产数据迁移、旧版程序回滚后对新生命周期状态的理解、跨进程/跨节点压力及长期容量、可靠事件投递、外部权限与退款最终性；旧版兼容是指新版读取旧库，不允许旧程序绕过已产生的新账户状态。EXP-09E 通过功能验收，待 PR 与 main CI。

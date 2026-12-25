@@ -52,3 +52,8 @@
 - [Push CI #59](https://github.com/valuetodays/points-core/actions/runs/51722749233) 和 [PR CI #60](https://github.com/valuetodays/points-core/actions/runs/51722772446) 均实测 224/224；8 个 ExternalBusinessContractTest 全部通过，零失败、错误及跳过，BUILD SUCCESS。代码基线 `854ad0c5bcf766bad5d01835fbe7a697124ceb3e`。
 - Git compare 核实仅测试及 3 份文档变更，src/main、schema 无改动。未做生产环境验收；未实现项仍是后续规划，不计入通过项。
 - 最终 [Push CI #61](https://github.com/valuetodays/points-core/actions/runs/51722889151) 和 [PR CI #62](https://github.com/valuetodays/points-core/actions/runs/51722896254) 实测均 224/224。PR #16 已合并至 `a2b842aca79cef8db4cbdcf78daed50addefb712`；[Main CI #63](https://github.com/valuetodays/points-core/actions/runs/51726708371) 实测 224/224、零失败/错误/跳过，18 秒，Issue #15 已关闭。
+
+
+## EXP-09 后续复验
+
+以上是 EXP-08 原始验收基线。EXP-09 已补充正式幂等开户及账户生命周期（见 [EXP-09](EXP-09.md)）。EXP-09E 将八项外部契约测试统一改用 AccountService.open，复验开户回执、查询及不产生积分流水；不再依赖 FoundationStore 开户。[CI #77](https://github.com/valuetodays/points-core/actions/runs/51730008570) 实测八项全部通过，全量 260/260。其余外部领域、可靠事件、生产迁移及容量限制未改变。
