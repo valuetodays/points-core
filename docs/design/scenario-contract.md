@@ -192,3 +192,7 @@ given.profile 为 registration/recharge/invitation（三个明确测试夹具，
 ## RCH-01A recharge.orderLifecycle
 
 given 恰含 currency、moneyUnits、moneyScale、pointUnits、pointScale、steps。夹具固定部署币种 CNY/2、套餐 p、受益人 user/u、账户 a、可信时钟 Epoch 起绝对秒、有效期 1800 秒；数量为精确整数（正 signed 64-bit 最小单位，scale 0～18）。steps 支持 order（id、at）、revise（moneyUnits、pointUnits）、disable、inspect（id）、status（id、at）、cancel（id、at），其余字段拒绝。then.results 首项为 PACKAGE_CREATED 或稳定业务错误码；有效套餐的后续步骤分别返回 ORDER:金额最小单位:积分最小单位、REVISED、DISABLED、SNAPSHOT:金额最小单位:积分最小单位:截止 epoch 秒、WAITING/EXPIRED/CANCELLED、CANCELLED:首次取消 epoch 秒、或稳定错误码。无效套餐夹具 steps 为空。旧订单以原快照查询；纯领域动作，不调用 SQLite、账户授权、支付或核心发放，后续阶段使用实际应用入口测试。
+
+## RCH-01B recharge.persistedOrder
+
+给定 steps 数组，每步使用独立 SQLite 实例重开数据库，可信时钟 at 为 Epoch 后绝对秒；部署固定 CNY/2、积分 scale=0、有效期 1800 秒、管理 caller=ops、创建 caller=app、套餐 p、受益人 user/u。支持 package/revise（key,money,points）、disable（key）、create（key,order,account）、cancel/read（order），均含 op,at；严格校验字段。then.results：PACKAGE:金额最小单位:积分最小单位；ENABLED:false；订单操作返回 order:金额最小单位:积分最小单位:原截止 epoch 秒:观察状态:首次取消 epoch 秒或 -；拒绝返回稳定业务错误码。重放保留整个创建快照和当前取消事实；管理重放返回原操作结果不重施。只验证独立充值存储，未调用 core、真实授权或支付。

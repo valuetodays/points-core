@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-01B-03",
+  "description": "Management replay cannot reapply historical change",
+  "given": {
+    "steps": [
+      {
+        "op": "package",
+        "at": 0,
+        "key": "p1",
+        "money": 10000,
+        "points": 1000
+      },
+      {
+        "op": "revise",
+        "at": 1,
+        "key": "r1",
+        "money": 20000,
+        "points": 800
+      },
+      {
+        "op": "disable",
+        "at": 2,
+        "key": "d1"
+      },
+      {
+        "op": "revise",
+        "at": 3,
+        "key": "r1",
+        "money": 20000,
+        "points": 800
+      },
+      {
+        "op": "revise",
+        "at": 4,
+        "key": "r1",
+        "money": 30000,
+        "points": 800
+      },
+      {
+        "op": "create",
+        "at": 5,
+        "key": "q1",
+        "order": "o1",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.persistedOrder"
+  },
+  "then": {
+    "results": [
+      "PACKAGE:10000:1000",
+      "PACKAGE:20000:800",
+      "ENABLED:false",
+      "PACKAGE:20000:800",
+      "IDEMPOTENCY_CONFLICT",
+      "PACKAGE_DISABLED"
+    ]
+  }
+}

@@ -76,6 +76,10 @@ final class ScenarioRunner {
 
     static void execute(Scenario scenario, Path db) throws Exception {
         String action = scenario.when().get("action").asText();
+        if ("recharge.persistedOrder".equals(action)) {
+            RechargePersistenceScenarios.execute(scenario, db);
+            return;
+        }
         if ("recharge.orderLifecycle".equals(action)) {
             RechargeOrderScenarios.execute(scenario);
             return;

@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-01B-02",
+  "description": "Conflicting request identities and cancelled order replay",
+  "given": {
+    "steps": [
+      {
+        "op": "package",
+        "at": 0,
+        "key": "p1",
+        "money": 10000,
+        "points": 1000
+      },
+      {
+        "op": "create",
+        "at": 0,
+        "key": "q1",
+        "order": "o1",
+        "account": "a"
+      },
+      {
+        "op": "create",
+        "at": 1,
+        "key": "q1",
+        "order": "o1",
+        "account": "b"
+      },
+      {
+        "op": "create",
+        "at": 1,
+        "key": "q2",
+        "order": "o1",
+        "account": "a"
+      },
+      {
+        "op": "cancel",
+        "at": 10,
+        "order": "o1"
+      },
+      {
+        "op": "create",
+        "at": 2000,
+        "key": "q1",
+        "order": "o1",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.persistedOrder"
+  },
+  "then": {
+    "results": [
+      "PACKAGE:10000:1000",
+      "o1:10000:1000:1800:WAITING:-",
+      "IDEMPOTENCY_CONFLICT",
+      "ORDER_EXISTS",
+      "o1:10000:1000:1800:CANCELLED:10",
+      "o1:10000:1000:1800:CANCELLED:10"
+    ]
+  }
+}
