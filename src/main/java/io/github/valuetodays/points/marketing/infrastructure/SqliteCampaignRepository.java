@@ -125,6 +125,12 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
     /** Read every header and its operations on the same transaction snapshot.
      * Package internal so the later atomic intake can reuse the transaction.
      */
+    static Optional<Campaign> findInTransaction(Connection connection,String campaignId) throws SQLException {
+        new Campaign(campaignId);
+        Long version=currentVersion(connection,campaignId);
+        return version==null?Optional.empty():Optional.of(replay(connection,campaignId,version));
+    }
+
     static List<Campaign> loadAllInTransaction(Connection connection) throws SQLException {
         var heads = new ArrayList<CampaignHead>();
         try (var statement = connection.prepareStatement("SELECT id, version FROM marketing_campaign");

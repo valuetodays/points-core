@@ -184,3 +184,7 @@ given.profile 为 registration/recharge/invitation（三个明确测试夹具，
 ## MKT-06C reward.fulfill 只读对账
 
 沿用独立真实营销/Core SQLite 与活动 a。audit 含原 fact，调用真实只读对账入口，then.results 格式 AUDIT:status:grantVerified:marketingRevoked:coreRevoked（最小单位数量，无可观察值用 -；grantVerified 是原发放链接和真实原请求验证，不是剩余余额）。MATCHED 表示记录一致，不表示责任已经结清；WAITING 表示尚待原事实、冻结计划或执行确认；ANOMALY 表示发现跨域或关联差异。早到纠错、未发终止、真实全额撤销和重复查询为独立 JSON，Java 核查部分撤销、缺失/矛盾回执、核心提交未写回、提前纠错错误账户、外部原批次撤销及历史版本。查询不得补发、撤销或修复。结果不是跨库原子快照。
+
+## MKT-07A reward.fulfill 活动级汇总
+
+沿用真实独立营销/Core SQLite、固定活动 a。summary 步骤无需参数，使用既有 READ 授权查询最新已提交发布版本及所有历史选择。then.results 为 SUMMARY:occupied:succeeded:remaining:pendingCount:unknownCount:succeededCount:failedFinalCount:budgetInsufficientCount，其中最小单位精确整数，剩余不限为 null。成功撤销仍计入占用与历史成功，未知保留占用；明确终止未到账才释放，拒绝不占用；状态计数仅包括选择记录，不包括所有资格候选。MKT-07A-01 验证真实核心发放/未知/预算拒绝/撤销/重放/余额独立；Java 补充跨活动、跨发布、终止释放、授权与空活动。查询不写记录、不调用 core，与单笔对账的证明范围不同。

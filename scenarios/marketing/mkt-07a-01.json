@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-07A-01",
+  "description": "Reward status, budget and balance are distinct across correction and replay",
+  "given": {
+    "budget": 200,
+    "steps": [
+      {
+        "op": "open",
+        "account": "u"
+      },
+      {
+        "op": "summary"
+      },
+      {
+        "op": "receive",
+        "fact": "f",
+        "message": "m",
+        "account": "u"
+      },
+      {
+        "op": "fulfill",
+        "fact": "f"
+      },
+      {
+        "op": "receive",
+        "fact": "g",
+        "message": "n",
+        "account": "v"
+      },
+      {
+        "op": "summary"
+      },
+      {
+        "op": "fulfill",
+        "fact": "g"
+      },
+      {
+        "op": "summary"
+      },
+      {
+        "op": "receive",
+        "fact": "h",
+        "message": "o",
+        "account": "w"
+      },
+      {
+        "op": "correct",
+        "fact": "f",
+        "message": "c",
+        "correction": "c1",
+        "account": "u"
+      },
+      {
+        "op": "revokeFull",
+        "fact": "f"
+      },
+      {
+        "op": "summary"
+      },
+      {
+        "op": "balance",
+        "account": "u"
+      },
+      {
+        "op": "receive",
+        "fact": "f",
+        "message": "alias",
+        "account": "u"
+      },
+      {
+        "op": "summary"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.fulfill"
+  },
+  "then": {
+    "results": [
+      "OPEN",
+      "SUMMARY:0:0:200:0:0:0:0:0",
+      "RECEIVED:PENDING",
+      "GRANT:u:100",
+      "RECEIVED:PENDING",
+      "SUMMARY:200:100:0:1:0:1:0:0",
+      "ACCOUNT_NOT_FOUND",
+      "SUMMARY:200:100:0:0:1:1:0:0",
+      "RECEIVED:BUDGET_INSUFFICIENT",
+      "RECEIVED",
+      "REVOKED:100",
+      "SUMMARY:200:100:0:0:1:1:0:1",
+      "BALANCE:0:1",
+      "FACT_REPLAY:SUCCEEDED",
+      "SUMMARY:200:100:0:0:1:1:0:1"
+    ]
+  }
+}
