@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "mkt-03-reward-account-scale",
+  "description": "Exact marketing reward: account-scale",
+  "given": {
+    "policy": {
+      "kind": "PROPORTIONAL",
+      "currency": "CNY",
+      "paymentScale": 2,
+      "pointsScale": 0,
+      "numerator": 1,
+      "denominator": 3,
+      "minimumPaidUnits": 0,
+      "maximumRewardUnits": null
+    },
+    "paid": {
+      "currency": "CNY",
+      "scale": 2,
+      "units": 1000
+    },
+    "accountScale": 2
+  },
+  "when": {
+    "action": "reward.calculate"
+  },
+  "then": {
+    "result": "REWARD_SCALE_MISMATCH"
+  }
+}

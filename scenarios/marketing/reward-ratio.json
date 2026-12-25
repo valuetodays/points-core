@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "mkt-03-reward-ratio",
+  "description": "Exact marketing reward: ratio",
+  "given": {
+    "policy": {
+      "kind": "PROPORTIONAL",
+      "currency": "CNY",
+      "paymentScale": 2,
+      "pointsScale": 2,
+      "numerator": 5,
+      "denominator": 2,
+      "minimumPaidUnits": 0,
+      "maximumRewardUnits": null
+    },
+    "paid": {
+      "currency": "CNY",
+      "scale": 2,
+      "units": 1234
+    },
+    "accountScale": 2
+  },
+  "when": {
+    "action": "reward.calculate"
+  },
+  "then": {
+    "result": "REWARD:3085:2"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "mkt-03-reward-fixed",
+  "description": "Exact marketing reward: fixed",
+  "given": {
+    "policy": {
+      "kind": "FIXED",
+      "units": 12345,
+      "pointsScale": 2
+    },
+    "paid": null,
+    "accountScale": 2
+  },
+  "when": {
+    "action": "reward.calculate"
+  },
+  "then": {
+    "result": "REWARD:12345:2"
+  }
+}
