@@ -449,4 +449,21 @@ class SqliteRewardRepositoryTest {
                 receive("next","next","other","other").selections().getFirst().state());
     }
 
+    @Test void releaseIsPerSelectedRewardWithoutExclusiveFallback() {
+        publish("a",config("a",100,100L,false,"g",10));
+        publish("b",config("b",100,100L,false,"g",1));
+        publish("c",config("c",100,100L,false,null,0));
+        var first=receive("m","f","b","a");
+        assertEquals(List.of("a","c"),first.selections().stream().map(s->s.plan().campaignId()).toList());
+        assertEquals(FAILED_FINAL,outcome("f","a",SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED));
+        var replay=receive("alias","f","b","a");
+        assertEquals(first.selections().stream().map(RewardIntakeResult.Selection::plan).toList(),
+                replay.selections().stream().map(RewardIntakeResult.Selection::plan).toList());
+        assertEquals(List.of(FAILED_FINAL,PENDING),replay.selections().stream().map(RewardIntakeResult.Selection::state).toList());
+        assertEquals("REWARD_SELECTION_NOT_FOUND",assertThrows(EventException.class,()->outcome("f","b",
+                SqliteRewardRepository.TrustedOutcome.SUCCEEDED)).code());
+        assertEquals(List.of(PENDING,BUDGET_INSUFFICIENT),receive("next","next","other","other").selections()
+                .stream().map(RewardIntakeResult.Selection::state).toList());
+    }
+
 }
