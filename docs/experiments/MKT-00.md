@@ -1,6 +1,6 @@
-# MKT-00：营销业务场景及实施计划（草案）
+# MKT-00：营销业务场景及实施计划（已确认业务基线）
 
-基线：points-core main `9b8a7a965077fa280538b532df69e34dfd30d157`，[Main CI #84](https://github.com/valuetodays/points-core/actions/runs/51731139568) 实际 260/260，零失败、错误、跳过，Maven 16.730 秒。关联 [Issue #20](https://github.com/valuetodays/points-core/issues/20)。本轮仅设计；候选依赖 [DEC-43～54](../decisions/0010-marketing-proposal.md) 所有者确认，未开始 RED/GREEN。场景编号可稳定追踪，不代表独立测试数量或已通过。
+基线：points-core main `9b8a7a965077fa280538b532df69e34dfd30d157`，[Main CI #84](https://github.com/valuetodays/points-core/actions/runs/51731139568) 实际 260/260，零失败、错误、跳过，Maven 16.730 秒。关联 [Issue #20](https://github.com/valuetodays/points-core/issues/20)。2026-12-25 所有者已确认 [DEC-43～54](../decisions/0010-marketing-proposal.md)，可按阶段开始研发。MKT-00 仅完成设计和业务确认，尚未执行营销 RED/GREEN。场景编号可稳定追踪，不代表独立测试数量或已通过。
 
 ## 1. 场景清单（72 项候选）
 
@@ -83,7 +83,7 @@
 
 | 阶段 | 范围 | 进入/退出门槛 |
 |---|---|---|
-| MKT-00 | 设计、候选决策、场景、工程归属确认 | 用户统一确认后进入研发；本轮无代码 |
+| MKT-00 | 设计、决策、场景、工程归属确认 | 业务确认完成；同仓独立领域已确认；本轮无代码 |
 | MKT-01 | 活动定义与发布、版本、窗口、暂停及配置校验 | S001～12，场景+RED→GREEN；独立领域基础 |
 | MKT-02 | 可信事件、业务事实去重、时效、资格算子 | S013～30；测试拒绝、重放、历史版本 |
 | MKT-03 | 频控、精确奖励计算、期限及组合 | S031～49；无核心分支；独立数学场景 |
@@ -93,3 +93,7 @@
 | MKT-07 | 汇总验收与运营配置接口可用性 | 所有确认范围组合回归，原 core 260 项不变；设计下一阶段统一活动配置 UI/邀请关系，不声称生产就绪 |
 
 每阶段：先根据正式已确认规则编写可独立复用 JSON 场景与 Java 集成测试；负对照证明失败后才实现；全量 CI、记录实际数和未覆盖边界，不制造通过数。涉及后续范围的规则须另行决策；未确认不得预置隐性默认。所有现有核心契约及生产代码保持不变，若发现真正核心缺陷另立修复，不以营销特例修改核心。
+
+## 3. 确认证据
+
+2026-12-25 所有者明确回复“DEC-43～54 全部确认，开始研发。” 文档 PR #21 已合并 main `cc5f2213656a8475f08c63c1de2d2d3d91ebc6db`；[Push CI #86](https://github.com/valuetodays/points-core/actions/runs/51732195251)、[PR CI #87](https://github.com/valuetodays/points-core/actions/runs/51732198653)、[Main CI #88](https://github.com/valuetodays/points-core/actions/runs/51732307403) 均实际 260/260、零失败/错误/跳过。此证据仅为原核心回归，72 项营销场景尚未实现。所有者补充确认不使用新仓库，可以添加 Maven 模块或分包。本轮采用独立营销包，原核心代码及 Maven 坐标不变。
