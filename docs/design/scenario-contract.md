@@ -148,3 +148,7 @@ given 为 budget（null 不限或非负 signed 64-bit 最小单位）、once（�
 ## MKT-04C reward.outcome
 
 沿用 reward.intake 的 budget、once、固定夹具和结果格式，以 steps 代替 events。每步为同样的事件对象，或 {fact,outcome}（固定事实域 registration、活动 a）。outcome 为 UNKNOWN、SUCCEEDED、CONFIRMED_TERMINATED_UNGRANTED，表示测试夹具已取得可信结论，不模拟核心调用或验证外部证据。每步重开真实 SQLite；结论返回状态名（最后一种映射 FAILED_FINAL）或稳定错误码 REWARD_SELECTION_NOT_FOUND / REWARD_OUTCOME_CONFLICT。受理重放返回原选择及当前持久化状态，不重新匹配；空计划和 BUDGET_INSUFFICIENT 不复活。新事实实际检验释放后的频控/预算，未知/成功仍占用。此不是业务开放 API、任意释放权限或核心发放恢复实现。
+
+## MKT-05A reward.fulfill
+
+given.budget 为 null 或非负整数，given.steps 为按序操作。夹具固定 registration.completed v1、活动 a、固定 100 最小单位、scale=0、永久；营销与积分核心使用独立真实 SQLite。每步重开仓储及 core；open 含 account（正式开户，测试 owner=account），receive 含 message、fact、account（固定事实域 registration、受益人=account）；fulfill 含 fact（只按已持久化选择执行活动 a），balance 含 account。then.results 依次为 OPEN、受理 disposition:选择状态、GRANT:account:units、BALANCE:units:核心批次数量或稳定业务错误码。重复成功必与原核心回执结构一致。未开户/预算不足不伪造成功，UNKNOWN 不在 A 盲重试。实际核心调用及回执验证，不是外部授权接口。

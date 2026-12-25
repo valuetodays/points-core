@@ -176,3 +176,7 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-04C — 确定终止安全释放及阶段验收
 
 基线 [Main #238](https://github.com/valuetodays/points-core/actions/runs/51798574074) 562/562，PR #45 合并 main bb96318749a89952b80b848cc74a774674d0da2f。6 项 Java + 3 个独立 JSON，[RED #240](https://github.com/valuetodays/points-core/actions/runs/51799231231) 实测 571 项，562 原通过、9 项预期未实现失败（2 failures、7 errors、0 skipped）。追加 1 项独立叠加/互斥不回退回归。原选择同一 SQLite 写锁下记录可信 UNKNOWN/SUCCEEDED/确定终止未发；FAILED_FINAL 排除预算/次数，重复同终态无操作、冲突终态拒绝，原计划/拒绝/空计划不重算。没有实际发放或外部结果验证入口，真实恢复/证明留 MKT-05。正式[阶段验收矩阵](docs/acceptance/marketing-mkt-04.md)，最终 GREEN/合并/Main CI 见对应 PR / Issue #20。核心生产代码不变。
+
+## MKT-05A — 实际核心发放、固定请求身份与成功回执
+
+基线 [Main #243](https://github.com/valuetodays/points-core/actions/runs/51799596844) 572/572。[实施计划](docs/experiments/MKT-05.md)。7 项 Java + 3 独立 JSON，[RED #245](https://github.com/valuetodays/points-core/actions/runs/51800903275) 582 项，572 原通过、10 项预期失败（3 failures、7 errors、0 skipped）；追加 1 项核心成功后营销写回失败回归。已冻结选择先持久化 UNKNOWN，再调用公开 GrantService，成功在营销事务原子落 core grant/batch 引用及状态。固定原请求、成功查询重放、拒绝/终止不调用、未开户保留 UNKNOWN、暂停旧计划不重算、独立受益人及叠加。不修改核心生产代码。最终 GREEN/合并/Main CI 见对应 PR / Issue #20。B 负责 UNKNOWN 原请求恢复及安全终止；C 阶段验收。

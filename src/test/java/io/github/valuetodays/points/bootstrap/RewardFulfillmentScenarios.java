@@ -1,0 +1,68 @@
+package io.github.valuetodays.points.bootstrap;
+
+import io.github.valuetodays.points.application.*;
+import io.github.valuetodays.points.domain.*;
+import io.github.valuetodays.points.infrastructure.SqliteGrantStore;
+import io.github.valuetodays.points.marketing.application.*;
+import io.github.valuetodays.points.marketing.domain.*;
+import io.github.valuetodays.points.marketing.infrastructure.*;
+import java.nio.file.Path;
+import java.time.*;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+final class RewardFulfillmentScenarios {
+    static void execute(ScenarioRunner.Scenario scenario,Path db) {
+        var at=Instant.EPOCH;
+        var clock=Clock.fixed(at,ZoneOffset.UTC);
+        var coreDb=db.resolveSibling(db.getFileName()+".core");
+        var schema=new EventSchema("registration.completed",1,"registration",Map.of());
+        var admin=new PersistentCampaignAdministration(new SqliteCampaignRepository(db),(s,i,a)->true,clock,
+                Set.of(schema.eventType()),List.of(schema));
+        var settings=new RewardSettings("gift",new SourceRef("marketing","campaign","a"),UsageScope.ANY,null,null,null,0);
+        var maximum=scenario.given().required("budget");
+        admin.createDraft("a",new CampaignConfig(schema.eventType(),100L,0,at,at.plusSeconds(60),null,null,List.of(),
+                null,null,settings,maximum.isNull()?null:maximum.longValue()),"ops","draft");
+        admin.publish("a",1,"ops","publish");
+        var actual=new ArrayList<String>();
+        var seen=new HashMap<String,GrantReceipt>();
+        for (var step:scenario.given().required("steps")) {
+            var repo=new SqliteRewardRepository(db,clock);
+            var core=new GrantService(new SqliteGrantStore(coreDb),clock);
+            String fact=step.path("fact").asText();
+            String account=step.path("account").asText();
+            try {
+                switch (step.required("op").textValue()) {
+                    case "open" -> {
+                        new AccountService(new SqliteGrantStore(coreDb),clock).open(new AccountLifecycle.Open("provision","open:"+account,
+                                account,new OwnerRef("person",account),0,new SourceRef("provision","account",account)));
+                        actual.add("OPEN");
+                    }
+                    case "receive" -> {
+                        var intake=new PersistentRewardIntake(new BusinessEventValidator((s,e)->true,clock,List.of(schema)),repo);
+                        var result=intake.receive("trusted",new EventSubmission(step.required("message").textValue(),"registration",fact,
+                                schema.eventType(),1,at,"subject",account,account,Map.of()),0);
+                        actual.add(result.qualification().disposition()+":"+result.selections().getFirst().state());
+                    }
+                    case "fulfill" -> {
+                        var grant=new PersistentRewardFulfillment(repo,core).fulfill(new BusinessEvent.FactIdentity("registration",fact),"a");
+                        var previous=seen.putIfAbsent(fact,grant);
+                        if (previous!=null) {
+                            assertEquals(previous,grant);
+                        }
+                        actual.add("GRANT:"+grant.accountId()+":"+grant.batches().getFirst().originalQuantity().units());
+                    }
+                    case "balance" -> actual.add("BALANCE:"+core.balance(account).units()+":"+core.assets(account).size());
+                    default -> throw new IllegalArgumentException("Unknown step");
+                }
+            } catch (EventException ex) {
+                actual.add(ex.code());
+            } catch (DomainException ex) {
+                actual.add(ex.code());
+            }
+        }
+        var expected=new ArrayList<String>();
+        scenario.then().required("results").forEach(row->expected.add(row.textValue()));
+        assertEquals(expected,actual);
+    }
+}

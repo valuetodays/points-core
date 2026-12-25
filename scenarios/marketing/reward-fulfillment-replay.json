@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-fulfillment-replay",
+  "description": "Real core grant from persisted marketing selection",
+  "given": {
+    "budget": 100,
+    "steps": [
+      {
+        "op": "open",
+        "account": "wallet"
+      },
+      {
+        "op": "receive",
+        "message": "m",
+        "fact": "f",
+        "account": "wallet"
+      },
+      {
+        "op": "balance",
+        "account": "wallet"
+      },
+      {
+        "op": "fulfill",
+        "fact": "f"
+      },
+      {
+        "op": "fulfill",
+        "fact": "f"
+      },
+      {
+        "op": "receive",
+        "message": "alias",
+        "fact": "f",
+        "account": "wallet"
+      },
+      {
+        "op": "balance",
+        "account": "wallet"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.fulfill"
+  },
+  "then": {
+    "results": [
+      "OPEN",
+      "RECEIVED:PENDING",
+      "BALANCE:0:0",
+      "GRANT:wallet:100",
+      "GRANT:wallet:100",
+      "FACT_REPLAY:SUCCEEDED",
+      "BALANCE:100:1"
+    ]
+  }
+}

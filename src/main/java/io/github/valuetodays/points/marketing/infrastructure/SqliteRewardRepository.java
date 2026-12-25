@@ -3,6 +3,7 @@ package io.github.valuetodays.points.marketing.infrastructure;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import io.github.valuetodays.points.application.GrantItem;
+import io.github.valuetodays.points.application.GrantReceipt;
 import io.github.valuetodays.points.domain.*;
 import io.github.valuetodays.points.marketing.application.*;
 import io.github.valuetodays.points.marketing.domain.*;
@@ -14,7 +15,7 @@ import static io.github.valuetodays.points.marketing.application.RewardIntakeRes
 import static io.github.valuetodays.points.marketing.domain.EventReceiptResult.Disposition.RECEIVED;
 
 /** The qualification transaction owns the same writer lock as budget and frequency occupation. */
-public final class SqliteRewardRepository implements RewardIntakeRepository {
+public final class SqliteRewardRepository implements RewardIntakeRepository, RewardFulfillmentRepository {
     private static final ObjectMapper JSON=new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private final SqliteQualificationRepository qualifications;
     private final SqliteEventReceiptRepository receipts;
@@ -42,6 +43,14 @@ public final class SqliteRewardRepository implements RewardIntakeRepository {
                     PRIMARY KEY(domain,fact_id,campaign_id),
                     FOREIGN KEY(domain,fact_id) REFERENCES marketing_reward_plan(domain,fact_id),
                     FOREIGN KEY(domain,fact_id,campaign_id) REFERENCES marketing_qualification_decision(domain,fact_id,campaign_id)
+                ) STRICT
+                """);
+            s.executeUpdate("""
+                CREATE TABLE IF NOT EXISTS marketing_reward_completion (
+                    domain TEXT NOT NULL, fact_id TEXT NOT NULL, campaign_id TEXT NOT NULL,
+                    grant_id TEXT NOT NULL UNIQUE, batch_id TEXT NOT NULL UNIQUE,
+                    PRIMARY KEY(domain,fact_id,campaign_id),
+                    FOREIGN KEY(domain,fact_id,campaign_id) REFERENCES marketing_reward_selection(domain,fact_id,campaign_id)
                 ) STRICT
                 """);
         } catch (SQLException ex) {
@@ -128,6 +137,131 @@ public final class SqliteRewardRepository implements RewardIntakeRepository {
                 }
                 transaction.execute("COMMIT");
                 return target;
+            } catch (SQLException | RuntimeException | Error ex) {
+                try {
+                    transaction.execute("ROLLBACK");
+                } catch (SQLException rollbackFailure) {
+                    ex.addSuppressed(rollbackFailure);
+                }
+                throw ex;
+            }
+        } catch (SQLException ex) {
+            throw failure(ex);
+        }
+    }
+
+    @Override
+    public RewardFulfillmentRepository.Work begin(BusinessEvent.FactIdentity fact,String campaignId) {
+        return fulfillmentWrite(c->{
+            var selection=selection(c,fact,campaignId);
+            var completion=completion(c,fact,campaignId);
+            if (selection.state()==SUCCEEDED) {
+                if (completion==null) {
+                    throw new EventException("REWARD_COMPLETION_NOT_FOUND");
+                }
+                return new RewardFulfillmentRepository.Work(selection.plan(),completion);
+            }
+            if (completion!=null) {
+                throw new EventException("EVENT_STORAGE_FAILURE");
+            }
+            if (selection.state()==UNKNOWN) {
+                // Recovery of an attempted request is intentionally MKT-05B.
+                throw new EventException("REWARD_OUTCOME_UNKNOWN");
+            }
+            if (selection.state()!=PENDING) {
+                throw new EventException("REWARD_NOT_EXECUTABLE");
+            }
+            updateState(c,fact,campaignId,PENDING,UNKNOWN);
+            return new RewardFulfillmentRepository.Work(selection.plan(),null);
+        });
+    }
+
+    @Override
+    public void complete(BusinessEvent.FactIdentity fact,String campaignId,GrantReceipt receipt) {
+        fulfillmentWrite(c->{
+            var selection=selection(c,fact,campaignId);
+            if (receipt==null || !PersistentRewardFulfillment.requestFor(selection.plan()).equals(receipt.request())) {
+                throw new EventException("REWARD_RECEIPT_MISMATCH");
+            }
+            var link=new RewardFulfillmentRepository.Completion(receipt.id(),receipt.batches().getFirst().id());
+            var prior=completion(c,fact,campaignId);
+            if (selection.state()==SUCCEEDED) {
+                if (!link.equals(prior)) {
+                    throw new EventException("REWARD_RECEIPT_MISMATCH");
+                }
+                return null;
+            }
+            if (selection.state()!=UNKNOWN || prior!=null) {
+                throw new EventException("REWARD_OUTCOME_CONFLICT");
+            }
+            try (var insert=c.prepareStatement("""
+                    INSERT INTO marketing_reward_completion(domain,fact_id,campaign_id,grant_id,batch_id)
+                    VALUES (?,?,?,?,?)
+                    """)) {
+                bind(insert,fact);
+                insert.setString(3,campaignId);
+                insert.setString(4,link.grantId());
+                insert.setString(5,link.batchId());
+                insert.executeUpdate();
+            }
+            updateState(c,fact,campaignId,UNKNOWN,SUCCEEDED);
+            return null;
+        });
+    }
+
+    private static RewardIntakeResult.Selection selection(Connection c,BusinessEvent.FactIdentity fact,String campaignId) throws SQLException {
+        if (fact==null || fact.domain()==null || fact.domain().isBlank() || fact.factId()==null
+                || fact.factId().isBlank() || campaignId==null || campaignId.isBlank()) {
+            throw new EventException("INVALID_REWARD_OUTCOME");
+        }
+        var receipt=SqliteEventReceiptRepository.findFact(c,fact);
+        if (receipt==null) {
+            throw new EventException("REWARD_SELECTION_NOT_FOUND");
+        }
+        return read(c,receipt).stream().filter(s->s.plan().campaignId().equals(campaignId)).findFirst()
+                .orElseThrow(()->new EventException("REWARD_SELECTION_NOT_FOUND"));
+    }
+
+    private static RewardFulfillmentRepository.Completion completion(Connection c,BusinessEvent.FactIdentity fact,String campaignId) throws SQLException {
+        try (var query=c.prepareStatement("""
+                SELECT grant_id,batch_id FROM marketing_reward_completion WHERE domain=? AND fact_id=? AND campaign_id=?
+                """)) {
+            bind(query,fact);
+            query.setString(3,campaignId);
+            try (var rows=query.executeQuery()) {
+                return rows.next()?new RewardFulfillmentRepository.Completion(rows.getString(1),rows.getString(2)):null;
+            }
+        }
+    }
+
+    private static void updateState(Connection c,BusinessEvent.FactIdentity fact,String campaignId,
+                                    RewardIntakeResult.State expected,RewardIntakeResult.State target) throws SQLException {
+        try (var update=c.prepareStatement("""
+                UPDATE marketing_reward_selection SET state=? WHERE domain=? AND fact_id=? AND campaign_id=? AND state=?
+                """)) {
+            update.setString(1,target.name());
+            update.setString(2,fact.domain());
+            update.setString(3,fact.factId());
+            update.setString(4,campaignId);
+            update.setString(5,expected.name());
+            if (update.executeUpdate()!=1) {
+                throw new EventException("EVENT_STORAGE_FAILURE");
+            }
+        }
+    }
+
+    @FunctionalInterface
+    private interface FulfillmentWrite<T> {
+        T apply(Connection c) throws SQLException;
+    }
+
+    private <T> T fulfillmentWrite(FulfillmentWrite<T> work) {
+        try (var c=receipts.connect();var transaction=c.createStatement()) {
+            transaction.execute("BEGIN IMMEDIATE");
+            try {
+                var result=work.apply(c);
+                transaction.execute("COMMIT");
+                return result;
             } catch (SQLException | RuntimeException | Error ex) {
                 try {
                     transaction.execute("ROLLBACK");
