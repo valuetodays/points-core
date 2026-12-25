@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP07-S003",
+  "description": "FINAL 仅一笔流水，零结算仍保留",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:01Z",
+        "account": "a",
+        "key": "f",
+        "units": "70",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:00:02Z",
+        "account": "a",
+        "key": "act",
+        "units": "0",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f",
+        "mode": "FINAL",
+        "caller": "caller"
+      },
+      {
+        "op": "ledger",
+        "at": "2026-12-25T00:00:02Z",
+        "account": "a",
+        "types": [],
+        "caller": null,
+        "source": null,
+        "from": null,
+        "to": null,
+        "limit": 50,
+        "cursor": null
+      },
+      {
+        "op": "history",
+        "at": "2026-12-25T00:00:02Z",
+        "account": "a",
+        "asOf": "2026-12-25T00:00:02Z"
+      },
+      {
+        "op": "audit",
+        "at": "2026-12-25T00:00:02Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "ledger.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "F:30:30:70:v1:x=70",
+      "A:100:0:0:70:0:v1:x=RELEASE_AVAILABLE=70",
+      "L:false:SETTLE/act=70,FREEZE/f=70,GRANT/g=100",
+      "H:100:0:0:x=0/0/100/0/0/0/0",
+      "AUD:PASS:"
+    ]
+  }
+}

@@ -63,7 +63,7 @@ public final class LedgerService {
                 replay=LedgerReplay.replay(account,tx.ledgerFacts(accountId),observed,true);
                 findings.addAll(replay.findings());
                 checks.add("RAW_FACTS_RELATIONS_AND_CONSERVATION");
-            } catch(DomainException|DateTimeException|ArithmeticException ex) {
+            } catch(IllegalArgumentException|DateTimeException|ArithmeticException ex) {
                 findings.add(new Finding("RAW_FACTS_UNINTERPRETABLE",null,null,"readable coherent facts",describe(ex)));
                 incomplete=true;
             }
@@ -75,7 +75,7 @@ public final class LedgerService {
                 } else {
                     incomplete=true;
                 }
-            } catch(DomainException|ArithmeticException|DateTimeException ex) {
+            } catch(IllegalArgumentException|ArithmeticException|DateTimeException ex) {
                 findings.add(new Finding("PROJECTION_INVALID",null,null,"constructible production projection",describe(ex)));
                 incomplete=true;
             }

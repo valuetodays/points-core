@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP07-S011",
+  "description": "按来源精确查询完整交易及账户隔离",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "30",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          },
+          {
+            "label": "y",
+            "units": "20",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "b",
+        "key": "gb",
+        "items": [
+          {
+            "label": "z",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "ledger",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "types": [],
+        "caller": null,
+        "source": {
+          "domain": "external",
+          "type": "award",
+          "reference": "y"
+        },
+        "from": null,
+        "to": null,
+        "limit": 50,
+        "cursor": null
+      },
+      {
+        "op": "ledger",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "b",
+        "types": [],
+        "caller": null,
+        "source": null,
+        "from": null,
+        "to": null,
+        "limit": 50,
+        "cursor": null
+      },
+      {
+        "op": "ledger",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "types": [],
+        "caller": "other",
+        "source": null,
+        "from": null,
+        "to": null,
+        "limit": 50,
+        "cursor": null
+      },
+      {
+        "op": "ledger",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "types": [],
+        "caller": null,
+        "source": {
+          "domain": "external",
+          "type": "award",
+          "reference": "missing"
+        },
+        "from": null,
+        "to": null,
+        "limit": 50,
+        "cursor": null
+      }
+    ]
+  },
+  "when": {
+    "action": "ledger.sequence"
+  },
+  "then": {
+    "results": [
+      "G:50",
+      "G:100",
+      "L:false:GRANT/g=50",
+      "L:false:GRANT/gb=100",
+      "L:false:",
+      "L:false:"
+    ]
+  }
+}

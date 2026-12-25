@@ -166,7 +166,7 @@ final class LedgerReplay {
             if(d.scale()!=t.scale() || !d.accountId().equals(t.accountId()) || d.units()<=0) {
                 issue("DETAIL_ACCOUNT_UNIT_MISMATCH",t,d.batchId(),t.accountId()+"/"+t.scale()+"/positive",d.accountId()+"/"+d.scale()+"/"+d.units());
             }
-            if(!allowed(t.ref().type(),d.effect())) {
+            if(!allowed(t.ref().type(),d.effect()) || (t.ref().type()==SETTLE && "PARTIAL".equals(t.mode()) && d.effect()!=Effect.SETTLE)) {
                 issue("EFFECT_TYPE_MISMATCH",t,d.batchId(),t.ref().type(),d.effect());
             }
             if(t.ref().type()!=SETTLE || d.effect()==Effect.SETTLE) {

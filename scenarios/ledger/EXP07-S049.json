@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP07-S049",
+  "description": "历史时间错误与未知账户",
+  "given": {
+    "steps": [
+      {
+        "op": "history",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "asOf": "2026-12-25T00:00:01Z"
+      },
+      {
+        "op": "history",
+        "at": "2026-12-25T00:00:01Z",
+        "account": "a",
+        "asOf": "2026-12-25T00:00:00.000000001Z"
+      },
+      {
+        "op": "history",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "missing",
+        "asOf": "2026-12-25T00:00:00Z"
+      },
+      {
+        "op": "audit",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "b"
+      },
+      {
+        "op": "ledger",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "missing",
+        "types": [],
+        "caller": null,
+        "source": null,
+        "from": null,
+        "to": null,
+        "limit": 50,
+        "cursor": null
+      }
+    ]
+  },
+  "when": {
+    "action": "ledger.sequence"
+  },
+  "then": {
+    "results": [
+      "INVALID_HISTORICAL_TIME",
+      "INVALID_TIME_PRECISION",
+      "ACCOUNT_NOT_FOUND",
+      "AUD:PASS:",
+      "ACCOUNT_NOT_FOUND"
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP07-S001",
+  "description": "一笔成功交易一个头，重试及空扫描",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:01Z",
+        "account": "a",
+        "key": "c",
+        "units": "30",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:02Z",
+        "account": "a",
+        "key": "c",
+        "units": "30",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T00:00:03Z",
+        "account": "a",
+        "key": "e"
+      },
+      {
+        "op": "ledger",
+        "at": "2026-12-25T00:00:03Z",
+        "account": "a",
+        "types": [],
+        "caller": null,
+        "source": null,
+        "from": null,
+        "to": null,
+        "limit": 50,
+        "cursor": null
+      },
+      {
+        "op": "audit",
+        "at": "2026-12-25T00:00:03Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "ledger.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "C:70:70:v1:x=30",
+      "CR:70:70:v1:x=30",
+      "E:",
+      "L:false:EXPIRE/e=0,CONSUME/c=30,GRANT/g=100",
+      "AUD:PASS:"
+    ]
+  }
+}

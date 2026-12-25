@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP07-S041",
+  "description": "退款及撤销不倒灌历史",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:01Z",
+        "account": "a",
+        "key": "c",
+        "units": "60",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:02Z",
+        "account": "a",
+        "key": "r",
+        "units": "20",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "CONSUMPTION",
+        "original": "c"
+      },
+      {
+        "op": "revoke",
+        "at": "2026-12-25T00:00:03Z",
+        "account": "a",
+        "key": "v",
+        "grant": "g",
+        "allocations": [
+          {
+            "label": "x",
+            "units": "30",
+            "scale": 0
+          }
+        ],
+        "source": "revoke",
+        "caller": "caller"
+      },
+      {
+        "op": "history",
+        "at": "2026-12-25T00:00:03Z",
+        "account": "a",
+        "asOf": "2026-12-25T00:00:01Z"
+      },
+      {
+        "op": "history",
+        "at": "2026-12-25T00:00:03Z",
+        "account": "a",
+        "asOf": "2026-12-25T00:00:02Z"
+      },
+      {
+        "op": "history",
+        "at": "2026-12-25T00:00:03Z",
+        "account": "a",
+        "asOf": "2026-12-25T00:00:03Z"
+      },
+      {
+        "op": "audit",
+        "at": "2026-12-25T00:00:03Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "ledger.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "C:40:40:v1:x=60",
+      "RF:60:0:0:40:v1:x=AVAILABLE=20",
+      "V:30:0:0:x=AVAILABLE_REVOKED=30",
+      "H:40:0:0:x=60/0/40/0/0/0/0",
+      "H:60:0:0:x=40/0/60/0/0/0/0",
+      "H:30:0:0:x=40/0/30/0/0/0/30",
+      "AUD:PASS:"
+    ]
+  }
+}

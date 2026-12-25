@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP07-S043",
+  "description": "到期退款原因和登记前后",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T00:01:00Z",
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:01Z",
+        "account": "a",
+        "key": "c",
+        "units": "80",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "r",
+        "units": "50",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "CONSUMPTION",
+        "original": "c"
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T00:01:01Z",
+        "account": "a",
+        "key": "e"
+      },
+      {
+        "op": "history",
+        "at": "2026-12-25T00:01:01Z",
+        "account": "a",
+        "asOf": "2026-12-25T00:01:00Z"
+      },
+      {
+        "op": "history",
+        "at": "2026-12-25T00:01:01Z",
+        "account": "a",
+        "asOf": "2026-12-25T00:01:01Z"
+      },
+      {
+        "op": "audit",
+        "at": "2026-12-25T00:01:01Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "ledger.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "C:20:20:v1:x=80",
+      "RF:0:0:0:30:v1:x=EXPIRED=50",
+      "E:x=20",
+      "H:0:0:0:x=30/0/0/70/50/0/0",
+      "H:0:0:0:x=30/0/0/70/70/0/0",
+      "AUD:PASS:"
+    ]
+  }
+}

@@ -154,4 +154,72 @@ class LedgerServiceTest {
                 l.page(new Ledger.Filter("a",Set.of(CONSUME),null,null,null,null,50,null)).transactions().stream()
                     .map(Ledger.Transaction::effectUnits).reduce(BigInteger.ZERO,BigInteger::add));
     }
+
+    void mutate(String sql,String id) throws Exception {
+        try(var cn=DriverManager.getConnection("jdbc:sqlite:"+db);var p=cn.prepareStatement(sql)) {
+            p.setString(1,id);
+            assertEquals(1,p.executeUpdate());
+        }
+    }
+    void finding(String code) {
+        var audit=at(T).audit("a");
+        assertEquals(FAIL,audit.status());
+        assertTrue(audit.findings().stream().anyMatch(f->f.code().equals(code)),audit.toString());
+    }
+
+    @Test void excessiveRefundDetectedEvenWithMatchingHeader() throws Exception {
+        var s=setup();
+        grant(s,item("x",100,null));
+        var c=consume(s,"c",20);
+        var r=s.refund(refund("r",c.id(),10));
+        mutate("UPDATE refund_entry SET units=21 WHERE tx_id=?",r.id());
+        mutate("UPDATE refund_tx SET units=21 WHERE id=?",r.id());
+        finding("REFUND_OVER_ORIGINAL");
+    }
+
+    @Test void overProcessedReservationDetectedWithMatchingHeader() throws Exception {
+        var s=setup();
+        grant(s,item("x",100,null));
+        var f=s.freeze(new Reservation.Freeze("c","f","a",q(50),null,S,null));
+        var a=s.act(new Reservation.Action("c","part","a",f.id(),q(20),S,Reservation.Mode.PARTIAL));
+        mutate("UPDATE reservation_effect SET units=51 WHERE action_id=?",a.id());
+        finding("RESERVATION_OVER_PROCESSED");
+    }
+
+    @Test void accountVisibleOrphanDetected() throws Exception {
+        var s=setup();
+        grant(s,item("x",100,null));
+        var c=consume(s,"c",20);
+        mutate("UPDATE consumption_entry SET tx_id='missing' WHERE tx_id=?",c.id());
+        finding("DETAIL_RELATION_MISMATCH");
+    }
+
+    @Test void readsAtExpiryNeverRegisterExpirationOrAlterReceipt() throws Exception {
+        var s=setup();
+        var g=grant(s,item("x",100,E));
+        var l=at(E);
+        assertEquals(q(0),l.historical("a",E).available());
+        assertEquals(q(0),l.historical("a",E).assets().getFirst().registeredExpired());
+        assertEquals(PASS,l.audit("a").status());
+        assertEquals(1,l.page(new Ledger.Filter("a")).transactions().size());
+        assertEquals(g.id(),l.detail("a",new Ledger.Ref(GRANT,g.id())).orElseThrow().ref().id());
+        try(var cn=DriverManager.getConnection("jdbc:sqlite:"+db);var stmt=cn.createStatement();
+            var rs=stmt.executeQuery("SELECT COUNT(*) FROM expiration_scan")) {
+            assertTrue(rs.next());
+            assertEquals(0,rs.getLong(1));
+        }
+        assertEquals(PASS,at(E).audit("a").status());
+    }
+
+    @Test void microsecondOrderAndUninterpretableFacts() throws Exception {
+        var s=setup();
+        grant(s,item("x",100,null));
+        var c=consume(grantAt(T.plusNanos(1000)),"c",20);
+        var l=at(T.plusNanos(1000));
+        assertEquals(CONSUME,l.page(new Ledger.Filter("a")).transactions().getFirst().ref().type());
+        assertEquals(q(100),l.historical("a",T).available());
+        assertEquals(q(80),l.historical("a",T.plusNanos(1000)).available());
+        mutate("UPDATE consumption_tx SET occurred_at='not-a-time' WHERE id=?",c.id());
+        assertEquals(INCOMPLETE,l.audit("a").status());
+    }
 }
