@@ -1,6 +1,6 @@
 # RCH-01：固定套餐、订单及状态管理
 
-状态：RCH-01A 纯领域实现及测试完成，B/C 待实施；最终合并及 Main CI 见 PR #59。依据 [DEC-58～61](../decisions/0011-recharge.md) 及 [RCH-00](RCH-00.md) RCH-S001～006。首期不收付款、不发积分、不触发营销、不实现退款。
+状态：RCH-01A/B 实现及测试完成，C 待实施；最终合并及 Main CI 见 PR #59/#60。依据 [DEC-58～61](../decisions/0011-recharge.md) 及 [RCH-00](RCH-00.md) RCH-S001～006。首期不收付款、不发积分、不触发营销、不实现退款。
 
 ## 实施批次
 
@@ -25,3 +25,10 @@ A 只用独立充值包内领域对象及可信时钟输入，不为后续支付
 ## RCH-01A 实际证据
 
 基线 Main #312 653/653。7 个 Java 单测（RechargeOrderTest）及 4 个 JSON（scenarios/recharge/rch-01a-01～04.json，动作 recharge.orderLifecycle）。[RED #314](https://github.com/valuetodays/points-core/actions/runs/51823066670) 是预期缺少领域类型而 testCompile 失败；[GREEN #315](https://github.com/valuetodays/points-core/actions/runs/51823152629)、[PR #316](https://github.com/valuetodays/points-core/actions/runs/51823168524) 日志均实际 664/664，零失败、错误、跳过，ScenarioRunnerTest 248、RechargeOrderTest 7。S001～003、S006 的纯领域部分通过；不是完整 RCH-01 验收。实际持久化、创建身份/授权及 core 账户验证留 B/C。未修改核心或营销生产代码。[PR #59](https://github.com/valuetodays/points-core/pull/59) 记录最终 CI。
+
+## RCH-01B 实际证据
+
+[Main #319](https://github.com/valuetodays/points-core/actions/runs/51823453408) 664/664。9 个 Java 真实 SQLite 集成测试（PersistentRechargeTest）和 3 个独立 JSON（scenarios/recharge/rch-01b-01～03.json，recharge.persistedOrder）。[RED #321](https://github.com/valuetodays/points-core/actions/runs/51825247479) 预期新类型缺失 testCompile 失败；[GREEN #322](https://github.com/valuetodays/points-core/actions/runs/51825422807) / [PR #323](https://github.com/valuetodays/points-core/actions/runs/51825425191) 日志实际 676/676、零失败/错误/跳过。RCH-S001～004、006 应用/持久化部分已验证；S005 账户状态与可信权限待 C，不宣称整体 RCH-01 验收。
+
+- 最小实现：独立 recharge.application 端口及服务、recharge.infrastructure SQLite 实现；三表 recharge_package、recharge_package_operation、recharge_order。管理与下单为各自独立 caller+requestId 命名空间，管理重放返回保存的原操作快照，不再次执行；订单重放比较 orderId、packageId、beneficiary、accountId，读取原条款和已提交取消事实，不重新取套餐或延长截止。新订单 ID 不可复用。可信 Clock 截断到微秒，部署期限不是创建请求字段；过期为只读推导，不改变原事实。
+- SQLite BEGIN IMMEDIATE 将读身份、验证、写业务和记录合为一事务，唯一约束作防线；读操作 query_only。管理及下单分别注入 SQL trigger 写入失败，验证无半写和失败请求可重试；独立连接并发同一请求仅一订单，不同语义请求恰一胜者。此阶段不证明跨库原子性、生产吞吐或真实权限。最终 CI 见 [PR #60](https://github.com/valuetodays/points-core/pull/60)。
