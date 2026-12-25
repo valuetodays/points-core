@@ -936,4 +936,91 @@ class RewardFulfillmentTest {
         assertEquals(EventReceiptResult.Disposition.RECEIVED,partialService(at).receivePartialAuthorization("operator",submission).disposition());
         assertEquals(new Quantity(20,2),repo().partialAuthorization(authorization("p")).quantity());
     }
+
+    private PersistentRewardAudit auditAt(Instant at) {
+        return new PersistentRewardAudit(repo(),core(at));
+    }
+
+    @Test void auditEarlyCorrectionAndConfirmedCancellationWithoutMutatingPlan() {
+        publish("a",100,100L);
+        correct("trusted","c","c","f","b","account");
+        var waiting=auditAt(T.plusSeconds(2)).audit(fact("f"),"a");
+        assertEquals(PersistentRewardAudit.Status.WAITING,waiting.status());
+        assertNull(waiting.snapshot().selection());
+        assertEquals(1,waiting.snapshot().corrections().size());
+        assertEquals(FAILED_FINAL,receive("m","f","b","account").selections().getFirst().state());
+        var cancelled=auditAt(T.plusSeconds(3)).audit(fact("f"),"a");
+        assertEquals(PersistentRewardAudit.Status.MATCHED,cancelled.status());
+        assertFalse(cancelled.grantVerified());
+        assertEquals(FAILED_FINAL,cancelled.snapshot().selection().state());
+    }
+
+    @Test void auditPartialAndFullReceiptHistoryAndExactOriginalBatchTotals() {
+        preparePartial();
+        authorize("operator","p","p","b","account",20,2);
+        partialService(T.plusSeconds(6)).revokePartial(authorization("p"));
+        var report=auditAt(T.plusSeconds(7)).audit(fact("f"),"a");
+        assertEquals(PersistentRewardAudit.Status.MATCHED,report.status());
+        assertTrue(report.grantVerified());
+        assertEquals(new Quantity(20,2),report.marketingRevoked());
+        assertEquals(report.marketingRevoked(),report.coreRevoked());
+        assertEquals(1,report.snapshot().partials().size());
+        assertEquals(report,auditAt(T.plusSeconds(7)).audit(fact("f"),"a"));
+    }
+
+    @Test void auditMissingGrantAndWrongGrantLinkNeverClaimsVerifiedDelivery() throws Exception {
+        grantedForCorrection();
+        correct("trusted","c","c","f","b","account");
+        var emptyCore=new GrantService(new SqliteGrantStore(temp.resolve("empty-core.db")),clock(T.plusSeconds(4)));
+        var missing=new PersistentRewardAudit(repo(),emptyCore).audit(fact("f"),"a");
+        assertEquals(PersistentRewardAudit.Status.ANOMALY,missing.status());
+        assertFalse(missing.grantVerified());
+        assertTrue(missing.findings().stream().anyMatch(f->f.code().equals("GRANT_RECEIPT_MISSING")));
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("UPDATE marketing_reward_completion SET grant_id='wrong-grant'");
+        }
+        var wrong=auditAt(T.plusSeconds(4)).audit(fact("f"),"a");
+        assertEquals(PersistentRewardAudit.Status.ANOMALY,wrong.status());
+        assertFalse(wrong.grantVerified());
+        assertTrue(wrong.findings().stream().anyMatch(f->f.code().equals("GRANT_RECEIPT_MISMATCH")));
+        assertEquals(new Quantity(100,2),core(T.plusSeconds(4)).balance("account"));
+    }
+
+    @Test void auditUnrecordedPartialCommitAndTamperedLinkWithoutRepair() throws Exception {
+        preparePartial();
+        authorize("operator","p","p","b","account",20,2);
+        var approved=repo().partialAuthorization(authorization("p"));
+        var original=repo().fenceCorrection(fact("f"),"a").termination();
+        var request=PersistentRewardCorrection.partialRequestFor(approved,original.plan(),original.completion());
+        core(T.plusSeconds(6)).revoke(request);
+        var missing=auditAt(T.plusSeconds(7)).audit(fact("f"),"a");
+        assertEquals(PersistentRewardAudit.Status.ANOMALY,missing.status());
+        assertEquals(new Quantity(0,2),missing.marketingRevoked());
+        assertEquals(new Quantity(20,2),missing.coreRevoked());
+        assertTrue(missing.findings().stream().anyMatch(f->f.code().equals("REVOCATION_UNRECORDED")));
+        assertNull(repo().partialAuthorization(authorization("p")).receiptId());
+        partialService(T.plusSeconds(8)).revokePartial(authorization("p"));
+        assertEquals(PersistentRewardAudit.Status.MATCHED,auditAt(T.plusSeconds(9)).audit(fact("f"),"a").status());
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("UPDATE marketing_reward_partial_authorization SET receipt_id='wrong-revocation'");
+        }
+        var wrong=auditAt(T.plusSeconds(10)).audit(fact("f"),"a");
+        assertTrue(wrong.findings().stream().anyMatch(f->f.code().equals("REVOCATION_RECEIPT_MISMATCH")));
+        assertEquals(PersistentRewardAudit.Status.ANOMALY,wrong.status());
+        assertEquals("wrong-revocation",repo().partialAuthorization(authorization("p")).receiptId());
+    }
+
+    @Test void auditDetectsUntrackedCoreRevocationEvenIfGrantReceiptMatches() {
+        var grant=grantedForCorrection();
+        correct("trusted","c","c","f","b","account");
+        var request=new Correction.Revoke(grant.caller(),"outside-protocol","account",grant.id(),
+                List.of(new ConsumptionAllocation(grant.batches().getFirst().id(),new Quantity(20,2))),
+                new SourceRef("marketing","test","outside"));
+        core(T.plusSeconds(4)).revoke(request);
+        var report=auditAt(T.plusSeconds(5)).audit(fact("f"),"a");
+        assertEquals(PersistentRewardAudit.Status.ANOMALY,report.status());
+        assertEquals(new Quantity(0,2),report.marketingRevoked());
+        assertEquals(new Quantity(20,2),report.coreRevoked());
+        assertTrue(report.findings().stream().anyMatch(f->f.code().equals("CORE_REVOCATION_TOTAL_MISMATCH")));
+    }
 }

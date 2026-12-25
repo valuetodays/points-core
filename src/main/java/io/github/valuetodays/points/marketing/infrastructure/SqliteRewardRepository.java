@@ -112,6 +112,11 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
     }
 
     @Override
+    public AuditSnapshot auditSnapshot(BusinessEvent.FactIdentity fact,String campaignId) {
+        throw new EventException("AUDIT_NOT_IMPLEMENTED");
+    }
+
+    @Override
     public EventReceiptResult recordPartialAuthorization(BusinessEvent event,BusinessEvent.FactIdentity original,String campaignId,Quantity quantity) {
         return receipts.receiveWith(event,(c,result)->{
             if (result.disposition()!=RECEIVED) {

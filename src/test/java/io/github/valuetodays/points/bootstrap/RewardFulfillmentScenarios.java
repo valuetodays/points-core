@@ -109,6 +109,12 @@ final class RewardFulfillmentScenarios {
                                 .responsibility(new BusinessEvent.FactIdentity("registration",fact),"a");
                         actual.add("RESPONSIBILITY:"+result.original().units()+":"+result.revoked().units()+":"+result.remaining().units());
                     }
+                    case "audit" -> {
+                        var report=new PersistentRewardAudit(repo,core).audit(new BusinessEvent.FactIdentity("registration",fact),"a");
+                        actual.add("AUDIT:"+report.status()+":"+report.grantVerified()+":"
+                                +(report.marketingRevoked()==null?"-":report.marketingRevoked().units())+":"
+                                +(report.coreRevoked()==null?"-":report.coreRevoked().units()));
+                    }
                     case "terminate" -> actual.add(new PersistentRewardFulfillment(repo,core).terminateExpired(new BusinessEvent.FactIdentity("registration",fact),"a").name());
                     case "balance" -> actual.add("BALANCE:"+core.balance(account).units()+":"+core.assets(account).size());
                     default -> throw new IllegalArgumentException("Unknown step");

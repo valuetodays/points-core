@@ -2,6 +2,7 @@ package io.github.valuetodays.points.marketing.application;
 
 import io.github.valuetodays.points.marketing.domain.BusinessEvent;
 import io.github.valuetodays.points.domain.Quantity;
+import java.util.List;
 import io.github.valuetodays.points.marketing.domain.EventReceiptResult;
 
 public interface RewardCorrectionRepository extends RewardFulfillmentRepository {
@@ -17,4 +18,13 @@ public interface RewardCorrectionRepository extends RewardFulfillmentRepository 
     PartialAuthorization partialAuthorization(BusinessEvent.FactIdentity authorization);
     void recordPartialSuccess(BusinessEvent.FactIdentity authorization,String receiptId);
     Responsibility responsibility(BusinessEvent.FactIdentity fact,String campaignId);
+    record FullRecord(String receiptId) {}
+    record AuditSnapshot(BusinessEvent original,boolean planFrozen,RewardIntakeResult.Selection selection,
+                         Completion completion,List<BusinessEvent> corrections,FullRecord full,List<PartialAuthorization> partials) {
+        public AuditSnapshot {
+            corrections=List.copyOf(corrections);
+            partials=List.copyOf(partials);
+        }
+    }
+    AuditSnapshot auditSnapshot(BusinessEvent.FactIdentity fact,String campaignId);
 }
