@@ -76,6 +76,10 @@ final class ScenarioRunner {
 
     static void execute(Scenario scenario, Path db) throws Exception {
         String action = scenario.when().get("action").asText();
+        if ("event.receive".equals(action)) {
+            EventReceiptScenarios.execute(scenario, db);
+            return;
+        }
         if ("event.validate".equals(action)) {
             BusinessEventScenarios.execute(scenario);
             return;
