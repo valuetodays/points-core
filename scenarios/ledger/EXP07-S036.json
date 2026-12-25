@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP07-S036",
+  "description": "到期逻辑失效、扫描登记及冻结保护",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T00:01:00Z",
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:01Z",
+        "account": "a",
+        "key": "f",
+        "units": "70",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T00:01:01Z",
+        "account": "a",
+        "key": "e"
+      },
+      {
+        "op": "history",
+        "at": "2026-12-25T00:01:01Z",
+        "account": "a",
+        "asOf": "2026-12-25T00:01:00Z"
+      },
+      {
+        "op": "history",
+        "at": "2026-12-25T00:01:01Z",
+        "account": "a",
+        "asOf": "2026-12-25T00:01:01Z"
+      },
+      {
+        "op": "audit",
+        "at": "2026-12-25T00:01:01Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "ledger.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "F:30:30:70:v1:x=70",
+      "E:x=30",
+      "H:0:0:70:x=0/0/0/30/0/70/0",
+      "H:0:0:70:x=0/0/0/30/30/70/0",
+      "AUD:PASS:"
+    ]
+  }
+}

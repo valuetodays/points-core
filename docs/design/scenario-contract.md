@@ -41,3 +41,7 @@ S 展示账户可用、待生效、冻结及每个批次消费/待生效/可用/
 ## EXP-06 correction.sequence
 
 沿用 reservation.sequence 的 grant/consume/freeze/act/eligible/expire/reservation，另增 refund、revoke、refundable、revocable。原交易用夹具操作 key 解析真实交易 ID；grant key 及批次 label 仅是夹具引用，不是生产 API。refund 指定 kind（CONSUMPTION/SETTLEMENT）、original、caller、source、scale、units；revoke 指定 grant、caller、source、allocations（label、units、scale），多明细按批次身份规范化。RF/RR 表示退款/重放（可用、待生效、冻结、余可退、原策略、批次流向数量），V/VR 表示撤销/重放（可用、待生效、冻结、按 label 排序显示流向），RFQ/VQ 表示当前可退/撤查询。S 增加每批次已撤销量；守恒断言包含净消费、待生效、可用、逻辑过期、冻结、撤销。原 reservation.sequence 的输出不变。拒绝以稳定领域错误码表示。
+
+## EXP-07 ledger.sequence
+
+沿用 correction.sequence，增 ledger/history/audit。ledger 额外字段 types（数组）、caller、source（domain/type/reference 或 null）、from/to（时间或 null）、limit、cursor（null、next 或显式游标）；L:hasMore:类型/请求标识=效果数量，按实际稳定排序。history 指定 asOf，H 输出与 S 相同的批次守恒分量，但使用指定历史时点，含已登记失效与撤销。audit 输出 AUD:状态:排序后的问题代码。每步重开 SQLite；所有数量仍是最小单位精确整数，错误使用稳定领域代码。

@@ -26,7 +26,8 @@ final class ReservationScenarios {
         var grants = new HashMap<String,GrantReceipt>();
         var consumptions = new HashMap<String,String>();
         var settlements = new HashMap<String,String>();
-        boolean correction = "correction.sequence".equals(scenario.when().get("action").asText());
+        boolean correction = Set.of("correction.sequence","ledger.sequence").contains(scenario.when().get("action").asText());
+        String nextCursor=null;
         for (var step : array(scenario.given(), "steps")) {
             Instant at = Instant.parse(string(step, "at"));
             String operation = string(step, "op");
@@ -197,6 +198,53 @@ final class ReservationScenarios {
                         var quote = svc.eligibleBalance(account, nullableText(step, "purpose"));
                         assertEquals(quote.available(), svc.balance(account));
                         results.add("Q:" + quote.available().units() + ":" + quote.eligible().units());
+                    }
+                    case "ledger" -> {
+                        fields(step,"op","at","account","types","caller","source","from","to","limit","cursor");
+                        var types=EnumSet.noneOf(Ledger.Type.class);
+                        for(var type:array(step,"types")) {
+                            types.add(Ledger.Type.valueOf(type.asText()));
+                        }
+                        SourceRef src=null;
+                        if(!step.get("source").isNull()) {
+                            var x=step.get("source");
+                            fields(x,"domain","type","reference");
+                            src=new SourceRef(string(x,"domain"),string(x,"type"),string(x,"reference"));
+                        }
+                        String cursor=nullableText(step,"cursor");
+                        var filter=new Ledger.Filter(account,types,nullableText(step,"caller"),src,time(step,"from"),time(step,"to"),
+                                step.get("limit").intValue(),"next".equals(cursor)?Objects.requireNonNull(nextCursor):cursor);
+                        var ledger=new LedgerService(new SqliteGrantStore(db),Clock.fixed(at,ZoneOffset.UTC));
+                        var page=ledger.page(filter);
+                        assertEquals(at,page.observedAt());
+                        nextCursor=page.nextCursor();
+                        for(var t:page.transactions()) {
+                            assertEquals(t,ledger.detail(account,t.ref()).orElseThrow());
+                        }
+                        results.add("L:"+page.hasMore()+":"+page.transactions().stream()
+                                .map(t->t.ref().type()+"/"+t.requestId()+"="+t.effectUnits()).collect(Collectors.joining(",")));
+                    }
+                    case "history" -> {
+                        fields(step,"op","at","account","asOf");
+                        var ledger=new LedgerService(new SqliteGrantStore(db),Clock.fixed(at,ZoneOffset.UTC));
+                        var snap=ledger.historical(account,time(step,"asOf"));
+                        assertEquals(time(step,"asOf"),snap.observedAt());
+                        var rows=new ArrayList<String>();
+                        for(var a:snap.assets()) {
+                            assertEquals(a.batch().originalQuantity(),a.consumed().add(a.pending()).add(a.available()).add(a.expired()).add(a.frozen()).add(a.revoked()));
+                            assertTrue(a.registeredExpired().units()<=a.expired().units());
+                            rows.add(a.batch().source().reference()+"="+a.consumed().units()+"/"+a.pending().units()+"/"+a.available().units()
+                                    +"/"+a.expired().units()+"/"+a.registeredExpired().units()+"/"+a.frozen().units()+"/"+a.revoked().units());
+                        }
+                        Collections.sort(rows);
+                        results.add("H:"+snap.available().units()+":"+snap.pending().units()+":"+snap.frozen().units()+":"+String.join(",",rows));
+                    }
+                    case "audit" -> {
+                        fields(step,"op","at","account");
+                        var ledger=new LedgerService(new SqliteGrantStore(db),Clock.fixed(at,ZoneOffset.UTC));
+                        var audit=ledger.audit(account);
+                        assertEquals(at,audit.observedAt());
+                        results.add("AUD:"+audit.status()+":"+audit.findings().stream().map(Ledger.Finding::code).sorted().collect(Collectors.joining(",")));
                     }
                     case "snapshot" -> {
                         fields(step, "op", "at", "account");

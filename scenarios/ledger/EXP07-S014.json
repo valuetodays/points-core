@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP07-S014",
+  "description": "半开时间范围及类型过滤",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:01Z",
+        "account": "a",
+        "key": "c",
+        "units": "10",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:02Z",
+        "account": "a",
+        "key": "c2",
+        "units": "20",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "ledger",
+        "at": "2026-12-25T00:00:02Z",
+        "account": "a",
+        "types": [],
+        "caller": null,
+        "source": null,
+        "from": "2026-12-25T00:00:01Z",
+        "to": "2026-12-25T00:00:02Z",
+        "limit": 50,
+        "cursor": null
+      },
+      {
+        "op": "ledger",
+        "at": "2026-12-25T00:00:02Z",
+        "account": "a",
+        "types": [
+          "GRANT"
+        ],
+        "caller": null,
+        "source": null,
+        "from": null,
+        "to": null,
+        "limit": 50,
+        "cursor": null
+      },
+      {
+        "op": "ledger",
+        "at": "2026-12-25T00:00:02Z",
+        "account": "a",
+        "types": [],
+        "caller": null,
+        "source": null,
+        "from": "2026-12-25T00:00:02Z",
+        "to": "2026-12-25T00:00:01Z",
+        "limit": 50,
+        "cursor": null
+      },
+      {
+        "op": "ledger",
+        "at": "2026-12-25T00:00:02Z",
+        "account": "a",
+        "types": [],
+        "caller": null,
+        "source": null,
+        "from": null,
+        "to": null,
+        "limit": 0,
+        "cursor": null
+      }
+    ]
+  },
+  "when": {
+    "action": "ledger.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "C:90:90:v1:x=10",
+      "C:70:70:v1:x=20",
+      "L:false:CONSUME/c=10",
+      "L:false:GRANT/g=100",
+      "INVALID_LEDGER_FILTER",
+      "INVALID_LEDGER_FILTER"
+    ]
+  }
+}
