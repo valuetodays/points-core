@@ -5,7 +5,7 @@
 
 ## 目标
 
-验证通用积分核心可作为多个外部业务的依赖，不因业务来源、所有者类别、用途、性质、活动变化增加核心分支。用 SQLite 实际持久化执行，跨进程重开以重建服务（同 JVM 的新实例，不宣称实测跨进程网络故障）。数学守恒由已有余额、历史及独立对账核对。新增用例仅位于 src/test，生产代码和表结构须与基线相同。测试数据和外部规则仅为示例，不是营销、会员或邀请的正式需求。
+验证通用积分核心可作为多个外部业务的依赖，不因业务来源、所有者类别、用途、性质、活动变化增加核心分支。用 SQLite 实际持久化执行，重开 SQLite 并重建服务（同 JVM 的新实例，不宣称实测跨进程网络故障）。数学守恒由已有余额、历史及独立对账核对。新增用例仅位于 src/test，生产代码和表结构须与基线相同。测试数据和外部规则仅为示例，不是营销、会员或邀请的正式需求。
 
 ## 验收矩阵
 
@@ -45,3 +45,10 @@
 4. 保留缺口与后续优先级，不能据此宣称任意未知业务均可接入。
 
 关联 [Issue #15](https://github.com/valuetodays/points-core/issues/15)。
+
+
+## 实际验证结果
+
+- [Push CI #59](https://github.com/valuetodays/points-core/actions/runs/51722749233) 和 [PR CI #60](https://github.com/valuetodays/points-core/actions/runs/51722772446) 均实测 224/224；8 个 ExternalBusinessContractTest 全部通过，零失败、错误及跳过，BUILD SUCCESS。代码基线 `854ad0c5bcf766bad5d01835fbe7a697124ceb3e`。
+- Git compare 核实仅测试及 3 份文档变更，src/main、schema 无改动。未做生产环境验收；未实现项仍是后续规划，不计入通过项。
+- PR #16 待合并，最终文档提交仍需 CI 验证。
