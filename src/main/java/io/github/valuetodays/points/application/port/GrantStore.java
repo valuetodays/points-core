@@ -3,6 +3,7 @@ package io.github.valuetodays.points.application.port;
 import io.github.valuetodays.points.application.ConsumptionReceipt;
 import io.github.valuetodays.points.application.ExpirationReceipt;
 import io.github.valuetodays.points.application.GrantReceipt;
+import io.github.valuetodays.points.application.Reservation;
 import io.github.valuetodays.points.domain.*;
 import java.util.List;
 import java.util.Optional;
@@ -16,12 +17,17 @@ public interface GrantStore {
         List<AssetView> lifecycleAssets(String accountId);
         Optional<ExpirationReceipt> expiration(String caller, String requestId);
         Optional<ConsumptionReceipt> consumption(String caller, String requestId);
+        Optional<Reservation.FreezeReceipt> freeze(String caller, String requestId);
+        Optional<Reservation.Facts> reservation(String id);
+        Optional<Reservation.ActionReceipt> action(String operation, String caller, String requestId);
     }
 
     interface Write extends Read {
         void append(GrantReceipt receipt);
         void appendExpiration(ExpirationReceipt receipt);
         void appendConsumption(ConsumptionReceipt receipt, DeductionPolicy policy);
+        void appendFreeze(Reservation.FreezeReceipt receipt, DeductionPolicy policy);
+        void appendAction(Reservation.ActionReceipt receipt);
     }
 
     <T> T write(Function<Write, T> fn);
