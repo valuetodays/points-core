@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "mkt-03-terms-scoped",
+  "description": "Marketing reward terms: scoped",
+  "given": {
+    "nature": "promotion",
+    "source": {
+      "domain": "marketing",
+      "type": "campaign",
+      "reference": "spring"
+    },
+    "purposes": [
+      "video",
+      "image"
+    ],
+    "fixedExpiry": null,
+    "relativeDays": null,
+    "occurredAt": "2026-12-25T10:00:00Z",
+    "receivedAt": "2026-12-25T10:01:00Z",
+    "units": 100,
+    "scale": 0
+  },
+  "when": {
+    "action": "reward.terms"
+  },
+  "then": {
+    "result": "promotion|marketing:campaign:spring|100:0|IMMEDIATE|PERMANENT|image,video"
+  }
+}

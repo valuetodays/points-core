@@ -132,3 +132,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-03B2 — 奖励配置、可信实付绑定及历史（DEC-57 已确认）
 
 基线 [Main #197](https://github.com/valuetodays/points-core/actions/runs/51774238640) 458/458。[RED #198](https://github.com/valuetodays/points-core/actions/runs/51778005789) 原 458 通过、新增 14 项预期失败；[GREEN Push #199](https://github.com/valuetodays/points-core/actions/runs/51778165541) / [PR #200](https://github.com/valuetodays/points-core/actions/runs/51778170329) 472/472。追加 2 项回归后 [Push #201](https://github.com/valuetodays/points-core/actions/runs/51778367213) / [PR #202](https://github.com/valuetodays/points-core/actions/runs/51778372795) 474/474。完成配置、可信支付 schema/字段映射、旧固定数据兼容、SQLite 历史与回滚、独立 JSON；DEC-57 确认 A，首次发布后禁止固定/比例互换，可调整同类型数量、比例、门槛、上限。再追加 2 项验证；最终证据见 [PR #37](https://github.com/valuetodays/points-core/pull/37) 及 Issue #20。无频控/预算占用及实际发奖。
+
+
+## MKT-03C1 — 奖励属性及三类有效期
+
+基线 [Main #205](https://github.com/valuetodays/points-core/actions/runs/51779942557) 476/476。DEC-49，注册永久、活动固定截止、充值后 30 天，直接复用核心 GrantItem/ValidityIntent 数据契约；按事件时间确定截止、首次收件过期拒绝、重试不延长、来源/性质/用途保留。8 项 Java + 5 独立 JSON，[RED #206](https://github.com/valuetodays/points-core/actions/runs/51780461863) 476 原通过、13 新项预期失败（3 failures、10 errors、零跳过）。最终 CI 见对应 PR 与 Issue #20。未修改核心生产、活动配置或数据库；不提前实施实际占用及发放。下一步 C2 奖励叠加与互斥。
