@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-02-01",
+  "description": "Valid payment, message and business replay, no points yet",
+  "given": {
+    "steps": [
+      {
+        "op": "package",
+        "at": 0,
+        "key": "p1",
+        "money": 10000,
+        "points": 1000
+      },
+      {
+        "op": "create",
+        "at": 0,
+        "key": "o1",
+        "order": "o1",
+        "account": "a"
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "source": "trusted",
+        "message": "m1",
+        "payment": "p1",
+        "order": "o1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 10
+      },
+      {
+        "op": "payment",
+        "at": 25,
+        "source": "trusted",
+        "message": "m2",
+        "payment": "p1",
+        "order": "o1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 10
+      },
+      {
+        "op": "payment",
+        "at": 25,
+        "source": "trusted",
+        "message": "m2",
+        "payment": "p1",
+        "order": "o1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 11
+      },
+      {
+        "op": "read",
+        "at": 25,
+        "order": "o1"
+      },
+      {
+        "op": "cancel",
+        "at": 25,
+        "order": "o1"
+      },
+      {
+        "op": "balance",
+        "at": 25,
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.persistedOrder"
+  },
+  "then": {
+    "results": [
+      "PACKAGE:10000:1000",
+      "o1:10000:1000:1800:WAITING:-",
+      "p1:ACCEPTED:true:20",
+      "p1:ACCEPTED:true:20",
+      "IDEMPOTENCY_CONFLICT",
+      "o1:10000:1000:1800:PAID:-",
+      "ORDER_NOT_WAITING",
+      "BALANCE:0"
+    ]
+  }
+}

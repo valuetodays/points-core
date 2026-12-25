@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-02-03",
+  "description": "Late success uses occurrence and first acceptance is not reordered",
+  "given": {
+    "steps": [
+      {
+        "op": "package",
+        "at": 0,
+        "key": "p1",
+        "money": 10000,
+        "points": 1000
+      },
+      {
+        "op": "create",
+        "at": 0,
+        "key": "o1",
+        "order": "o1",
+        "account": "a"
+      },
+      {
+        "op": "create",
+        "at": 0,
+        "key": "o2",
+        "order": "o2",
+        "account": "a"
+      },
+      {
+        "op": "cancel",
+        "at": 30,
+        "order": "o2"
+      },
+      {
+        "op": "payment",
+        "at": 2000,
+        "source": "trusted",
+        "message": "m1",
+        "payment": "p1",
+        "order": "o1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 1800
+      },
+      {
+        "op": "payment",
+        "at": 2000,
+        "source": "trusted",
+        "message": "m2",
+        "payment": "p2",
+        "order": "o2",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 30
+      },
+      {
+        "op": "payment",
+        "at": 2000,
+        "source": "trusted",
+        "message": "m3",
+        "payment": "p3",
+        "order": "o1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 1799
+      },
+      {
+        "op": "payment",
+        "at": 2001,
+        "source": "trusted",
+        "message": "m4",
+        "payment": "p4",
+        "order": "o2",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 29
+      },
+      {
+        "op": "read",
+        "at": 2001,
+        "order": "o2"
+      },
+      {
+        "op": "balance",
+        "at": 2001,
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.persistedOrder"
+  },
+  "then": {
+    "results": [
+      "PACKAGE:10000:1000",
+      "o1:10000:1000:1800:WAITING:-",
+      "o2:10000:1000:1800:WAITING:-",
+      "o2:10000:1000:1800:CANCELLED:30",
+      "p1:OUTSIDE_WINDOW:false:2000",
+      "p2:OUTSIDE_WINDOW:false:2000",
+      "p3:ACCEPTED:true:2000",
+      "p4:ACCEPTED:false:2001",
+      "o2:10000:1000:1800:PAID:30",
+      "BALANCE:0"
+    ]
+  }
+}

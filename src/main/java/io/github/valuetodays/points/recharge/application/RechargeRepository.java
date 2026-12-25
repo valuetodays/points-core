@@ -2,6 +2,8 @@ package io.github.valuetodays.points.recharge.application;
 
 import io.github.valuetodays.points.recharge.domain.RechargeOrder;
 import io.github.valuetodays.points.recharge.domain.RechargePackage;
+import io.github.valuetodays.points.recharge.domain.PaymentReceipt;
+import io.github.valuetodays.points.domain.OwnerRef;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.function.Function;
@@ -22,5 +24,10 @@ public interface RechargeRepository {
         Optional<RechargeOrder> orderByRequest(String caller,String request);
         void insertOrder(String caller,String request,RechargeOrder order);
         void cancelOrder(RechargeOrder order);
+        Optional<PaymentReceipt> paymentById(String paymentId);
+        Optional<PaymentReceipt> paymentByMessage(String source,String messageId);
+        boolean hasAcceptedPayment(OwnerRef beneficiary);
+        void insertPayment(PaymentReceipt receipt);
+        void insertPaymentMessage(String source,String messageId,String paymentId);
     }
 }

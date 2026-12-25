@@ -11,6 +11,7 @@ import io.github.valuetodays.points.domain.Quantity;
 import io.github.valuetodays.points.recharge.domain.*;
 import io.github.valuetodays.points.recharge.application.RechargeService;
 import io.github.valuetodays.points.recharge.infrastructure.SqliteRechargeRepository;
+import io.github.valuetodays.points.recharge.application.RechargePaymentService;
 import java.nio.file.Path;
 import java.time.*;
 import java.util.ArrayList;
@@ -93,6 +94,24 @@ final class RechargePersistenceScenarios {
                     case "cancel" -> {
                         fields(step,"op","at","order");
                         actual.add(format(service.cancelOrder("app",string(step.get("order"))),now));
+                    }
+                    case "payment" -> {
+                        fields(step,"op","at","source","message","payment","order","currency","money","scale","occurred");
+                        var payments=new RechargePaymentService(new SqliteRechargeRepository(db),
+                                Clock.fixed(now,ZoneOffset.UTC),"trusted"::equals);
+                        var fact=new PaymentFact(string(step.get("payment")),string(step.get("order")),
+                                new Money(string(step.get("currency")),integer(step.get("money")),
+                                        Math.toIntExact(integer(step.get("scale")))),
+                                Instant.EPOCH.plusSeconds(integer(step.get("occurred"))));
+                        var receipt=payments.confirm(string(step.get("source")),string(step.get("message")),fact);
+                        actual.add(receipt.fact().paymentId()+":"+receipt.outcome()+":"+receipt.first()+":"
+                                +receipt.receivedAt().getEpochSecond());
+                    }
+                    case "balance" -> {
+                        fields(step,"op","at","account");
+                        var core=new io.github.valuetodays.points.application.GrantService(
+                                new SqliteGrantStore(coreDb),Clock.fixed(now,ZoneOffset.UTC));
+                        actual.add("BALANCE:"+core.balance(string(step.get("account"))).units());
                     }
                     case "read" -> {
                         fields(step,"op","at","order");
