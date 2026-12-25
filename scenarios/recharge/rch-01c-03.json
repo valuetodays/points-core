@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-01C-03",
+  "description": "Replayed order rechecks authority, never reprices or checks current account status",
+  "given": {
+    "steps": [
+      {
+        "op": "package",
+        "at": 0
+      },
+      {
+        "op": "open",
+        "at": 0,
+        "account": "a",
+        "ownerType": "user",
+        "ownerId": "u",
+        "scale": 0
+      },
+      {
+        "op": "create",
+        "at": 1,
+        "key": "q1",
+        "order": "o1",
+        "account": "a"
+      },
+      {
+        "op": "transition",
+        "at": 2,
+        "account": "a",
+        "action": "RESTRICT",
+        "revision": 0
+      },
+      {
+        "op": "permission",
+        "at": 3,
+        "allowed": false
+      },
+      {
+        "op": "create",
+        "at": 4,
+        "key": "q1",
+        "order": "o1",
+        "account": "a"
+      },
+      {
+        "op": "permission",
+        "at": 5,
+        "allowed": true
+      },
+      {
+        "op": "create",
+        "at": 1801,
+        "key": "q1",
+        "order": "o1",
+        "account": "a"
+      },
+      {
+        "op": "create",
+        "at": 1802,
+        "key": "q2",
+        "order": "o2",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.accountGate"
+  },
+  "then": {
+    "results": [
+      "PACKAGE",
+      "OPEN",
+      "o1:a:1000:WAITING:1801",
+      "RESTRICTED",
+      "PERMISSION:false",
+      "RECHARGE_FORBIDDEN",
+      "PERMISSION:true",
+      "o1:a:1000:EXPIRED:1801",
+      "ACCOUNT_RESTRICTED"
+    ]
+  }
+}

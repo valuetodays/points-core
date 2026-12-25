@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-01C-01",
+  "description": "Missing account, owner identity and scale checked against real core",
+  "given": {
+    "steps": [
+      {
+        "op": "package",
+        "at": 0
+      },
+      {
+        "op": "create",
+        "at": 1,
+        "key": "q1",
+        "order": "o1",
+        "account": "a"
+      },
+      {
+        "op": "open",
+        "at": 0,
+        "account": "a",
+        "ownerType": "user",
+        "ownerId": "u",
+        "scale": 0
+      },
+      {
+        "op": "open",
+        "at": 0,
+        "account": "b",
+        "ownerType": "org",
+        "ownerId": "u",
+        "scale": 0
+      },
+      {
+        "op": "open",
+        "at": 0,
+        "account": "c",
+        "ownerType": "user",
+        "ownerId": "u",
+        "scale": 2
+      },
+      {
+        "op": "create",
+        "at": 2,
+        "key": "q1",
+        "order": "o1",
+        "account": "a"
+      },
+      {
+        "op": "create",
+        "at": 2,
+        "key": "q2",
+        "order": "o2",
+        "account": "b"
+      },
+      {
+        "op": "create",
+        "at": 2,
+        "key": "q3",
+        "order": "o3",
+        "account": "c"
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.accountGate"
+  },
+  "then": {
+    "results": [
+      "PACKAGE",
+      "ACCOUNT_NOT_FOUND",
+      "OPEN",
+      "OPEN",
+      "OPEN",
+      "o1:a:1000:WAITING:1802",
+      "ACCOUNT_OWNER_MISMATCH",
+      "UNIT_MISMATCH"
+    ]
+  }
+}
