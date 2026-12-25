@@ -92,6 +92,6 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 
 [实施计划](docs/experiments/MKT-02.md)。基线 [Main #140](https://github.com/valuetodays/points-core/actions/runs/51754451238) 331/331。11 项 Java SQLite + 3 项 JSON；消息别名、事实快照、首次收件时间、冲突、并发及回滚。[RED #143](https://github.com/valuetodays/points-core/actions/runs/51756505735) 原 331 通过，14 预期失败。[GREEN Push #144](https://github.com/valuetodays/points-core/actions/runs/51756717108)、[GREEN PR #145](https://github.com/valuetodays/points-core/actions/runs/51756722542) 实测 345/345，零失败、错误、跳过（Maven 15.966s / 16.471s）。[PR #29](https://github.com/valuetodays/points-core/pull/29)；最终合并及 main CI 见 Issue #20。资格及实际奖励不在 A2 范围。
 
-## MKT-02B — 活动历史匹配与双时间门槛（研发中）
+## MKT-02B — 活动历史匹配与双时间门槛（实现及测试完成）
 
-[实施计划](docs/experiments/MKT-02.md)。基线 [Main #148](https://github.com/valuetodays/points-core/actions/runs/51756983963) 345/345。13 项 Java、3 项 JSON；历史触发类型及版本、发生与首次收件双状态、只读 SQLite 一致活动历史、稳定说明。[RED #151](https://github.com/valuetodays/points-core/actions/runs/51757801614) 原 345 通过、新增 16 预期失败。GREEN 待核查。匹配预览非固化资格，C 原子集成仍待实施。
+[实施计划](docs/experiments/MKT-02.md)。基线 [Main #148](https://github.com/valuetodays/points-core/actions/runs/51756983963) 345/345。13 项 Java、3 项 JSON；历史触发类型及版本、发生与首次收件双状态、只读 SQLite 一致活动历史、稳定说明。[RED #151](https://github.com/valuetodays/points-core/actions/runs/51757801614) 原 345 通过、新增 16 预期失败。[GREEN Push #152](https://github.com/valuetodays/points-core/actions/runs/51758049398)、[GREEN PR #153](https://github.com/valuetodays/points-core/actions/runs/51758052931) 实测 361/361，零失败、错误、跳过（Maven 17.093s / 16.499s）。[PR #30](https://github.com/valuetodays/points-core/pull/30)；最终合并及 main CI 见 Issue #20。匹配预览非固化资格，C 原子集成仍待实施。
