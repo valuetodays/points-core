@@ -68,6 +68,49 @@ public final class SqliteGrantStore implements GrantStore {
                             FOREIGN KEY(batch_id) REFERENCES grant_validity(batch_id)
                         ) STRICT
                         """);
+                s.executeUpdate("CREATE UNIQUE INDEX IF NOT EXISTS grant_batch_identity_account_scale ON grant_batch(id,account_id,scale)");
+                s.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS grant_scope (
+                            batch_id TEXT NOT NULL, purpose TEXT NOT NULL,
+                            PRIMARY KEY(batch_id,purpose),
+                            FOREIGN KEY(batch_id) REFERENCES grant_batch(id)
+                        ) STRICT
+                        """);
+                s.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS consumption_policy (
+                            version TEXT PRIMARY KEY NOT NULL, default_rank INTEGER NOT NULL CHECK(default_rank >= 0)
+                        ) STRICT
+                        """);
+                s.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS consumption_policy_rank (
+                            version TEXT NOT NULL, nature TEXT NOT NULL, rank INTEGER NOT NULL CHECK(rank >= 0),
+                            PRIMARY KEY(version,nature),
+                            FOREIGN KEY(version) REFERENCES consumption_policy(version)
+                        ) STRICT
+                        """);
+                s.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS consumption_tx (
+                            id TEXT PRIMARY KEY NOT NULL, caller TEXT NOT NULL, request_id TEXT NOT NULL,
+                            account_id TEXT NOT NULL, scale INTEGER NOT NULL, occurred_at TEXT NOT NULL,
+                            units INTEGER NOT NULL CHECK(units > 0), purpose TEXT,
+                            source_domain TEXT NOT NULL, source_type TEXT NOT NULL, source_reference TEXT NOT NULL,
+                            policy_version TEXT NOT NULL, balance_after INTEGER NOT NULL CHECK(balance_after >= 0),
+                            eligible_after INTEGER NOT NULL CHECK(eligible_after >= 0 AND eligible_after <= balance_after),
+                            UNIQUE(caller,request_id), UNIQUE(id,account_id,scale),
+                            FOREIGN KEY(account_id,scale) REFERENCES account(id,scale),
+                            FOREIGN KEY(policy_version) REFERENCES consumption_policy(version)
+                        ) STRICT
+                        """);
+                s.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS consumption_entry (
+                            tx_id TEXT NOT NULL, batch_id TEXT NOT NULL, account_id TEXT NOT NULL, scale INTEGER NOT NULL,
+                            ordinal INTEGER NOT NULL CHECK(ordinal >= 0), units INTEGER NOT NULL CHECK(units > 0),
+                            PRIMARY KEY(tx_id,ordinal), UNIQUE(tx_id,batch_id),
+                            FOREIGN KEY(tx_id,account_id,scale) REFERENCES consumption_tx(id,account_id,scale),
+                            FOREIGN KEY(batch_id,account_id,scale) REFERENCES grant_batch(id,account_id,scale)
+                        ) STRICT
+                        """);
+                s.executeUpdate("CREATE INDEX IF NOT EXISTS consumption_entry_batch ON consumption_entry(batch_id)");
                 return null;
             } catch (SQLException ex) {
                 throw new StorageException("Initialize grant ledger", ex);
@@ -140,7 +183,8 @@ public final class SqliteGrantStore implements GrantStore {
                     return Optional.of(new GrantReceipt(id, caller, requestId, r.getString("account_id"),
                             Instant.parse(r.getString("occurred_at")), new Quantity(r.getLong("balance_after"), r.getInt("scale")),
                             assets.stream().map(AssetView::batch).toList(),
-                            assets.stream().map(AssetView::window).toList()));
+                            assets.stream().map(AssetView::window).toList(),
+                            assets.stream().map(AssetView::scope).toList()));
                 }
             } catch (SQLException ex) {
                 throw new StorageException("Find grant", ex);
@@ -157,7 +201,9 @@ public final class SqliteGrantStore implements GrantStore {
 
         private List<AssetView> batchList(String filter, String key) {
             String sql = """
-                    SELECT b.*, t.occurred_at, v.requested_start, v.effective_at, v.expires_at, e.registered_at
+                    SELECT b.*, t.occurred_at, v.requested_start, v.effective_at, v.expires_at, e.registered_at,
+                           COALESCE(x.units,0) AS registered_units,
+                           COALESCE((SELECT SUM(d.units) FROM consumption_entry d WHERE d.batch_id=b.id),0) AS consumed_units
                     FROM grant_batch b
                     JOIN grant_tx t ON t.id=b.grant_id
                     LEFT JOIN grant_validity v ON v.batch_id=b.id
@@ -178,12 +224,140 @@ public final class SqliteGrantStore implements GrantStore {
                         if (effective == null) {
                             effective = Instant.parse(r.getString("occurred_at"));
                         }
-                        assets.add(new AssetView(batch, new ValidityWindow(intent, effective), time(r.getString("registered_at"))));
+                        assets.add(new AssetView(batch, new ValidityWindow(intent, effective), scope(batch.id()),
+                                r.getString("grant_id"), Instant.parse(r.getString("occurred_at")), r.getInt("ordinal"),
+                                new Quantity(r.getLong("consumed_units"), batch.originalQuantity().scale()),
+                                time(r.getString("registered_at")),
+                                new Quantity(r.getLong("registered_units"), batch.originalQuantity().scale())));
                     }
                     return List.copyOf(assets);
                 }
             } catch (SQLException ex) {
                 throw new StorageException("Query grant batches", ex);
+            }
+        }
+
+        private UsageScope scope(String batchId) throws SQLException {
+            try (var p = c.prepareStatement("SELECT purpose FROM grant_scope WHERE batch_id=?")) {
+                p.setString(1, batchId);
+                try (var r = p.executeQuery()) {
+                    var codes = new ArrayList<String>();
+                    while (r.next()) {
+                        codes.add(r.getString(1));
+                    }
+                    return codes.isEmpty() ? UsageScope.ANY : UsageScope.only(codes);
+                }
+            }
+        }
+
+        @Override public Optional<ConsumptionReceipt> consumption(String caller, String requestId) {
+            try (var p = c.prepareStatement("SELECT * FROM consumption_tx WHERE caller=? AND request_id=?")) {
+                p.setString(1, caller);
+                p.setString(2, requestId);
+                try (var r = p.executeQuery()) {
+                    if (!r.next()) {
+                        return Optional.empty();
+                    }
+                    String id = r.getString("id");
+                    int scale = r.getInt("scale");
+                    var request = new ConsumptionRequest(caller, requestId, r.getString("account_id"),
+                            new Quantity(r.getLong("units"), scale), r.getString("purpose"),
+                            new SourceRef(r.getString("source_domain"), r.getString("source_type"), r.getString("source_reference")));
+                    var allocations = new ArrayList<ConsumptionAllocation>();
+                    try (var x = c.prepareStatement("SELECT batch_id,units,scale FROM consumption_entry WHERE tx_id=? ORDER BY ordinal")) {
+                        x.setString(1, id);
+                        try (var rows = x.executeQuery()) {
+                            while (rows.next()) {
+                                allocations.add(new ConsumptionAllocation(rows.getString("batch_id"),
+                                        new Quantity(rows.getLong("units"), rows.getInt("scale"))));
+                            }
+                        }
+                    }
+                    return Optional.of(new ConsumptionReceipt(id, request,
+                            Instant.parse(r.getString("occurred_at")), r.getString("policy_version"),
+                            new Quantity(r.getLong("balance_after"), scale), new Quantity(r.getLong("eligible_after"), scale),
+                            allocations));
+                }
+            } catch (SQLException ex) {
+                throw new StorageException("Find consumption", ex);
+            }
+        }
+
+        /** A version identifies exactly one immutable definition within this ledger. */
+        private void registerPolicy(DeductionPolicy policy) throws SQLException {
+            try (var p = c.prepareStatement("SELECT default_rank FROM consumption_policy WHERE version=?")) {
+                p.setString(1, policy.version());
+                try (var r = p.executeQuery()) {
+                    if (r.next()) {
+                        var ranks = new HashMap<String, Integer>();
+                        try (var q = c.prepareStatement("SELECT nature,rank FROM consumption_policy_rank WHERE version=?")) {
+                            q.setString(1, policy.version());
+                            try (var rr = q.executeQuery()) {
+                                while (rr.next()) {
+                                    ranks.put(rr.getString("nature"), rr.getInt("rank"));
+                                }
+                            }
+                        }
+                        if (r.getInt("default_rank") != policy.defaultRank() || !ranks.equals(policy.ranks())) {
+                            throw new DomainException("POLICY_VERSION_CONFLICT");
+                        }
+                        return;
+                    }
+                }
+            }
+            try (var p = c.prepareStatement("INSERT INTO consumption_policy VALUES (?,?)")) {
+                p.setString(1, policy.version());
+                p.setInt(2, policy.defaultRank());
+                p.executeUpdate();
+            }
+            for (var e : policy.ranks().entrySet()) {
+                try (var p = c.prepareStatement("INSERT INTO consumption_policy_rank VALUES (?,?,?)")) {
+                    p.setString(1, policy.version());
+                    p.setString(2, e.getKey());
+                    p.setInt(3, e.getValue());
+                    p.executeUpdate();
+                }
+            }
+        }
+
+        @Override public void appendConsumption(ConsumptionReceipt receipt, DeductionPolicy policy) {
+            if (!receipt.policyVersion().equals(policy.version())) {
+                throw new DomainException("POLICY_VERSION_CONFLICT");
+            }
+            var request = receipt.request();
+            try {
+                registerPolicy(policy);
+                try (var p = c.prepareStatement("INSERT INTO consumption_tx VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
+                    p.setString(1, receipt.id());
+                    p.setString(2, request.caller());
+                    p.setString(3, request.requestId());
+                    p.setString(4, request.accountId());
+                    p.setInt(5, request.quantity().scale());
+                    p.setString(6, receipt.occurredAt().toString());
+                    p.setLong(7, request.quantity().units());
+                    p.setString(8, request.purpose());
+                    p.setString(9, request.source().domain());
+                    p.setString(10, request.source().type());
+                    p.setString(11, request.source().reference());
+                    p.setString(12, receipt.policyVersion());
+                    p.setLong(13, receipt.balanceAfter().units());
+                    p.setLong(14, receipt.eligibleAfter().units());
+                    p.executeUpdate();
+                }
+                int ordinal = 0;
+                for (var a : receipt.allocations()) {
+                    try (var p = c.prepareStatement("INSERT INTO consumption_entry VALUES (?,?,?,?,?,?)")) {
+                        p.setString(1, receipt.id());
+                        p.setString(2, a.batchId());
+                        p.setString(3, request.accountId());
+                        p.setInt(4, a.quantity().scale());
+                        p.setInt(5, ordinal++);
+                        p.setLong(6, a.quantity().units());
+                        p.executeUpdate();
+                    }
+                }
+            } catch (SQLException ex) {
+                throw new StorageException("Append consumption and allocations", ex);
             }
         }
 
@@ -267,7 +441,15 @@ public final class SqliteGrantStore implements GrantStore {
                         s.setLong(10, b.originalQuantity().units());
                         s.executeUpdate();
                     }
+                    var scope = receipt.scopes().get(ordinal);
                     var window = receipt.windows().get(ordinal++);
+                    for (String purpose : scope.purposes()) {
+                        try (var st = c.prepareStatement("INSERT INTO grant_scope VALUES (?,?)")) {
+                            st.setString(1, b.id());
+                            st.setString(2, purpose);
+                            st.executeUpdate();
+                        }
+                    }
                     try (var v = c.prepareStatement("INSERT INTO grant_validity VALUES (?,?,?,?)")) {
                         v.setString(1, b.id());
                         v.setString(2, window.intent().requestedStart() == null ? null : window.intent().requestedStart().toString());

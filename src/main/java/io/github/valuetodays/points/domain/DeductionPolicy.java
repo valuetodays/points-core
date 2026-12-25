@@ -1,6 +1,7 @@
 package io.github.valuetodays.points.domain;
 
 import java.util.Map;
+import java.util.Comparator;
 
 /** Immutable versioned deployment configuration. Lower rank wins only when deadlines tie. */
 public record DeductionPolicy(String version, Map<String, Integer> ranks, int defaultRank) {
@@ -16,6 +17,16 @@ public record DeductionPolicy(String version, Map<String, Integer> ranks, int de
             }
         }
         ranks = Map.copyOf(ranks);
+    }
+
+    public Comparator<AssetView> order() {
+        return Comparator.comparing((AssetView a) -> a.window().intent().expiresAt(),
+                        Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparingInt(a -> rank(a.batch().nature()))
+                .thenComparing(AssetView::grantedAt)
+                .thenComparing(AssetView::grantId)
+                .thenComparingInt(AssetView::grantOrdinal)
+                .thenComparing(a -> a.batch().id());
     }
 
     public int rank(String nature) {

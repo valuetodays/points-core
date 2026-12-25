@@ -26,8 +26,14 @@ final class ConsumptionScenarios {
             Instant at = Instant.parse(string(step, "at"));
             String operation = string(step, "op");
             String account = string(step, "account");
-            var policy = "consume".equals(operation) && "v2".equals(string(step, "policy"))
-                    ? new DeductionPolicy("v2", Map.of("paid", 0), 1) : DeductionPolicy.DEFAULT;
+            var policy = DeductionPolicy.DEFAULT;
+            if ("consume".equals(operation)) {
+                policy = switch (string(step, "policy")) {
+                    case "v1" -> DeductionPolicy.DEFAULT;
+                    case "v2" -> new DeductionPolicy("v2", Map.of("paid", 0), 1);
+                    default -> throw new IllegalArgumentException("Unknown policy fixture");
+                };
+            }
             var svc = new GrantService(new SqliteGrantStore(db), Clock.fixed(at, ZoneOffset.UTC), policy);
             try {
                 switch (operation) {
@@ -61,6 +67,9 @@ final class ConsumptionScenarios {
                         fields(step, "op", "at", "account", "key", "units", "purpose", "source", "scale", "policy");
                         String key = string(step, "key");
                         var prior = svc.findConsumption("caller", key);
+                        if (!step.path("scale").isIntegralNumber() || !step.path("scale").canConvertToInt()) {
+                            throw new IllegalArgumentException("Expected integer scale");
+                        }
                         int scale = step.get("scale").intValue();
                         var receipt = svc.consume(new ConsumptionRequest("caller", key, account,
                                 quantity(step, "units", scale), nullableText(step, "purpose"),
