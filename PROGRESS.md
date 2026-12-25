@@ -95,3 +95,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-02B — 活动历史匹配与双时间门槛（实现及测试完成）
 
 [实施计划](docs/experiments/MKT-02.md)。基线 [Main #148](https://github.com/valuetodays/points-core/actions/runs/51756983963) 345/345。13 项 Java、3 项 JSON；历史触发类型及版本、发生与首次收件双状态、只读 SQLite 一致活动历史、稳定说明。[RED #151](https://github.com/valuetodays/points-core/actions/runs/51757801614) 原 345 通过、新增 16 预期失败。[GREEN Push #152](https://github.com/valuetodays/points-core/actions/runs/51758049398)、[GREEN PR #153](https://github.com/valuetodays/points-core/actions/runs/51758052931) 实测 361/361，零失败、错误、跳过（Maven 17.093s / 16.499s）。[PR #30](https://github.com/valuetodays/points-core/pull/30)；最终合并及 main CI 见 Issue #20。匹配预览非固化资格，C 原子集成仍待实施。
+
+
+## MKT-02C1 — 通用结构化条件与规则求值（实现及测试完成）
+
+[实施计划](docs/experiments/MKT-02.md) / [场景契约](docs/design/scenario-contract.md)。基线 [Main #156](https://github.com/valuetodays/points-core/actions/runs/51758320936) 361/361。10 项 Java、6 项 JSON；EQ/IN/整数闭区间、AND/OR、完整类型与 schema 校验、缺失事实拒绝、有限树规模，无任意脚本。[RED #158](https://github.com/valuetodays/points-core/actions/runs/51759850299) 原 361 通过、新增 16 预期失败。[GREEN Push #159](https://github.com/valuetodays/points-core/actions/runs/51759959389)、[GREEN PR #160](https://github.com/valuetodays/points-core/actions/runs/51759963881) 均实测 377/377，零失败、错误、跳过。[PR #31](https://github.com/valuetodays/points-core/pull/31)；最终合并及 Main CI 见 Issue #20。C2 活动规则发布、历史持久化，C3 原子资格与幂等重放仍待实施；不进入 MKT-03。

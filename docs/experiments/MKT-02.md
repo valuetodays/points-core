@@ -7,7 +7,9 @@
 - A1：可信事件协议、版本化属性 schema、来源授权与业务事实身份边界，明确拒绝无效输入（S017/18/25/30 的入口部分）。
 - A2：SQLite 持久化受理、来源+消息 ID 与域+事实 ID 双层去重、事实冲突、重开/并发/回滚；S019～22。受理与资格决策的最终原子集成在 C。
 - B：活动匹配、发生时历史发布版本、首次受理窗口及暂停边界（S013～16/23～26）；不重算已受理快照。
-- C：安全结构化条件及外部资格、发布校验、事务内固定首次资格决策，S003/18/27～30；最终验收 S013～30。频控、金额计算、预算和履约仍属 MKT-03～05。
+- C1：有限结构化条件模型、schema 校验与纯求值，S003/18/27～29 的条件部分。
+- C2：活动草稿规则配置、发布校验、历史规则版本及 SQLite 持久化。
+- C3：事务内固定首次完整资格结果、幂等重放和阶段验收 S013～30。频控、金额计算、预算和履约仍属 MKT-03～05。
 
 ## A1 实现边界
 
@@ -35,3 +37,14 @@
 - SQLite 历史读取端口通过一个读事务获得所有活动头与版本/操作日志，复用现有重放校验；结果脱离数据库、列表不可变，单个 Campaign 聚合仍为内部可变副本。无全局锁或写操作。参考实现全量读取历史，尚未做规模/时延优化。
 - B 的独立预览不保证冻结首次资格结果：若收件后又产生同微秒或时钟回拨的活动操作，之后重新扫描历史可能改变预览（各聚合当前仍按自身操作序号解释同微秒先后）。C 必须在同一 SQLite 写事务内冻结首次事实及完整活动资格/拒绝结果，读取该事务可见的发布与操作版本，重放原结果而非重新匹配；不将 B 预览用于生产发奖。A2 单独收件 API 尚为阶段参考，不自动补发历史收件。
 - 11 项领域 Java + 2 项 SQLite 集成 + 3 项独立 JSON 场景，覆盖 S013～16/23～26 的时间/类型部分；业务条件、频控、预算、发放均未完成。[RED #151](https://github.com/valuetodays/points-core/actions/runs/51757801614) 361 项，原 345 项通过、新增 16 项预期失败（1 failure、15 errors），零跳过。[GREEN Push #152](https://github.com/valuetodays/points-core/actions/runs/51758049398)、[GREEN PR #153](https://github.com/valuetodays/points-core/actions/runs/51758052931) 实测 361/361，零失败、错误、跳过（Maven 17.093s / 16.499s）。[PR #30](https://github.com/valuetodays/points-core/pull/30)；最终合并及 main CI 见 Issue #20。
+
+
+## C1 通用结构化条件和规则求值
+
+- 基线 PR #30 已合并 main `2638046b109b27dd139c4916a239dc069390d5ae`，[Main #156](https://github.com/valuetodays/points-core/actions/runs/51758320936) 361/361，零失败、错误、跳过。
+- 封闭 Condition 模型：EQ 单值比较、IN 非空同类型集合、BETWEEN 精确 64 位整数闭区间（允许相等端点），AND/OR 非空子条件列表，可嵌套。比较使用 A1 的 TEXT/BOOLEAN/INTEGER（Long），文本精确区分大小写，不做隐式转换、浮点、算术、外部查询或任意脚本执行。
+- 独立 validate(schema, condition) 完整检查每个节点的字段、算子、参数数量与类型，拒绝非法区间和空组合；evaluate(schema, condition, event) 再检查 schema 身份（类型、版本、事实域）和事件属性，返回布尔命中或稳定 EventException code。所有分支均先验证、再完整求值；被条件引用的可选属性也必须存在，不因 AND/OR 短路隐藏缺失事实，未引用的可选属性可缺失。规则仅依赖已授权外部事实，不推断会员/首充或归属。
+- 实现限制：根深度为 1，最大深度 16、节点总数 128、每比较操作数 128；超限拒绝。条件记录复制列表；配置解析和发布入口仍由 C2 负责，C1 不接受任意表达式文本、不提供对外解析接口或真实性凭证。
+- 10 项 Java 领域测试 + 6 项独立 JSON 场景。C1 纯求值不改变活动聚合、SQLite、积分核心或奖励记录；C2 负责校验发布及历史存储；C3 才集成原子受理、资格固化与重放。S003 的发布拒绝、S018/27～29 的正式资格、S030 权威归属端到端验收仍需对应阶段完成。
+- [RED #158](https://github.com/valuetodays/points-core/actions/runs/51759850299) 377 项，原 361 通过、新增 16 项预期未实现失败（6 failures、10 errors），零跳过。
+ [GREEN Push #159](https://github.com/valuetodays/points-core/actions/runs/51759959389)、[GREEN PR #160](https://github.com/valuetodays/points-core/actions/runs/51759963881) 均实测 377/377，零失败、错误、跳过。 [PR #31](https://github.com/valuetodays/points-core/pull/31)；最终合并及 Main CI 见 Issue #20。

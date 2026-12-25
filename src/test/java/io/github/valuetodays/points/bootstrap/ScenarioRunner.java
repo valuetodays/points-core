@@ -76,6 +76,10 @@ final class ScenarioRunner {
 
     static void execute(Scenario scenario, Path db) throws Exception {
         String action = scenario.when().get("action").asText();
+        if ("condition.evaluate".equals(action)) {
+            ConditionScenarios.execute(scenario);
+            return;
+        }
         if ("campaign.match".equals(action)) {
             CampaignMatchScenarios.execute(scenario);
             return;

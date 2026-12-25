@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-02C1-exact-range",
+  "description": "Structured condition: exact-range",
+  "given": {
+    "condition": {
+      "attribute": "units",
+      "op": "BETWEEN",
+      "operands": [
+        10,
+        20
+      ]
+    },
+    "attributes": {
+      "units": 20,
+      "currency": "CNY"
+    }
+  },
+  "when": {
+    "action": "condition.evaluate"
+  },
+  "then": {
+    "result": "MATCHED"
+  }
+}
