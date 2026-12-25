@@ -77,6 +77,11 @@ public final class SqliteCampaignRepository implements CampaignRepository {
     }
 
     @Override
+    public <T> T createWithOperation(String campaignId, Function<Campaign, T> operation) {
+        throw new UnsupportedOperationException("MKT-01C2 RED");
+    }
+
+    @Override
     public Optional<Campaign> find(String campaignId) {
         new Campaign(campaignId);
         try (var connection = connect()) {
