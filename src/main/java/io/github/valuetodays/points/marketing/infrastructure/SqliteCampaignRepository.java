@@ -1,6 +1,10 @@
 package io.github.valuetodays.points.marketing.infrastructure;
 
 import io.github.valuetodays.points.marketing.application.CampaignRepository;
+import io.github.valuetodays.points.marketing.application.CampaignHistoryReader;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Comparator;
 import io.github.valuetodays.points.marketing.domain.Campaign;
 import io.github.valuetodays.points.marketing.domain.CampaignConfig;
 import io.github.valuetodays.points.marketing.domain.CampaignException;
@@ -22,7 +26,7 @@ import java.util.function.Function;
  * Activity-only append journal. Each update reserves exactly one version in a
  * SQLite write transaction, replays the committed prefix and appends one audited operation.
  */
-public final class SqliteCampaignRepository implements CampaignRepository {
+public final class SqliteCampaignRepository implements CampaignRepository, CampaignHistoryReader {
     private final String url;
 
     public SqliteCampaignRepository(Path database) {
@@ -57,6 +61,44 @@ public final class SqliteCampaignRepository implements CampaignRepository {
         } catch (SQLException ex) {
             throw storageFailure(ex);
         }
+    }
+
+    private record CampaignHead(String id, long version) {}
+
+    @Override
+    public List<Campaign> loadAll() {
+        try (var connection = connect()) {
+            connection.setAutoCommit(false);
+            try {
+                var result = loadAllInTransaction(connection);
+                connection.commit();
+                return result;
+            } catch (SQLException | RuntimeException | Error ex) {
+                rollback(connection, ex);
+                throw ex;
+            }
+        } catch (SQLException ex) {
+            throw storageFailure(ex);
+        }
+    }
+
+    /** Read every header and its operations on the same transaction snapshot.
+     * Package internal so the later atomic intake can reuse the transaction.
+     */
+    static List<Campaign> loadAllInTransaction(Connection connection) throws SQLException {
+        var heads = new ArrayList<CampaignHead>();
+        try (var statement = connection.prepareStatement("SELECT id, version FROM marketing_campaign");
+             var rows = statement.executeQuery()) {
+            while (rows.next()) {
+                heads.add(new CampaignHead(rows.getString(1), rows.getLong(2)));
+            }
+        }
+        heads.sort(Comparator.comparing(CampaignHead::id));
+        var campaigns = new ArrayList<Campaign>();
+        for (var head : heads) {
+            campaigns.add(replay(connection, head.id(), head.version()));
+        }
+        return List.copyOf(campaigns);
     }
 
     @Override

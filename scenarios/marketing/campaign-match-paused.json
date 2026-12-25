@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-02B-paused",
+  "description": "Campaign historical match: paused",
+  "given": {
+    "campaigns": [
+      {
+        "id": "old",
+        "operations": [
+          {
+            "op": "publish",
+            "at": "2026-12-25T00:00:00Z",
+            "type": "payment.confirmed",
+            "units": 100,
+            "start": "2026-12-25T00:00:10Z",
+            "end": "2026-12-25T00:01:40Z"
+          },
+          {
+            "op": "pause",
+            "at": "2026-12-25T00:00:20Z"
+          },
+          {
+            "op": "resume",
+            "at": "2026-12-25T00:00:40Z"
+          }
+        ]
+      },
+      {
+        "id": "new",
+        "operations": [
+          {
+            "op": "publish",
+            "at": "2026-12-25T00:00:35Z",
+            "type": "payment.confirmed",
+            "units": 100,
+            "start": "2026-12-25T00:00:10Z",
+            "end": "2026-12-25T00:01:40Z"
+          }
+        ]
+      }
+    ],
+    "event": {
+      "type": "payment.confirmed",
+      "occurredAt": "2026-12-25T00:00:30Z",
+      "receivedAt": "2026-12-25T00:00:40Z"
+    }
+  },
+  "when": {
+    "action": "campaign.match"
+  },
+  "then": {
+    "results": [
+      "new:NO_PUBLISHED_REVISION:-:DRAFT:ACTIVE",
+      "old:EVENT_NOT_ACTIVE:1:PAUSED:ACTIVE"
+    ]
+  }
+}

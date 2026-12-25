@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-02B-historical",
+  "description": "Campaign historical match: historical",
+  "given": {
+    "campaigns": [
+      {
+        "id": "z",
+        "operations": [
+          {
+            "op": "publish",
+            "at": "2026-12-25T00:00:00Z",
+            "type": "payment.confirmed",
+            "units": 100,
+            "start": "2026-12-25T00:00:10Z",
+            "end": "2026-12-25T00:01:40Z"
+          },
+          {
+            "op": "publish",
+            "at": "2026-12-25T00:00:30Z",
+            "type": "registration.completed",
+            "units": 900,
+            "start": "2026-12-25T00:00:10Z",
+            "end": "2026-12-25T00:01:40Z"
+          }
+        ]
+      },
+      {
+        "id": "a",
+        "operations": [
+          {
+            "op": "publish",
+            "at": "2026-12-25T00:00:00Z",
+            "type": "registration.completed",
+            "units": 500,
+            "start": "2026-12-25T00:00:10Z",
+            "end": "2026-12-25T00:01:40Z"
+          }
+        ]
+      },
+      {
+        "id": "draft",
+        "operations": []
+      }
+    ],
+    "event": {
+      "type": "payment.confirmed",
+      "occurredAt": "2026-12-25T00:00:20Z",
+      "receivedAt": "2026-12-25T00:00:35Z"
+    }
+  },
+  "when": {
+    "action": "campaign.match"
+  },
+  "then": {
+    "results": [
+      "a:EVENT_TYPE_MISMATCH:1:ACTIVE:ACTIVE",
+      "draft:NO_PUBLISHED_REVISION:-:DRAFT:DRAFT",
+      "z:MATCHED:1:ACTIVE:ACTIVE"
+    ]
+  }
+}

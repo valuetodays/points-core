@@ -26,3 +26,12 @@
 - 先查消息身份，再查事实身份；同消息同事实内容为 MESSAGE_REPLAY；新消息同事实内容为 FACT_REPLAY 并保存该消息别名；否则 MESSAGE_CONFLICT 或 FACT_CONFLICT，原事实不改、失败消息不占用身份。初次 RECEIVED 固定原消息、完整事实及收件时刻。事实内容比较包含域/事实 ID、类型、schema 版本、发生时刻、主体、受益人、账户、带类型的属性；不比较运输消息身份或验证时刻。属性顺序无关。
 - 收件时刻从受锁事务中的可信 Clock 截断至微秒取得，首次保存时不得早于发生/验证时刻；重放返回原收件快照。收件与活动资格是两个不同事实，B 使用历史版本和首次收件时刻建立匹配逻辑，最终受理、资格及结果固化原子集成在 C；现阶段不产生奖励或下游副作用。未实现可靠投递、原始拒绝尝试审计、全量数据迁移及数据库恶意篡改防护。
 - 11 项真实 SQLite Java 测试和 3 项独立 JSON 场景，覆盖 S019～22 的收件/冲突/重开语义、并发、精确值、授权及事务回滚；不宣称资格结果或次数/预算已固化。[RED #143](https://github.com/valuetodays/points-core/actions/runs/51756505735) 345 项，331 原测试通过，14 预期未实现失败（1 failure、13 errors），零跳过。[GREEN Push #144](https://github.com/valuetodays/points-core/actions/runs/51756717108)、[GREEN PR #145](https://github.com/valuetodays/points-core/actions/runs/51756722542) 实测 345/345，零失败、错误、跳过（Maven 15.966s / 16.471s）。[PR #29](https://github.com/valuetodays/points-core/pull/29)；最终合并及 main CI 见 Issue #20。
+
+## B 活动历史匹配与双时间门槛（纯匹配预览）
+
+- 基线 PR #29 已合并 main `07f68a9c7c67ff77385b3d8e175195cb78efc45c`，[Main #148](https://github.com/valuetodays/points-core/actions/runs/51756983963) 345/345。复用 MKT-01 的活动历史版本、左闭右开窗口、暂停/恢复/终态判定，不引入新的活动状态，也不改核心域。
+- 匹配输入是 A2 原始 EventReceipt 与活动历史快照，而不是当前系统时间或本次重放验证时间。校验发生、验证、首次收件三个绝对微秒时刻及顺序；与 Campaign 现有有符号微秒范围一致。历史触发类型与奖励配置只按发生时已发布版本解析，首次收件时按当时的活动状态再次要求 ACTIVE；新版本触发类型不替代历史类型。草稿不参与；发布前发生、开始前发生、暂停/终止期间发生或首次收件均拒绝。结束不设宽限；恢复不追溯暂停期间发生的事实。
+- 每个活动返回不可变结果及发生时发布版本（可能缺失）、发生/收件状态，按稳定 Java String 自然序（UTF-16 code units）输出，不依赖 SQL 扫描顺序；同 ID 重复输入拒绝。不进行互斥/优先级筛选（MKT-03）。原因优先级：NO_PUBLISHED_REVISION、EVENT_NOT_ACTIVE、EVENT_TYPE_MISMATCH、RECEIPT_NOT_ACTIVE、MATCHED；MATCHED 仅表示时效与事件类型匹配，不表示业务条件满足、奖励可发或已受理。
+- SQLite 历史读取端口通过一个读事务获得所有活动头与版本/操作日志，复用现有重放校验；结果脱离数据库、列表不可变，单个 Campaign 聚合仍为内部可变副本。无全局锁或写操作。参考实现全量读取历史，尚未做规模/时延优化。
+- B 的独立预览不保证冻结首次资格结果：若收件后又产生同微秒或时钟回拨的活动操作，之后重新扫描历史可能改变预览（各聚合当前仍按自身操作序号解释同微秒先后）。C 必须在同一 SQLite 写事务内冻结首次事实及完整活动资格/拒绝结果，读取该事务可见的发布与操作版本，重放原结果而非重新匹配；不将 B 预览用于生产发奖。A2 单独收件 API 尚为阶段参考，不自动补发历史收件。
+- 11 项领域 Java + 2 项 SQLite 集成 + 3 项独立 JSON 场景，覆盖 S013～16/23～26 的时间/类型部分；业务条件、频控、预算、发放均未完成。[RED #151](https://github.com/valuetodays/points-core/actions/runs/51757801614) 361 项，原 345 项通过、新增 16 项预期失败（1 failure、15 errors），零跳过。[GREEN Push #152](https://github.com/valuetodays/points-core/actions/runs/51758049398)、[GREEN PR #153](https://github.com/valuetodays/points-core/actions/runs/51758052931) 实测 361/361，零失败、错误、跳过（Maven 17.093s / 16.499s）。[PR #30](https://github.com/valuetodays/points-core/pull/30)；最终合并及 main CI 见 Issue #20。
