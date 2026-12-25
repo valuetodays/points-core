@@ -58,6 +58,10 @@ public final class PersistentRewardCorrection {
         return repository.confirmFencedUngrant(fact,campaignId);
     }
 
+    public RewardRevocationResult revokeFull(BusinessEvent.FactIdentity fact,String campaignId) {
+        throw new EventException("REVOCATION_NOT_IMPLEMENTED");
+    }
+
     private static String target(BusinessEvent event,String name) {
         if (!(event.attributes().get(name) instanceof String value) || value.isBlank()) {
             throw new EventException("INVALID_CORRECTION_TARGET");

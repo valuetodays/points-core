@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-06B1-01",
+  "description": "Full original reward revocation does not restore budget",
+  "given": {
+    "budget": 100,
+    "steps": [
+      {
+        "op": "open",
+        "account": "u"
+      },
+      {
+        "op": "receive",
+        "fact": "f",
+        "message": "m",
+        "account": "u"
+      },
+      {
+        "op": "fulfill",
+        "fact": "f"
+      },
+      {
+        "op": "correct",
+        "fact": "f",
+        "message": "c",
+        "correction": "c1",
+        "account": "u"
+      },
+      {
+        "op": "revokeFull",
+        "fact": "f"
+      },
+      {
+        "op": "revokeFull",
+        "fact": "f"
+      },
+      {
+        "op": "balance",
+        "account": "u"
+      },
+      {
+        "op": "receive",
+        "fact": "next",
+        "message": "next",
+        "account": "u"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.fulfill"
+  },
+  "then": {
+    "results": [
+      "OPEN",
+      "RECEIVED:PENDING",
+      "GRANT:u:100",
+      "RECEIVED",
+      "REVOKED:100",
+      "REVOKED:100",
+      "BALANCE:0:1",
+      "RECEIVED:BUDGET_INSUFFICIENT"
+    ]
+  }
+}

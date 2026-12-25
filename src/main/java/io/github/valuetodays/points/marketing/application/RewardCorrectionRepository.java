@@ -7,4 +7,5 @@ public interface RewardCorrectionRepository extends RewardFulfillmentRepository 
     EventReceiptResult recordCorrection(BusinessEvent event,BusinessEvent.FactIdentity original,String campaignId);
     record Check(Termination termination,String cancellationBlocker) {}
     Check fenceCorrection(BusinessEvent.FactIdentity fact,String campaignId);
+    RewardRevocationResult readFullRevocation(BusinessEvent.FactIdentity fact,String campaignId);
 }

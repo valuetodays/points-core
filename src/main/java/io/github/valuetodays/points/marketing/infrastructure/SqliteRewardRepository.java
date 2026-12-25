@@ -81,6 +81,11 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
     }
 
     @Override
+    public RewardRevocationResult readFullRevocation(BusinessEvent.FactIdentity fact,String campaignId) {
+        throw new EventException("REVOCATION_NOT_IMPLEMENTED");
+    }
+
+    @Override
     public EventReceiptResult recordCorrection(BusinessEvent event,BusinessEvent.FactIdentity original,String campaignId) {
         return receipts.receiveWith(event,(c,result)->{
             if (result.disposition()==RECEIVED) {
