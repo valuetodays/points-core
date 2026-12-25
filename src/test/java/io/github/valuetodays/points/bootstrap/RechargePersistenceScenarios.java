@@ -1,0 +1,99 @@
+package io.github.valuetodays.points.bootstrap;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import io.github.valuetodays.points.domain.OwnerRef;
+import io.github.valuetodays.points.domain.Quantity;
+import io.github.valuetodays.points.recharge.domain.*;
+import io.github.valuetodays.points.recharge.application.RechargeService;
+import io.github.valuetodays.points.recharge.infrastructure.SqliteRechargeRepository;
+import java.nio.file.Path;
+import java.time.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+final class RechargePersistenceScenarios {
+    private static void fields(JsonNode node, String... names) {
+        if (node == null || !node.isObject()) {
+            throw new IllegalArgumentException("Expected object");
+        }
+        var actual = new HashSet<String>();
+        node.fieldNames().forEachRemaining(actual::add);
+        if (!actual.equals(Set.of(names))) {
+            throw new IllegalArgumentException("Unexpected fields");
+        }
+    }
+    private static String string(JsonNode node) {
+        if (node == null || !node.isTextual()) {
+            throw new IllegalArgumentException("Expected string");
+        }
+        return node.textValue();
+    }
+    private static long integer(JsonNode node) {
+        if (node == null || !node.isIntegralNumber() || !node.canConvertToLong()) {
+            throw new IllegalArgumentException("Expected long");
+        }
+        return node.longValue();
+    }
+
+    static void execute(ScenarioRunner.Scenario scenario, Path db) {
+        fields(scenario.given(),"steps");
+        fields(scenario.then(),"results");
+        if (!scenario.given().get("steps").isArray() || !scenario.then().get("results").isArray()) {
+            throw new IllegalArgumentException("Expected arrays");
+        }
+        var actual = new ArrayList<String>();
+        var expected = new ArrayList<String>();
+        scenario.then().get("results").forEach(n -> expected.add(string(n)));
+        for (var step:scenario.given().get("steps")) {
+            var now = Instant.EPOCH.plusSeconds(integer(step.get("at")));
+            var service = new RechargeService(new SqliteRechargeRepository(db),"CNY",2,
+                    Duration.ofMinutes(30),Clock.fixed(now,ZoneOffset.UTC));
+            try {
+                switch (string(step.get("op"))) {
+                    case "package" -> {
+                        fields(step,"op","at","key","money","points");
+                        var p = service.createPackage("ops",string(step.get("key")),"p",
+                                new Money("CNY",integer(step.get("money")),2),new Quantity(integer(step.get("points")),0));
+                        actual.add("PACKAGE:" + p.price().units() + ":" + p.points().units());
+                    }
+                    case "revise" -> {
+                        fields(step,"op","at","key","money","points");
+                        var p = service.revisePackage("ops",string(step.get("key")),"p",
+                                new Money("CNY",integer(step.get("money")),2),new Quantity(integer(step.get("points")),0));
+                        actual.add("PACKAGE:" + p.price().units() + ":" + p.points().units());
+                    }
+                    case "disable" -> {
+                        fields(step,"op","at","key");
+                        actual.add("ENABLED:" + service.setPackageEnabled("ops",string(step.get("key")),"p",false).enabled());
+                    }
+                    case "create" -> {
+                        fields(step,"op","at","key","order","account");
+                        var o = service.createOrder("app",string(step.get("key")),string(step.get("order")),"p",
+                                new OwnerRef("user","u"),string(step.get("account")));
+                        actual.add(format(o,now));
+                    }
+                    case "cancel" -> {
+                        fields(step,"op","at","order");
+                        actual.add(format(service.cancelOrder(string(step.get("order"))),now));
+                    }
+                    case "read" -> {
+                        fields(step,"op","at","order");
+                        actual.add(format(service.order(string(step.get("order"))),now));
+                    }
+                    default -> throw new IllegalArgumentException("Unknown operation");
+                }
+            } catch (RechargeException ex) {
+                actual.add(ex.code());
+            }
+        }
+        assertEquals(expected,actual,scenario.id());
+    }
+
+    private static String format(RechargeOrder order, Instant now) {
+        return order.id()+":"+order.price().units()+":"+order.points().units()+":"
+                +order.expiresAt().getEpochSecond()+":"+order.statusAt(now).name()+":"
+                +(order.cancelledAt()==null?"-":order.cancelledAt().getEpochSecond());
+    }
+}

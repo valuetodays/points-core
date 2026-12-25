@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-01B-01",
+  "description": "Reopen snapshot, disable, and replay without repricing or deadline extension",
+  "given": {
+    "steps": [
+      {
+        "op": "package",
+        "at": 0,
+        "key": "p1",
+        "money": 10000,
+        "points": 1000
+      },
+      {
+        "op": "create",
+        "at": 1,
+        "key": "q1",
+        "order": "o1",
+        "account": "a"
+      },
+      {
+        "op": "revise",
+        "at": 2,
+        "key": "r1",
+        "money": 20000,
+        "points": 800
+      },
+      {
+        "op": "create",
+        "at": 3,
+        "key": "q2",
+        "order": "o2",
+        "account": "a"
+      },
+      {
+        "op": "disable",
+        "at": 4,
+        "key": "d1"
+      },
+      {
+        "op": "create",
+        "at": 5,
+        "key": "q3",
+        "order": "o3",
+        "account": "a"
+      },
+      {
+        "op": "create",
+        "at": 1801,
+        "key": "q1",
+        "order": "o1",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.persistedOrder"
+  },
+  "then": {
+    "results": [
+      "PACKAGE:10000:1000",
+      "o1:10000:1000:1801:WAITING:-",
+      "PACKAGE:20000:800",
+      "o2:20000:800:1803:WAITING:-",
+      "ENABLED:false",
+      "PACKAGE_DISABLED",
+      "o1:10000:1000:1801:EXPIRED:-"
+    ]
+  }
+}
