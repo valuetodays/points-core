@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "mkt-03-combined-day-limit",
+  "description": "All configured limits must permit the same candidate",
+  "given": {
+    "policies": [
+      {
+        "period": "MONTH",
+        "maximum": 20,
+        "zone": "UTC"
+      },
+      {
+        "period": "DAY",
+        "maximum": 1,
+        "zone": "UTC"
+      }
+    ],
+    "campaign": "a",
+    "beneficiary": "b",
+    "occurredAt": "2026-12-25T12:00:00Z",
+    "history": [
+      {
+        "campaign": "a",
+        "beneficiary": "b",
+        "fact": "x",
+        "occurredAt": "2026-12-25T01:00:00Z",
+        "state": "PENDING"
+      },
+      {
+        "campaign": "a",
+        "beneficiary": "b",
+        "fact": "y",
+        "occurredAt": "2026-12-24T01:00:00Z",
+        "state": "SUCCEEDED"
+      }
+    ]
+  },
+  "when": {
+    "action": "frequency.assessAll"
+  },
+  "then": {
+    "results": [
+      "DAY:1:0",
+      "MONTH:2:18"
+    ],
+    "available": false
+  }
+}

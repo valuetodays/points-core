@@ -5,6 +5,11 @@ import java.util.List;
 
 /** Advisory assessment from trusted history; atomic reservation is a later stage. */
 public final class FrequencyEvaluator {
+    public List<FrequencyAssessment> assessAll(String campaignId, BusinessEvent candidate,
+                                               List<FrequencyPolicy> policies, List<FrequencyParticipation> history) {
+        throw new UnsupportedOperationException("RED: combined frequency evaluation");
+    }
+
     public FrequencyAssessment assess(String campaignId, BusinessEvent candidate, FrequencyPolicy policy,
                                       List<FrequencyParticipation> history) {
         if (FrequencyParticipation.blank(campaignId) || candidate == null
