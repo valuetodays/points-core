@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-plan-expired",
+  "description": "高优先级胜出后固定截止已到，拒绝且不改投另一活动",
+  "given": {
+    "paid": 1234,
+    "first": true,
+    "campaigns": [
+      {
+        "id": "a",
+        "fixed": 100,
+        "ratio": null,
+        "minimum": 0,
+        "cap": null,
+        "firstOnly": false,
+        "once": false,
+        "group": "g",
+        "priority": 10,
+        "relativeDays": null,
+        "fixedExpiry": "2026-12-25T00:00:20Z"
+      },
+      {
+        "id": "b",
+        "fixed": 100,
+        "ratio": null,
+        "minimum": 0,
+        "cap": null,
+        "firstOnly": false,
+        "once": false,
+        "group": "g",
+        "priority": 1,
+        "relativeDays": null,
+        "fixedExpiry": null
+      }
+    ],
+    "occupied": [],
+    "edit": null
+  },
+  "when": {
+    "action": "reward.plan"
+  },
+  "then": {
+    "result": "REWARD_EXPIRED"
+  }
+}
