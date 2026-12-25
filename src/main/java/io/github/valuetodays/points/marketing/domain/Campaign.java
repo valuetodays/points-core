@@ -30,6 +30,10 @@ public final class Campaign {
         return id;
     }
 
+    public Optional<CampaignConfig> draft() {
+        return Optional.ofNullable(draft);
+    }
+
     public long version() {
         return version;
     }

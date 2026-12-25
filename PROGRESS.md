@@ -70,6 +70,11 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 [阶段计划](docs/experiments/MKT-01.md)。8 项 Java 测试、3 项独立 JSON 场景；[RED #104](https://github.com/valuetodays/points-core/actions/runs/51739749775) 原 271 通过，新增 11 预期未实现失败（2 failures、9 errors）。[GREEN Push #105](https://github.com/valuetodays/points-core/actions/runs/51739897547)、[GREEN PR #106](https://github.com/valuetodays/points-core/actions/runs/51739902234) 实测 282/282，零失败、错误、跳过（10.818s / 13.749s）。 [PR #24](https://github.com/valuetodays/points-core/pull/24) 已合并 main `e9c4efa0797f4ec3896b285a6a4aa458d32df7dd`，[Main #109](https://github.com/valuetodays/points-core/actions/runs/51740153105) 实测 282/282、零失败/错误/跳过。B2 配置校验/预览及授权契约、C SQLite 持久化留后续。
 
 
-## MKT-01B2 — 配置校验预览及授权应用契约（研发中）
+## MKT-01B2 — 配置校验预览及授权应用契约（已合并）
 
-[阶段计划](docs/experiments/MKT-01.md)。当前固定奖励配置；运营操作授权端口、可信时钟、结构化预览、活动固定 scale 与草稿审计。[RED #112](https://github.com/valuetodays/points-core/actions/runs/51745599291) 原 282 通过，新增 16 项预期未实现失败。[GREEN Push #113](https://github.com/valuetodays/points-core/actions/runs/51745798619)、[GREEN PR #114](https://github.com/valuetodays/points-core/actions/runs/51745803756) 实测 298/298，零失败、错误、跳过（15.034s / 13.126s）。 [PR #25](https://github.com/valuetodays/points-core/pull/25) 待最终文档回归及合并。完整事件属性/条件/奖励计算等随 MKT-02/03/04；C SQLite 持久化留后续。
+[阶段计划](docs/experiments/MKT-01.md)。当前固定奖励配置；运营操作授权端口、可信时钟、结构化预览、活动固定 scale 与草稿审计。[RED #112](https://github.com/valuetodays/points-core/actions/runs/51745599291) 原 282 通过，新增 16 项预期未实现失败。[GREEN Push #113](https://github.com/valuetodays/points-core/actions/runs/51745798619)、[GREEN PR #114](https://github.com/valuetodays/points-core/actions/runs/51745803756) 实测 298/298，零失败、错误、跳过（15.034s / 13.126s）。 [PR #25](https://github.com/valuetodays/points-core/pull/25) 已合并 main `29cf1aae7bbde718d4f02e1d8a8fb159ec00b165`，[Main #117](https://github.com/valuetodays/points-core/actions/runs/51746055747) 实测 298/298、零失败/错误/跳过。完整事件属性/条件/奖励计算等随 MKT-02/03/04；C SQLite 持久化留后续。
+
+
+## MKT-01C1 — 独立 SQLite 存储及并发版本控制（研发中）
+
+[阶段计划](docs/experiments/MKT-01.md)。追加活动操作日志、事务内版本比较、重开与回滚。10 项真实 SQLite 集成测试；[RED #119](https://github.com/valuetodays/points-core/actions/runs/51748463219) 原 298 通过、新增 10 项预期未实现错误。[GREEN Push #120](https://github.com/valuetodays/points-core/actions/runs/51748662694)、[GREEN PR #121](https://github.com/valuetodays/points-core/actions/runs/51748666274) 实测 308/308，零失败、错误、跳过（15.935s / 20.014s）。 [PR #26](https://github.com/valuetodays/points-core/pull/26) 待最终文档回归及合并。C2 持久化运营入口及跨语言场景尚未实施。
