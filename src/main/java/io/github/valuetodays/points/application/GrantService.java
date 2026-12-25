@@ -61,6 +61,18 @@ public final class GrantService {
         return store.read(tx -> tx.grant(caller, requestId));
     }
 
+    public AccountSnapshot snapshot(String accountId) {
+        throw new UnsupportedOperationException("RED: lifecycle snapshot");
+    }
+
+    public ExpirationReceipt expire(ExpirationRequest request) {
+        throw new UnsupportedOperationException("RED: expiration");
+    }
+
+    public Optional<ExpirationReceipt> findExpiration(String caller, String requestId) {
+        throw new UnsupportedOperationException("RED: expiration receipt");
+    }
+
     private PointsAccount requiredAccount(GrantStore.Read tx, String id) {
         return tx.account(id).orElseThrow(() -> new DomainException("ACCOUNT_NOT_FOUND"));
     }
