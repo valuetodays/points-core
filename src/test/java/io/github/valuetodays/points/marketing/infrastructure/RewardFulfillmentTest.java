@@ -1,0 +1,159 @@
+package io.github.valuetodays.points.marketing.infrastructure;
+
+import io.github.valuetodays.points.application.*;
+import io.github.valuetodays.points.domain.*;
+import io.github.valuetodays.points.infrastructure.SqliteGrantStore;
+import io.github.valuetodays.points.marketing.application.*;
+import io.github.valuetodays.points.marketing.domain.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Path;
+import java.sql.DriverManager;
+import java.time.*;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static io.github.valuetodays.points.marketing.application.RewardIntakeResult.State.*;
+
+class RewardFulfillmentTest {
+    @TempDir Path temp;
+    private static final Instant T=Instant.EPOCH;
+    private static final EventSchema SCHEMA=new EventSchema("registration.completed",1,"registration",Map.of());
+    private Path marketingDb() { return temp.resolve("marketing.db"); }
+    private Path coreDb() { return temp.resolve("points.db"); }
+    private Clock clock(Instant at) { return Clock.fixed(at,ZoneOffset.UTC); }
+    private GrantService core(Instant at) { return new GrantService(new SqliteGrantStore(coreDb()),clock(at)); }
+    private LedgerService ledger(Instant at) { return new LedgerService(new SqliteGrantStore(coreDb()),clock(at)); }
+    private SqliteRewardRepository repo() { return new SqliteRewardRepository(marketingDb(),clock(T.plusSeconds(1))); }
+    private PersistentRewardFulfillment fulfillment(Instant at) { return new PersistentRewardFulfillment(repo(),core(at)); }
+    private PersistentCampaignAdministration admin(Instant at) {
+        return new PersistentCampaignAdministration(new SqliteCampaignRepository(marketingDb()),(s,id,a)->true,
+                clock(at),Set.of(SCHEMA.eventType()),List.of(SCHEMA));
+    }
+    private CampaignConfig config(String id,long units,Long budget) {
+        var settings=new RewardSettings("gift",new SourceRef("marketing","campaign",id),UsageScope.only(List.of("video")),
+                null,Duration.ofDays(30),null,0);
+        return new CampaignConfig(SCHEMA.eventType(),units,2,T,T.plusSeconds(3600),null,null,List.of(),
+                null,null,settings,budget);
+    }
+    private void publish(String id,long units,Long budget) {
+        admin(T).createDraft(id,config(id,units,budget),"ops","draft");
+        admin(T).publish(id,1,"ops","publish");
+    }
+    private void open(String account,String beneficiary) {
+        new AccountService(new SqliteGrantStore(coreDb()),clock(T)).open(new AccountLifecycle.Open("provision","open:"+account,
+                account,new OwnerRef("person",beneficiary),2,new SourceRef("provision","account",account)));
+    }
+    private RewardIntakeResult receive(String msg,String fact,String beneficiary,String account) {
+        var at=T.plusSeconds(1);
+        return new PersistentRewardIntake(new BusinessEventValidator((s,e)->true,clock(at),List.of(SCHEMA)),repo())
+                .receive("trusted",new EventSubmission(msg,"registration",fact,SCHEMA.eventType(),1,T,
+                        "subject",beneficiary,account,Map.of()),2);
+    }
+    private BusinessEvent.FactIdentity fact(String id) { return new BusinessEvent.FactIdentity("registration",id); }
+    private long rows(String table) throws Exception {
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement();
+             var r=s.executeQuery("SELECT COUNT(*) FROM "+table)) {
+            assertTrue(r.next());
+            return r.getLong(1);
+        }
+    }
+
+    @Test void realGrantAndReopenReplaySaveOriginalReceiptAndOneBatch() throws Exception {
+        open("account","b");
+        publish("a",100,100L);
+        var selected=receive("m","f","b","account").selections().getFirst();
+        assertEquals(PENDING,selected.state());
+        assertEquals(new Quantity(0,2),core(T).balance("account"));
+        var first=fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a");
+        assertEquals(PersistentRewardFulfillment.requestFor(selected.plan()),first.request());
+        assertEquals(List.of(selected.plan().item()),first.request().items());
+        assertEquals(new Quantity(100,2),core(T.plusSeconds(2)).balance("account"));
+        assertEquals(first,fulfillment(T.plusSeconds(3)).fulfill(fact("f"),"a"));
+        assertEquals(SUCCEEDED,receive("alias","f","b","account").selections().getFirst().state());
+        assertEquals(1,ledger(T.plusSeconds(3)).page(new Ledger.Filter("account")).transactions().size());
+        assertEquals(Ledger.Status.PASS,ledger(T.plusSeconds(3)).audit("account").status());
+        assertEquals(1,rows("marketing_reward_completion"));
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement();
+             var r=s.executeQuery("SELECT grant_id,batch_id FROM marketing_reward_completion")) {
+            assertTrue(r.next());
+            assertEquals(first.id(),r.getString(1));
+            assertEquals(first.batches().getFirst().id(),r.getString(2));
+        }
+    }
+
+    @Test void changedCampaignAndPauseDoNotChangePreviouslyFrozenRequest() {
+        open("account","b");
+        publish("a",100,1000L);
+        var selected=receive("m","f","b","account").selections().getFirst();
+        var edit=admin(T.plusSeconds(2));
+        edit.saveDraft("a",config("a",250,1000L),2,"ops","change");
+        edit.publish("a",3,"ops","publish");
+        edit.pause("a",4,"ops","pause");
+        var first=fulfillment(T.plusSeconds(3)).fulfill(fact("f"),"a");
+        assertEquals(selected.plan().item(),first.request().items().getFirst());
+        assertEquals(100,first.batches().getFirst().originalQuantity().units());
+        assertEquals(T.plus(Duration.ofDays(30)),first.windows().getFirst().intent().expiresAt());
+        assertEquals(first,fulfillment(T.plusSeconds(4)).fulfill(fact("f"),"a"));
+    }
+
+    @Test void missingRejectedOrFinalSelectionNeverCallsCore() {
+        open("account","b");
+        publish("a",100,0L);
+        publish("b",100,100L);
+        receive("m","f","b","account");
+        repo().recordTrustedOutcome(fact("f"),"b",SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED);
+        var service=fulfillment(T.plusSeconds(2));
+        assertEquals("REWARD_NOT_EXECUTABLE",assertThrows(EventException.class,()->service.fulfill(fact("f"),"a")).code());
+        assertEquals("REWARD_NOT_EXECUTABLE",assertThrows(EventException.class,()->service.fulfill(fact("f"),"b")).code());
+        assertEquals("REWARD_SELECTION_NOT_FOUND",assertThrows(EventException.class,()->service.fulfill(fact("missing"),"b")).code());
+        assertEquals(0,core(T.plusSeconds(2)).assets("account").size());
+    }
+
+    @Test void missingAccountRemainsUnknownWithoutImplicitProvisionOrBlindSecondAttempt() {
+        publish("a",100,100L);
+        receive("m","f","b","missing");
+        assertEquals("ACCOUNT_NOT_FOUND",assertThrows(DomainException.class,()->fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a")).code());
+        assertEquals(UNKNOWN,receive("m","f","b","missing").selections().getFirst().state());
+        assertEquals("REWARD_OUTCOME_UNKNOWN",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(3)).fulfill(fact("f"),"a")).code());
+        assertEquals("ACCOUNT_NOT_FOUND",assertThrows(DomainException.class,()->core(T).balance("missing")).code());
+        assertEquals(BUDGET_INSUFFICIENT,receive("other","other","other","other").selections().getFirst().state());
+    }
+
+    @Test void separateBeneficiariesAndStackedCampaignsHaveSeparateRequests() {
+        open("a1","u1");
+        open("a2","u2");
+        publish("c1",100,1000L);
+        publish("c2",200,1000L);
+        receive("m1","f1","u1","a1");
+        receive("m2","f2","u2","a2");
+        var service=fulfillment(T.plusSeconds(2));
+        var first=service.fulfill(fact("f1"),"c1");
+        var second=service.fulfill(fact("f1"),"c2");
+        var third=service.fulfill(fact("f2"),"c1");
+        assertEquals(3,Set.of(first.requestId(),second.requestId(),third.requestId()).size());
+        assertEquals(new Quantity(300,2),core(T.plusSeconds(2)).balance("a1"));
+        assertEquals(new Quantity(100,2),core(T.plusSeconds(2)).balance("a2"));
+        assertEquals(first,service.fulfill(fact("f1"),"c1"));
+    }
+
+    @Test void failedClaimWritePreventsCoreCall() throws Exception {
+        open("account","b");
+        publish("a",100,100L);
+        receive("m","f","b","account");
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("CREATE TRIGGER fail_claim BEFORE UPDATE OF state ON marketing_reward_selection WHEN NEW.state='UNKNOWN' BEGIN SELECT RAISE(ABORT,'injected'); END");
+        }
+        assertEquals("EVENT_STORAGE_FAILURE",assertThrows(EventException.class,()->fulfillment(T.plusSeconds(2)).fulfill(fact("f"),"a")).code());
+        assertEquals(PENDING,receive("m","f","b","account").selections().getFirst().state());
+        assertTrue(core(T.plusSeconds(2)).assets("account").isEmpty());
+    }
+
+    @Test void stableRequestIdentityIgnoresRevisionAndSeparatesAmbiguousParts() {
+        var item=new GrantItem("gift",new SourceRef("marketing","campaign","c"),new Quantity(100,2));
+        var first=new RewardPlanner.Plan(new BusinessEvent.FactIdentity("d","x:y"),"b","a","c",1,item);
+        var revision=new RewardPlanner.Plan(first.fact(),"b","a","c",2,item);
+        var other=new RewardPlanner.Plan(new BusinessEvent.FactIdentity("d:x","y"),"b","a","c",1,item);
+        assertEquals(PersistentRewardFulfillment.requestFor(first),PersistentRewardFulfillment.requestFor(revision));
+        assertNotEquals(PersistentRewardFulfillment.requestFor(first).requestId(),PersistentRewardFulfillment.requestFor(other).requestId());
+    }
+}

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-fulfillment-missing-account",
+  "description": "Real core grant from persisted marketing selection",
+  "given": {
+    "budget": 100,
+    "steps": [
+      {
+        "op": "receive",
+        "message": "m",
+        "fact": "f",
+        "account": "missing"
+      },
+      {
+        "op": "fulfill",
+        "fact": "f"
+      },
+      {
+        "op": "receive",
+        "message": "alias",
+        "fact": "f",
+        "account": "missing"
+      },
+      {
+        "op": "fulfill",
+        "fact": "f"
+      },
+      {
+        "op": "receive",
+        "message": "m2",
+        "fact": "f2",
+        "account": "other"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.fulfill"
+  },
+  "then": {
+    "results": [
+      "RECEIVED:PENDING",
+      "ACCOUNT_NOT_FOUND",
+      "FACT_REPLAY:UNKNOWN",
+      "REWARD_OUTCOME_UNKNOWN",
+      "RECEIVED:BUDGET_INSUFFICIENT"
+    ]
+  }
+}

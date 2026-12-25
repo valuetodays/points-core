@@ -14,7 +14,7 @@ import static io.github.valuetodays.points.marketing.application.RewardIntakeRes
 import static io.github.valuetodays.points.marketing.domain.EventReceiptResult.Disposition.RECEIVED;
 
 /** The qualification transaction owns the same writer lock as budget and frequency occupation. */
-public final class SqliteRewardRepository implements RewardIntakeRepository {
+public final class SqliteRewardRepository implements RewardIntakeRepository, RewardFulfillmentRepository {
     private static final ObjectMapper JSON=new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private final SqliteQualificationRepository qualifications;
     private final SqliteEventReceiptRepository receipts;
@@ -139,6 +139,16 @@ public final class SqliteRewardRepository implements RewardIntakeRepository {
         } catch (SQLException ex) {
             throw failure(ex);
         }
+    }
+
+    @Override
+    public RewardFulfillmentRepository.Work begin(BusinessEvent.FactIdentity fact,String campaignId) {
+        throw new UnsupportedOperationException("MKT-05A not implemented");
+    }
+
+    @Override
+    public void complete(BusinessEvent.FactIdentity fact,String campaignId,io.github.valuetodays.points.application.GrantReceipt receipt) {
+        throw new UnsupportedOperationException("MKT-05A not implemented");
     }
 
     /** Shared with publication within its existing writer transaction. */
