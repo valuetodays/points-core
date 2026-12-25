@@ -17,7 +17,7 @@ import java.util.Objects;
 
 import static io.github.valuetodays.points.marketing.domain.EventReceiptResult.Disposition.*;
 
-/** Durable fact and message aliases. No campaign decision or core calls inside this transaction. */
+/** Durable fact and message aliases; internal qualification work can join the same transaction. */
 public final class SqliteEventReceiptRepository implements EventReceiptRepository {
     private final String url;
     private final Clock clock;
@@ -59,7 +59,7 @@ public final class SqliteEventReceiptRepository implements EventReceiptRepositor
         }
     }
 
-    private Connection connect() throws SQLException {
+    Connection connect() throws SQLException {
         var c = DriverManager.getConnection(url);
         try (var s = c.createStatement()) {
             s.execute("PRAGMA busy_timeout = 10000");
@@ -77,12 +77,24 @@ public final class SqliteEventReceiptRepository implements EventReceiptRepositor
 
     @Override
     public EventReceiptResult receive(BusinessEvent event) {
+        return receiveWith(event, (connection, receipt) -> receipt);
+    }
+
+    @FunctionalInterface
+    interface ReceiptWork<T> {
+        T apply(Connection connection, EventReceiptResult receipt) throws SQLException;
+    }
+
+    /** Package-private transaction hook; no separate connection or commit inside the callback. */
+    <T> T receiveWith(BusinessEvent event, ReceiptWork<T> work) {
         Objects.requireNonNull(event);
+        Objects.requireNonNull(work);
         // BEGIN IMMEDIATE reserves the writer before deduplication reads (no deferred read-to-write race).
         try (var c = connect(); var transaction = c.createStatement()) {
             transaction.execute("BEGIN IMMEDIATE");
             try {
-                var result = receiveInTransaction(c,event);
+                var receipt = receiveInTransaction(c,event);
+                T result = work.apply(c,receipt);
                 transaction.execute("COMMIT");
                 return result;
             } catch (SQLException | RuntimeException | Error ex) {
