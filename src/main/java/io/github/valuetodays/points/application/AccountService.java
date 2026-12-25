@@ -4,6 +4,7 @@ import io.github.valuetodays.points.application.port.GrantStore;
 import io.github.valuetodays.points.domain.*;
 import java.util.List;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import java.util.Optional;
@@ -72,15 +73,15 @@ public final class AccountService {
                 throw new DomainException("ACCOUNT_REVISION_MISMATCH");
             }
             var after=account.status().next(request.action());
-            // CLOSE requires responsibility verification implemented in EXP-09D.
+            Instant observed=clock.instant().truncatedTo(ChronoUnit.MICROS);
             if (request.action()==AccountAction.CLOSE) {
-                throw new DomainException("ACCOUNT_CLOSE_NOT_IMPLEMENTED");
+                AccountClosure.verify(tx,account,observed);
             }
             long next;
             try { next=Math.addExact(revision,1); }
             catch(ArithmeticException ex) { throw new DomainException("ACCOUNT_REVISION_OVERFLOW"); }
             var receipt=new AccountLifecycle.TransitionReceipt(UUID.randomUUID().toString(),request,
-                    clock.instant().truncatedTo(ChronoUnit.MICROS),account.status(),after,next);
+                    observed,account.status(),after,next);
             tx.appendAccountTransition(receipt);
             return receipt;
         });

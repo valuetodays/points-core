@@ -3,6 +3,7 @@ package io.github.valuetodays.points.application;
 import io.github.valuetodays.points.domain.*;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.List;
 
 /** Business-facing account lifecycle contracts, separate from quantity transactions. */
 public final class AccountLifecycle {
@@ -48,6 +49,22 @@ public final class AccountLifecycle {
             if (expectedRevision<0) {
                 throw new DomainException("INVALID_ACCOUNT_REVISION");
             }
+        }
+    }
+
+    public enum CloseReason { AVAILABLE, PENDING, FROZEN, UNREGISTERED_EXPIRATION, REFUNDABLE, LEDGER_INCONSISTENT }
+
+    /** Quantity belongs to one batch or original, never a historical aggregate. */
+    public record CloseBlocker(CloseReason reason,Ledger.Ref transaction,String batchId,Quantity quantity,String detail) {}
+
+    public static final class CloseRejected extends DomainException {
+        private final List<CloseBlocker> blockers;
+        public CloseRejected(List<CloseBlocker> blockers) {
+            super("ACCOUNT_CLOSE_BLOCKED");
+            this.blockers=List.copyOf(blockers);
+        }
+        public List<CloseBlocker> blockers() {
+            return blockers;
         }
     }
 

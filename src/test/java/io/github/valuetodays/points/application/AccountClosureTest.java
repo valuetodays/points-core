@@ -40,11 +40,13 @@ class AccountClosureTest {
     }
 
     AccountLifecycle.Transition close(){ return change("close",AccountAction.CLOSE,0); }
-    void blocked(Instant t){
-        error("ACCOUNT_CLOSE_BLOCKED",()->a(t).transition(close()));
+    AccountLifecycle.CloseRejected blocked(Instant t){
+        var rejected=assertThrows(AccountLifecycle.CloseRejected.class,()->a(t).transition(close()));
+        assertEquals("ACCOUNT_CLOSE_BLOCKED",rejected.code());
         assertTrue(a(t).findTransition("external","close").isEmpty());
         assertTrue(a(t).history("a").isEmpty());
         assertEquals(AccountStatus.ACTIVE,a(t).account("a").account().status());
+        return rejected;
     }
 
     @Test void emptyAccountClosesPermanentlyWithoutFinancialTransaction(){
@@ -75,12 +77,12 @@ class AccountClosureTest {
     @Test void availablePendingAndFrozenEachBlockClosure(){
         provision();
         g(T).grant(grant("grant",20,E));
-        blocked(T);
+        assertEquals(AccountLifecycle.CloseReason.AVAILABLE,blocked(T).blockers().getFirst().reason());
         var f=g(T).freeze(freeze("freeze",20));
-        blocked(E);
+        assertEquals(AccountLifecycle.CloseReason.FROZEN,blocked(E).blockers().getFirst().reason());
         g(E).act(act("release",f.id(),20,Reservation.Mode.RELEASE));
         g(E).grant(new GrantRequest("external","pending","a",List.of(new GrantItem("gift",S,q(10),new ValidityIntent(E.plusSeconds(10),null)))));
-        blocked(E);
+        assertEquals(AccountLifecycle.CloseReason.PENDING,blocked(E).blockers().getFirst().reason());
         assertEquals(q(10),g(E).snapshot("a").pending());
     }
 
@@ -88,7 +90,10 @@ class AccountClosureTest {
         provision();
         var req=grant("grant",20,E);
         var gr=g(T).grant(req);
-        blocked(E);
+        var blocker=blocked(E).blockers().getFirst();
+        assertEquals(AccountLifecycle.CloseReason.UNREGISTERED_EXPIRATION,blocker.reason());
+        assertEquals(gr.batches().getFirst().id(),blocker.batchId());
+        assertEquals(q(20),blocker.quantity());
         assertEquals(1,l(E).page(new Ledger.Filter("a")).transactions().size());
         var scan=new ExpirationRequest("external","scan","a");
         var er=g(E).expire(scan);
@@ -107,10 +112,13 @@ class AccountClosureTest {
         g(T).grant(grant("grant",100,E));
         var req=consume("consume",100);
         var c=g(T).consume(req);
-        blocked(E);
+        var blocker=blocked(E).blockers().getFirst();
+        assertEquals(AccountLifecycle.CloseReason.REFUNDABLE,blocker.reason());
+        assertEquals(new Ledger.Ref(Ledger.Type.CONSUME,c.id()),blocker.transaction());
+        assertEquals(q(100),blocker.quantity());
         var part=refund("part",Correction.OriginalKind.CONSUMPTION,c.id(),40);
         var p=g(E).refund(part);
-        blocked(E);
+        assertEquals(q(60),blocked(E).blockers().getFirst().quantity());
         var full=refund("rest",Correction.OriginalKind.CONSUMPTION,c.id(),60);
         var r=g(E).refund(full);
         a(E).transition(close());
@@ -130,7 +138,9 @@ class AccountClosureTest {
         var fin=act("final",f.id(),0,Reservation.Mode.FINAL);
         var z=g(T).act(fin);
         g(E).expire(new ExpirationRequest("external","scan","a"));
-        blocked(E);
+        var blocker=blocked(E).blockers().getFirst();
+        assertEquals(new Ledger.Ref(Ledger.Type.SETTLE,s.id()),blocker.transaction());
+        assertEquals(q(60),blocker.quantity());
         g(E).refund(refund("refund",Correction.OriginalKind.SETTLEMENT,s.id(),60));
         a(E).transition(close());
         assertEquals(z,g(E).act(fin));
@@ -188,6 +198,22 @@ class AccountClosureTest {
             assertEquals(Ledger.Status.PASS,l(E).audit("a").status());
         } finally { pool.shutdownNow(); }
     }
+    @Test void damagedLedgerCannotBeMistakenForZeroResponsibility() throws Exception {
+        provision();
+        g(T).grant(grant("grant",10,E));
+        var c=g(T).consume(consume("consume",10));
+        g(E).refund(refund("refund",Correction.OriginalKind.CONSUMPTION,c.id(),10));
+        try(var cn=java.sql.DriverManager.getConnection("jdbc:sqlite:"+db());
+            var stmt=cn.prepareStatement("UPDATE consumption_tx SET units=11 WHERE id=?")){
+            stmt.setString(1,c.id());
+            assertEquals(1,stmt.executeUpdate());
+        }
+        var rejected=blocked(E);
+        assertTrue(rejected.blockers().stream().anyMatch(b->b.reason()==AccountLifecycle.CloseReason.LEDGER_INCONSISTENT
+                && new Ledger.Ref(Ledger.Type.CONSUME,c.id()).equals(b.transaction())));
+        assertEquals(Ledger.Status.FAIL,l(E).audit("a").status());
+    }
+
     private String outcome(Runnable run){
         try { run.run(); return "OK"; }
         catch(DomainException ex){ return ex.code(); }
