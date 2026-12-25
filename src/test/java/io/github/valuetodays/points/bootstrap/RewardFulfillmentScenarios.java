@@ -90,6 +90,25 @@ final class RewardFulfillmentScenarios {
                         actual.add(result.state()+":"+result.requested().units()
                                 +(result.shortfall()==null?"":":"+result.shortfall().current().remaining().units()));
                     }
+                    case "authorizePartial" -> {
+                        var partial=PersistentRewardCorrection.PARTIAL_SCHEMA;
+                        var service=new PersistentRewardCorrection(new BusinessEventValidator((s,e)->s.equals("operator"),stepClock,List.of(partial)),repo,core);
+                        actual.add(service.receivePartialAuthorization(step.path("source").asText("operator"),new EventSubmission(
+                                step.required("message").textValue(),partial.factDomain(),step.required("authorization").textValue(),partial.eventType(),
+                                1,at,"operator-1",account,account,Map.of("originalDomain","registration","originalFact",fact,
+                                "campaign","a","units",step.required("units").longValue(),"scale",0L,"reason","approved"))).disposition().name());
+                    }
+                    case "revokePartial" -> {
+                        var partial=PersistentRewardCorrection.PARTIAL_SCHEMA;
+                        var receipt=new PersistentRewardCorrection(new BusinessEventValidator((s,e)->s.equals("operator"),stepClock,List.of(partial)),repo,core)
+                                .revokePartial(new BusinessEvent.FactIdentity(partial.factDomain(),step.required("authorization").textValue()));
+                        actual.add("PARTIAL:"+receipt.effects().getFirst().quantity().units());
+                    }
+                    case "responsibility" -> {
+                        var result=new PersistentRewardCorrection(new BusinessEventValidator((s,e)->false,stepClock,List.of()),repo,core)
+                                .responsibility(new BusinessEvent.FactIdentity("registration",fact),"a");
+                        actual.add("RESPONSIBILITY:"+result.original().units()+":"+result.revoked().units()+":"+result.remaining().units());
+                    }
                     case "terminate" -> actual.add(new PersistentRewardFulfillment(repo,core).terminateExpired(new BusinessEvent.FactIdentity("registration",fact),"a").name());
                     case "balance" -> actual.add("BALANCE:"+core.balance(account).units()+":"+core.assets(account).size());
                     default -> throw new IllegalArgumentException("Unknown step");

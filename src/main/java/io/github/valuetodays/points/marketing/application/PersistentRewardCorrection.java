@@ -4,6 +4,7 @@ import io.github.valuetodays.points.application.GrantService;
 import io.github.valuetodays.points.application.Correction;
 import io.github.valuetodays.points.application.ConsumptionAllocation;
 import io.github.valuetodays.points.domain.SourceRef;
+import io.github.valuetodays.points.domain.Quantity;
 import java.util.List;
 import io.github.valuetodays.points.marketing.domain.*;
 import java.util.Map;
@@ -14,6 +15,13 @@ public final class PersistentRewardCorrection {
             Map.of("originalDomain",new EventSchema.Field(EventSchema.Kind.TEXT,true),
                    "originalFact",new EventSchema.Field(EventSchema.Kind.TEXT,true),
                    "campaign",new EventSchema.Field(EventSchema.Kind.TEXT,true)));
+    public static final EventSchema PARTIAL_SCHEMA=new EventSchema("reward.correction.partial-authorized",1,"reward-partial-authorization",
+            Map.of("originalDomain",new EventSchema.Field(EventSchema.Kind.TEXT,true),
+                    "originalFact",new EventSchema.Field(EventSchema.Kind.TEXT,true),
+                    "campaign",new EventSchema.Field(EventSchema.Kind.TEXT,true),
+                    "units",new EventSchema.Field(EventSchema.Kind.INTEGER,true),
+                    "scale",new EventSchema.Field(EventSchema.Kind.INTEGER,true),
+                    "reason",new EventSchema.Field(EventSchema.Kind.TEXT,true)));
     private final BusinessEventValidator validator;
     private final RewardCorrectionRepository repository;
     private final GrantService core;
@@ -108,6 +116,18 @@ public final class PersistentRewardCorrection {
         return new Correction.Revoke(original.caller(),"revoke-full:v1:"+original.requestId(),original.accountId(),
                 completion.grantId(),List.of(new ConsumptionAllocation(completion.batchId(),plan.item().quantity())),
                 new SourceRef("marketing","reward-correction",completion.grantId()));
+    }
+
+    public EventReceiptResult receivePartialAuthorization(String source,EventSubmission submission) {
+        throw new EventException("PARTIAL_NOT_IMPLEMENTED");
+    }
+
+    public Correction.RevokeReceipt revokePartial(BusinessEvent.FactIdentity authorization) {
+        throw new EventException("PARTIAL_NOT_IMPLEMENTED");
+    }
+
+    public RewardCorrectionRepository.Responsibility responsibility(BusinessEvent.FactIdentity fact,String campaignId) {
+        throw new EventException("PARTIAL_NOT_IMPLEMENTED");
     }
 
     private static String target(BusinessEvent event,String name) {

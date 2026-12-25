@@ -96,6 +96,26 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
     }
 
     @Override
+    public EventReceiptResult recordPartialAuthorization(BusinessEvent event,BusinessEvent.FactIdentity original,String campaignId,Quantity quantity) {
+        throw new EventException("PARTIAL_NOT_IMPLEMENTED");
+    }
+
+    @Override
+    public PartialAuthorization partialAuthorization(BusinessEvent.FactIdentity authorization) {
+        throw new EventException("PARTIAL_NOT_IMPLEMENTED");
+    }
+
+    @Override
+    public void recordPartialSuccess(BusinessEvent.FactIdentity authorization,String receiptId) {
+        throw new EventException("PARTIAL_NOT_IMPLEMENTED");
+    }
+
+    @Override
+    public Responsibility responsibility(BusinessEvent.FactIdentity fact,String campaignId) {
+        throw new EventException("PARTIAL_NOT_IMPLEMENTED");
+    }
+
+    @Override
     public RewardRevocationResult readFullRevocation(BusinessEvent.FactIdentity fact,String campaignId) {
         return fulfillmentWrite(c->readFullRevocation(c,fact,campaignId));
     }
