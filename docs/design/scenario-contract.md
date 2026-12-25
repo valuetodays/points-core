@@ -49,3 +49,7 @@ S 展示账户可用、待生效、冻结及每个批次消费/待生效/可用/
 ## MKT-01A campaign.window
 
 沿用 schemaVersion=1。given 仅包含 startsAt、endsAt、publishedAt、queryAt（ISO-8601 UTC 绝对时刻，微秒精度）；when.action 为 campaign.window；then 仅包含 status（DRAFT/SCHEDULED/ACTIVE/ENDED）和 publishedRevision（布尔值）。夹具使用固定注册赠送 100 最小单位、scale=0。查询历史发布版本是否存在不等同该时刻活动允许执行；本阶段不产生积分奖励。
+
+## MKT-01B1 campaign.lifecycle
+
+给定 startsAt、endsAt、publishedAt、operations（action 为 pause/resume/end、at 为 UTC 微秒时刻）、queries（按序待查绝对时刻）。when.action 为 campaign.lifecycle，then.statuses 为相同长度的预期状态列表（DRAFT/SCHEDULED/ACTIVE/PAUSED/ENDED）。操作依输入顺序以固定测试授权主体执行，查询历史状态不产生变更。自然结束优先于暂停；恢复不改变窗口；无积分发放或事件受理。
