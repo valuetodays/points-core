@@ -55,8 +55,14 @@ final class RewardBusinessScenarios {
         var actual=new ArrayList<String>();
         var seen=new HashMap<String,GrantReceipt>();
         var frozen=new HashMap<String,RewardPlanner.Plan>();
+        long elapsed=0;
         for (var step:scenario.given().required("steps")) {
-            var at=T.plusSeconds(step.path("at").asLong(1));
+            var seconds=step.path("at").asLong(elapsed+1);
+            if (seconds<elapsed) {
+                throw new IllegalArgumentException("Scenario clock cannot move backwards");
+            }
+            elapsed=seconds;
+            var at=T.plusSeconds(elapsed);
             var now=Clock.fixed(at,ZoneOffset.UTC);
             var repo=new SqliteRewardRepository(db,now);
             var core=new GrantService(new SqliteGrantStore(coreDb),now);

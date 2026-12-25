@@ -11,6 +11,16 @@
         "beneficiary": "wallet"
       },
       {
+        "op": "open",
+        "account": "second",
+        "beneficiary": "second"
+      },
+      {
+        "op": "open",
+        "account": "third",
+        "beneficiary": "third"
+      },
+      {
         "op": "base",
         "fact": "p1",
         "account": "wallet",
@@ -20,8 +30,8 @@
         "op": "receive",
         "message": "small",
         "fact": "small",
-        "account": "wallet",
-        "beneficiary": "wallet",
+        "account": "small-user",
+        "beneficiary": "small-user",
         "paid": 99,
         "first": true,
         "currency": "CNY"
@@ -30,8 +40,8 @@
         "op": "receive",
         "message": "nonfirst",
         "fact": "nonfirst",
-        "account": "wallet",
-        "beneficiary": "wallet",
+        "account": "nonfirst-user",
+        "beneficiary": "nonfirst-user",
         "paid": 500,
         "first": false,
         "currency": "CNY"
@@ -49,7 +59,7 @@
       {
         "op": "fulfill",
         "fact": "p1",
-        "at": 5
+        "at": 10
       },
       {
         "op": "receive",
@@ -64,14 +74,14 @@
       {
         "op": "recover",
         "fact": "p1",
-        "at": 10
+        "at": 15
       },
       {
         "op": "receive",
         "message": "m2",
         "fact": "p2",
-        "account": "wallet",
-        "beneficiary": "wallet",
+        "account": "second",
+        "beneficiary": "second",
         "paid": 200,
         "first": true,
         "currency": "CNY"
@@ -79,14 +89,14 @@
       {
         "op": "fulfill",
         "fact": "p2",
-        "at": 20
+        "at": 25
       },
       {
         "op": "receive",
         "message": "m3",
         "fact": "p3",
-        "account": "wallet",
-        "beneficiary": "wallet",
+        "account": "third",
+        "beneficiary": "third",
         "paid": 1000,
         "first": true,
         "currency": "CNY"
@@ -112,6 +122,22 @@
       {
         "op": "audit",
         "account": "wallet"
+      },
+      {
+        "op": "balance",
+        "account": "second"
+      },
+      {
+        "op": "audit",
+        "account": "second"
+      },
+      {
+        "op": "balance",
+        "account": "third"
+      },
+      {
+        "op": "audit",
+        "account": "third"
       }
     ]
   },
@@ -121,6 +147,8 @@
   "then": {
     "results": [
       "OPEN",
+      "OPEN",
+      "OPEN",
       "BASE:500",
       "RECEIVED:EMPTY",
       "RECEIVED:EMPTY",
@@ -129,13 +157,17 @@
       "FACT_REPLAY:SUCCEEDED:151",
       "GRANT:wallet:151:2027-01-24T00:00:00Z",
       "RECEIVED:PENDING:250",
-      "GRANT:wallet:250:2027-01-24T00:00:00Z",
+      "GRANT:second:250:2027-01-24T00:00:00Z",
       "RECEIVED:BUDGET_INSUFFICIENT:250",
       "REWARD_NOT_EXECUTABLE",
-      "BALANCE:901:3",
-      "ELIGIBLE:901",
+      "BALANCE:651:2",
+      "ELIGIBLE:651",
       "ELIGIBLE:500",
-      "AUDIT:PASS:3"
+      "AUDIT:PASS:2",
+      "BALANCE:250:1",
+      "AUDIT:PASS:1",
+      "BALANCE:0:0",
+      "AUDIT:PASS:0"
     ]
   }
 }
