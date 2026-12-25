@@ -766,4 +766,174 @@ class RewardFulfillmentTest {
         assertTrue(receive("next","next","b","account").selections().isEmpty());
         assertEquals(PENDING,receive("other","other","other","other").selections().getFirst().state());
     }
+
+    private PersistentRewardCorrection partialService(Instant at) {
+        return new PersistentRewardCorrection(new BusinessEventValidator((s,e)->s.equals("operator"),clock(at),
+                List.of(PersistentRewardCorrection.PARTIAL_SCHEMA)),new SqliteRewardRepository(marketingDb(),clock(at)),core(at));
+    }
+
+    private EventReceiptResult authorize(String source,String message,String id,String beneficiary,String account,long units,long scale) {
+        var at=T.plusSeconds(5);
+        var schema=PersistentRewardCorrection.PARTIAL_SCHEMA;
+        return partialService(at).receivePartialAuthorization(source,new EventSubmission(message,schema.factDomain(),id,
+                schema.eventType(),1,at,"operator-1",beneficiary,account,Map.of("originalDomain","registration","originalFact","f",
+                "campaign","a","units",units,"scale",scale,"reason","approved partial recovery")));
+    }
+
+    private BusinessEvent.FactIdentity authorization(String id) {
+        return new BusinessEvent.FactIdentity(PersistentRewardCorrection.PARTIAL_SCHEMA.factDomain(),id);
+    }
+
+    private ConsumptionReceipt preparePartial() {
+        grantedForCorrection();
+        var consumption=core(T.plusSeconds(3)).consume(new ConsumptionRequest("usage","use","account",new Quantity(40,2),"video",
+                new SourceRef("usage","job","use")));
+        correct("trusted","c","c","f","b","account");
+        assertEquals(RewardRevocationResult.State.WAIT_COORDINATION,correctionAt(T.plusSeconds(4)).revokeFull(fact("f"),"a").state());
+        return consumption;
+    }
+
+    @Test void approvedPartialRevocationsAreExactIndependentAndLeaveResponsibility() {
+        var consumption=preparePartial();
+        assertEquals(EventReceiptResult.Disposition.RECEIVED,authorize("operator","p1","p1","b","account",30,2).disposition());
+        var service=partialService(T.plusSeconds(6));
+        var first=service.revokePartial(authorization("p1"));
+        assertEquals(new Quantity(30,2),first.effects().getFirst().quantity());
+        assertEquals(new Quantity(30,2),core(T.plusSeconds(6)).balance("account"));
+        var responsibility=service.responsibility(fact("f"),"a");
+        assertEquals(new Quantity(100,2),responsibility.original());
+        assertEquals(new Quantity(30,2),responsibility.revoked());
+        assertEquals(new Quantity(70,2),responsibility.remaining());
+        assertEquals(first,partialService(T.plusSeconds(7)).revokePartial(authorization("p1")));
+        assertEquals(EventReceiptResult.Disposition.RECEIVED,authorize("operator","p2","p2","b","account",30,2).disposition());
+        var second=partialService(T.plusSeconds(8)).revokePartial(authorization("p2"));
+        assertNotEquals(first.id(),second.id());
+        assertEquals(first.effects().getFirst().batchId(),second.effects().getFirst().batchId());
+        assertEquals(new Quantity(40,2),service.responsibility(fact("f"),"a").remaining());
+        assertEquals(new Quantity(0,2),core(T.plusSeconds(8)).balance("account"));
+        assertEquals("PARTIAL_REVOCATION_RECORDED",assertThrows(EventException.class,()->correctionAt(T.plusSeconds(9))
+                .revokeFull(fact("f"),"a")).code());
+        core(T.plusSeconds(10)).refund(new Correction.Refund("usage","refund","account",Correction.OriginalKind.CONSUMPTION,
+                consumption.id(),new Quantity(40,2),new SourceRef("usage","job","refund")));
+        authorize("operator","p3","p3","b","account",40,2);
+        partialService(T.plusSeconds(11)).revokePartial(authorization("p3"));
+        assertEquals(new Quantity(0,2),service.responsibility(fact("f"),"a").remaining());
+        assertEquals(BUDGET_INSUFFICIENT,receive("next","next","other","other").selections().getFirst().state());
+    }
+
+    @Test void partialAuthorizationRequiresTrustedSourceExactTargetAndPositiveMatchingUnits() {
+        preparePartial();
+        assertEquals("UNTRUSTED_EVENT",assertThrows(EventException.class,()->authorize("untrusted","p","p","b","account",20,2)).code());
+        assertEquals("CORRECTION_ORIGINAL_MISMATCH",assertThrows(EventException.class,()->authorize("operator","p","p","other","account",20,2)).code());
+        assertEquals("INVALID_PARTIAL_QUANTITY",assertThrows(EventException.class,()->authorize("operator","p","p","b","account",0,2)).code());
+        assertEquals("INVALID_PARTIAL_QUANTITY",assertThrows(EventException.class,()->authorize("operator","p","p","b","account",20,1)).code());
+        assertEquals("INVALID_PARTIAL_QUANTITY",assertThrows(EventException.class,()->authorize("operator","p","p","b","account",100,2)).code());
+        assertEquals("PARTIAL_AUTHORIZATION_NOT_FOUND",assertThrows(EventException.class,()->partialService(T.plusSeconds(6))
+                .revokePartial(authorization("p"))).code());
+        assertEquals(new Quantity(60,2),core(T.plusSeconds(6)).balance("account"));
+    }
+
+    @Test void partialApprovalDoesNotReserveOrSilentlyReduceInsufficientAmount() {
+        preparePartial();
+        authorize("operator","p","p","b","account",70,2);
+        var shortage=assertThrows(Correction.RevocationRejected.class,()->partialService(T.plusSeconds(6)).revokePartial(authorization("p")));
+        assertEquals(new Quantity(70,2),shortage.shortfalls().getFirst().requested());
+        assertEquals(new Quantity(60,2),shortage.shortfalls().getFirst().current().remaining());
+        assertNull(repo().partialAuthorization(authorization("p")).receiptId());
+        assertEquals(new Quantity(100,2),partialService(T.plusSeconds(6)).responsibility(fact("f"),"a").remaining());
+        assertEquals(new Quantity(60,2),core(T.plusSeconds(6)).balance("account"));
+    }
+
+    @Test void partialAuthorizationRequiresRecordedFullShortfallAndDeduplicatesFacts() {
+        grantedForCorrection();
+        correct("trusted","c","c","f","b","account");
+        assertEquals("REWARD_NOT_WAITING_COORDINATION",assertThrows(EventException.class,()->authorize("operator","p","p","b","account",20,2)).code());
+        core(T.plusSeconds(3)).consume(new ConsumptionRequest("usage","use","account",new Quantity(40,2),"video",
+                new SourceRef("usage","job","use")));
+        correctionAt(T.plusSeconds(4)).revokeFull(fact("f"),"a");
+        assertEquals(EventReceiptResult.Disposition.RECEIVED,authorize("operator","p","p","b","account",20,2).disposition());
+        assertEquals(EventReceiptResult.Disposition.MESSAGE_REPLAY,authorize("operator","p","p","b","account",20,2).disposition());
+        assertEquals(EventReceiptResult.Disposition.FACT_REPLAY,authorize("operator","alias","p","b","account",20,2).disposition());
+        assertEquals("FACT_CONFLICT",assertThrows(EventException.class,()->authorize("operator","conflict","p","b","account",21,2)).code());
+        var result=partialService(T.plusSeconds(6)).revokePartial(authorization("p"));
+        assertEquals(result.id(),repo().partialAuthorization(authorization("p")).receiptId());
+    }
+
+    @Test void partialCoreCommitRecoversOriginalReceiptAfterMarketingWriteFailure() throws Exception {
+        preparePartial();
+        authorize("operator","p","p","b","account",20,2);
+        var approved=repo().partialAuthorization(authorization("p"));
+        var original=repo().fenceCorrection(fact("f"),"a").termination();
+        var request=PersistentRewardCorrection.partialRequestFor(approved,original.plan(),original.completion());
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("CREATE TRIGGER fail_partial BEFORE UPDATE OF receipt_id ON marketing_reward_partial_authorization BEGIN SELECT RAISE(ABORT,'injected'); END");
+        }
+        assertEquals("EVENT_STORAGE_FAILURE",assertThrows(EventException.class,()->partialService(T.plusSeconds(6))
+                .revokePartial(authorization("p"))).code());
+        var committed=core(T.plusSeconds(6)).findRevocation(request.caller(),request.requestId()).orElseThrow();
+        assertNull(repo().partialAuthorization(authorization("p")).receiptId());
+        assertEquals(new Quantity(100,2),partialService(T.plusSeconds(6)).responsibility(fact("f"),"a").remaining());
+        assertEquals(new Quantity(40,2),core(T.plusSeconds(6)).balance("account"));
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("DROP TRIGGER fail_partial");
+        }
+        assertEquals(committed,partialService(T.plusSeconds(7)).revokePartial(authorization("p")));
+        assertEquals(committed.id(),repo().partialAuthorization(authorization("p")).receiptId());
+        assertEquals(new Quantity(80,2),partialService(T.plusSeconds(7)).responsibility(fact("f"),"a").remaining());
+        assertEquals(3,ledger(T.plusSeconds(7)).page(new Ledger.Filter("account")).transactions().size());
+    }
+
+    @Test void concurrentAuthorizedAmountsDoNotOverRevokeAndPreserveExactResponsibility() throws Exception {
+        preparePartial();
+        authorize("operator","p1","p1","b","account",40,2);
+        authorize("operator","p2","p2","b","account",40,2);
+        var gate=new java.util.concurrent.CountDownLatch(1);
+        try (var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            java.util.concurrent.Callable<Boolean> first=()->{
+                gate.await();
+                try {
+                    partialService(T.plusSeconds(6)).revokePartial(authorization("p1"));
+                    return true;
+                } catch (Correction.RevocationRejected e) {
+                    return false;
+                }
+            };
+            java.util.concurrent.Callable<Boolean> second=()->{
+                gate.await();
+                try {
+                    partialService(T.plusSeconds(6)).revokePartial(authorization("p2"));
+                    return true;
+                } catch (Correction.RevocationRejected e) {
+                    return false;
+                }
+            };
+            var a=pool.submit(first);
+            var b=pool.submit(second);
+            gate.countDown();
+            assertNotEquals(a.get(20,java.util.concurrent.TimeUnit.SECONDS),b.get(20,java.util.concurrent.TimeUnit.SECONDS));
+        }
+        assertEquals(new Quantity(60,2),partialService(T.plusSeconds(7)).responsibility(fact("f"),"a").remaining());
+        assertEquals(new Quantity(20,2),core(T.plusSeconds(7)).balance("account"));
+    }
+
+    @Test void partialAuthorizationReceiptAndLinkAreAtomicAndNeverOrdinaryRewardEvents() throws Exception {
+        preparePartial();
+        var schema=PersistentRewardCorrection.PARTIAL_SCHEMA;
+        var at=T.plusSeconds(5);
+        var submission=new EventSubmission("p",schema.factDomain(),"p",schema.eventType(),1,at,"operator-1","b","account",
+                Map.of("originalDomain","registration","originalFact","f","campaign","a","units",20L,"scale",2L,"reason","approved"));
+        var validator=new BusinessEventValidator((s,e)->true,clock(at),List.of(schema));
+        assertEquals("INVALID_REWARD_EVENT",assertThrows(EventException.class,()->new PersistentRewardIntake(validator,
+                new SqliteRewardRepository(marketingDb(),clock(at))).receive("operator",submission,2)).code());
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("CREATE TRIGGER fail_partial_authorization BEFORE INSERT ON marketing_reward_partial_authorization BEGIN SELECT RAISE(ABORT,'injected'); END");
+        }
+        assertEquals("EVENT_STORAGE_FAILURE",assertThrows(EventException.class,()->partialService(at).receivePartialAuthorization("operator",submission)).code());
+        assertEquals("PARTIAL_AUTHORIZATION_NOT_FOUND",assertThrows(EventException.class,()->repo().partialAuthorization(authorization("p"))).code());
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+marketingDb());var s=c.createStatement()) {
+            s.executeUpdate("DROP TRIGGER fail_partial_authorization");
+        }
+        assertEquals(EventReceiptResult.Disposition.RECEIVED,partialService(at).receivePartialAuthorization("operator",submission).disposition());
+        assertEquals(new Quantity(20,2),repo().partialAuthorization(authorization("p")).quantity());
+    }
 }

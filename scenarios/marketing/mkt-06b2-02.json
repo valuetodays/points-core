@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-06B2-02",
+  "description": "Authorized amount cannot silently shrink",
+  "given": {
+    "budget": 100,
+    "steps": [
+      {
+        "op": "open",
+        "account": "u"
+      },
+      {
+        "op": "receive",
+        "fact": "f",
+        "message": "m",
+        "account": "u"
+      },
+      {
+        "op": "fulfill",
+        "fact": "f"
+      },
+      {
+        "op": "consume",
+        "message": "use",
+        "fact": "f",
+        "account": "u",
+        "units": 40
+      },
+      {
+        "op": "correct",
+        "fact": "f",
+        "message": "c",
+        "correction": "c1",
+        "account": "u"
+      },
+      {
+        "op": "revokeFull",
+        "fact": "f"
+      },
+      {
+        "op": "authorizePartial",
+        "fact": "f",
+        "account": "u",
+        "message": "p1",
+        "authorization": "p1",
+        "units": 80
+      },
+      {
+        "op": "revokePartial",
+        "authorization": "p1"
+      },
+      {
+        "op": "responsibility",
+        "fact": "f"
+      },
+      {
+        "op": "balance",
+        "account": "u"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.fulfill"
+  },
+  "then": {
+    "results": [
+      "OPEN",
+      "RECEIVED:PENDING",
+      "GRANT:u:100",
+      "CONSUMED",
+      "RECEIVED",
+      "WAIT_COORDINATION:100:60",
+      "RECEIVED",
+      "REVOCATION_AMOUNT_EXCEEDED",
+      "RESPONSIBILITY:100:0:100",
+      "BALANCE:60:1"
+    ]
+  }
+}
