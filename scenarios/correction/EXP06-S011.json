@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP06-S011",
+  "description": "分次结算独立可退，开放预留不恢复冻结",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "80",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "p",
+        "units": "30",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f",
+        "mode": "PARTIAL",
+        "caller": "caller"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "r",
+        "units": "20",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "SETTLEMENT",
+        "original": "p"
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "z",
+        "units": "20",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f",
+        "mode": "FINAL",
+        "caller": "caller"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "bad",
+        "units": "21",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "SETTLEMENT",
+        "original": "z"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "z",
+        "units": "20",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "SETTLEMENT",
+        "original": "z"
+      },
+      {
+        "op": "refundable",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "kind": "SETTLEMENT",
+        "original": "p",
+        "caller": "caller"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "correction.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "F:20:20:80:v1:x=80",
+      "A:20:50:30:0:50:v1:x=SETTLE=30",
+      "RF:40:0:50:10:v1:x=AVAILABLE=20",
+      "A:70:0:50:30:0:v1:x=SETTLE=20,x=RELEASE_AVAILABLE=30",
+      "REFUND_AMOUNT_EXCEEDED",
+      "RF:90:0:0:0:v1:x=AVAILABLE=20",
+      "RFQ:10:x=30/20/10",
+      "S:90:0:0:x=10/0/90/0/0/0/0"
+    ]
+  }
+}

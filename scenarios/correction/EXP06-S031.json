@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP06-S031",
+  "description": "精确截止前后同一批次退款",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T00:01:00Z",
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "100",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:59.999999Z",
+        "account": "a",
+        "key": "r",
+        "units": "20",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "CONSUMPTION",
+        "original": "c"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "r2",
+        "units": "30",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "CONSUMPTION",
+        "original": "c"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a"
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "e"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "correction.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "C:0:0:v1:x=100",
+      "RF:20:0:0:80:v1:x=AVAILABLE=20",
+      "RF:0:0:0:50:v1:x=EXPIRED=30",
+      "S:0:0:0:x=50/0/0/50/30/0/0",
+      "E:x=20",
+      "S:0:0:0:x=50/0/0/50/50/0/0"
+    ]
+  }
+}

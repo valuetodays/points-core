@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP06-S041",
+  "description": "原使用范围退款后保持，恢复的资产可再次撤销",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": [
+              "model"
+            ]
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "50",
+        "purpose": "model",
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "r",
+        "units": "30",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "CONSUMPTION",
+        "original": "c"
+      },
+      {
+        "op": "eligible",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "purpose": null
+      },
+      {
+        "op": "eligible",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "purpose": "model"
+      },
+      {
+        "op": "revoke",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "v",
+        "grant": "g",
+        "allocations": [
+          {
+            "label": "x",
+            "units": "80",
+            "scale": 0
+          }
+        ],
+        "source": "revoke",
+        "caller": "caller"
+      },
+      {
+        "op": "revocable",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "grant": "g",
+        "caller": "caller"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "correction.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "C:50:50:v1:x=50",
+      "RF:80:0:0:20:v1:x=AVAILABLE=30",
+      "Q:80:0",
+      "Q:80:80",
+      "V:0:0:0:x=AVAILABLE_REVOKED=80",
+      "VQ:x=0/80",
+      "S:0:0:0:x=20/0/0/0/0/0/80"
+    ]
+  }
+}

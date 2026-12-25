@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP06-S035",
+  "description": "混合退款，先失效部分另一批仍可用",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "40",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T00:01:00Z",
+            "scope": null
+          },
+          {
+            "label": "y",
+            "units": "60",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "100",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "r",
+        "units": "80",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "CONSUMPTION",
+        "original": "c"
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "e"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "correction.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "C:0:0:v1:x=40,y=60",
+      "RF:60:0:0:20:v1:y=AVAILABLE=60,x=EXPIRED=20",
+      "E:",
+      "S:60:0:0:x=20/0/0/20/20/0/0,y=0/0/60/0/0/0/0"
+    ]
+  }
+}

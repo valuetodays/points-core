@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP06-S071",
+  "description": "独立幂等域、请求语义冲突及修正后重试",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "80",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "same",
+        "units": "81",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "CONSUMPTION",
+        "original": "c"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "same",
+        "units": "10",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "CONSUMPTION",
+        "original": "c"
+      },
+      {
+        "op": "revoke",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "same",
+        "grant": "g",
+        "allocations": [
+          {
+            "label": "x",
+            "units": "10",
+            "scale": 0
+          }
+        ],
+        "source": "revoke",
+        "caller": "caller"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "same",
+        "units": "11",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "CONSUMPTION",
+        "original": "c"
+      },
+      {
+        "op": "revoke",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "same",
+        "grant": "g",
+        "allocations": [
+          {
+            "label": "x",
+            "units": "11",
+            "scale": 0
+          }
+        ],
+        "source": "revoke",
+        "caller": "caller"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "same",
+        "units": "10",
+        "scale": 0,
+        "source": "changed",
+        "caller": "caller",
+        "kind": "CONSUMPTION",
+        "original": "c"
+      },
+      {
+        "op": "revoke",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "same",
+        "grant": "g",
+        "allocations": [
+          {
+            "label": "x",
+            "units": "10",
+            "scale": 0
+          }
+        ],
+        "source": "changed",
+        "caller": "caller"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "correction.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "C:20:20:v1:x=80",
+      "REFUND_AMOUNT_EXCEEDED",
+      "RF:30:0:0:70:v1:x=AVAILABLE=10",
+      "V:20:0:0:x=AVAILABLE_REVOKED=10",
+      "IDEMPOTENCY_CONFLICT",
+      "IDEMPOTENCY_CONFLICT",
+      "IDEMPOTENCY_CONFLICT",
+      "IDEMPOTENCY_CONFLICT",
+      "S:20:0:0:x=70/0/20/0/0/0/10"
+    ]
+  }
+}

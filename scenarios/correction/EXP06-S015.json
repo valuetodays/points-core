@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP06-S015",
+  "description": "纯释放、零最终结算和冻结不可退",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "40",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "release",
+        "units": "10",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f",
+        "mode": "RELEASE",
+        "caller": "caller"
+      },
+      {
+        "op": "act",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "zero",
+        "units": "0",
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "reservation": "f",
+        "mode": "FINAL",
+        "caller": "caller"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "r",
+        "units": "1",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "SETTLEMENT",
+        "original": "release"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "r",
+        "units": "1",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "SETTLEMENT",
+        "original": "zero"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "r",
+        "units": "1",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "SETTLEMENT",
+        "original": "f"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "correction.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "F:60:60:40:v1:x=40",
+      "A:70:30:0:10:30:v1:x=RELEASE_AVAILABLE=10",
+      "A:100:0:0:40:0:v1:x=RELEASE_AVAILABLE=30",
+      "REFUND_ORIGINAL_NOT_FOUND",
+      "REFUND_ORIGINAL_NOT_FOUND",
+      "REFUND_ORIGINAL_NOT_FOUND",
+      "S:100:0:0:x=0/0/100/0/0/0/0"
+    ]
+  }
+}

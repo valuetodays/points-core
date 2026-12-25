@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP06-S061",
+  "description": "冻结/消费/未扫描失效均不可撤，其他批次不补足",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T00:01:00Z",
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "30",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "freeze",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "f",
+        "units": "50",
+        "purpose": null,
+        "source": "job",
+        "scale": 0,
+        "policy": "v1",
+        "deadline": null
+      },
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g2",
+        "items": [
+          {
+            "label": "y",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "revoke",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "v",
+        "grant": "g",
+        "allocations": [
+          {
+            "label": "x",
+            "units": "21",
+            "scale": 0
+          }
+        ],
+        "source": "revoke",
+        "caller": "caller"
+      },
+      {
+        "op": "revoke",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "v",
+        "grant": "g",
+        "allocations": [
+          {
+            "label": "x",
+            "units": "1",
+            "scale": 0
+          }
+        ],
+        "source": "revoke",
+        "caller": "caller"
+      },
+      {
+        "op": "revocable",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "grant": "g",
+        "caller": "caller"
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a",
+        "key": "e"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:01:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "correction.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "C:70:70:v1:x=30",
+      "F:20:20:50:v1:x=50",
+      "G:120",
+      "REVOCATION_AMOUNT_EXCEEDED",
+      "REVOCATION_AMOUNT_EXCEEDED",
+      "VQ:x=0/0",
+      "E:x=20",
+      "S:100:0:50:x=30/0/0/20/20/50/0,y=0/0/100/0/0/0/0"
+    ]
+  }
+}

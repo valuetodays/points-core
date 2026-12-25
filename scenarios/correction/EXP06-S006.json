@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP06-S006",
+  "description": "退款无效输入、归属及模式",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "g",
+        "items": [
+          {
+            "label": "x",
+            "units": "100",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "50",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "r",
+        "units": "0",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "CONSUMPTION",
+        "original": "c"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "r",
+        "units": "1",
+        "scale": 1,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "CONSUMPTION",
+        "original": "c"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "r",
+        "units": "1",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "CONSUMPTION",
+        "original": "missing"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "b",
+        "key": "r",
+        "units": "1",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "CONSUMPTION",
+        "original": "c"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "r",
+        "units": "1",
+        "scale": 0,
+        "source": "refund",
+        "caller": "other",
+        "kind": "CONSUMPTION",
+        "original": "c"
+      },
+      {
+        "op": "refund",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "r",
+        "units": "1",
+        "scale": 0,
+        "source": "refund",
+        "caller": "caller",
+        "kind": "SETTLEMENT",
+        "original": "c"
+      },
+      {
+        "op": "refundable",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "kind": "CONSUMPTION",
+        "original": "c",
+        "caller": "caller"
+      }
+    ]
+  },
+  "when": {
+    "action": "correction.sequence"
+  },
+  "then": {
+    "results": [
+      "G:100",
+      "C:50:50:v1:x=50",
+      "INVALID_REFUND_REQUEST",
+      "UNIT_MISMATCH",
+      "REFUND_ORIGINAL_NOT_FOUND",
+      "CORRECTION_OWNER_MISMATCH",
+      "CORRECTION_OWNER_MISMATCH",
+      "REFUND_ORIGINAL_NOT_FOUND",
+      "RFQ:50:x=50/0/50"
+    ]
+  }
+}

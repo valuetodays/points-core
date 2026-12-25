@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import java.time.*;
+import java.sql.DriverManager;
+import io.github.valuetodays.points.application.port.StorageException;
 import java.util.*;
 import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -161,5 +163,200 @@ class CorrectionServiceTest {
             assertEquals(q(Long.MAX_VALUE),s.refund(refund("r"+n,c.id(),Long.MAX_VALUE)).availableAfter());
             assertEquals(q(0),s.snapshot("a").assets().getFirst().consumed());
         }
+    }
+
+    @Test void concurrentDifferentRefundsCannotOverRefundAndSameIdentityReplays() throws Exception {
+        var s=setup();
+        grant(s,item("x",100,null));
+        var c=consume(s,"c1",100);
+        var pool=Executors.newFixedThreadPool(3);
+        try {
+            var gate=new CountDownLatch(1);
+            Callable<String> first=()->{
+                gate.await();
+                try {
+                    return s.refund(refund("r1",c.id(),70)).id();
+                } catch (DomainException ex) {
+                    assertEquals("REFUND_AMOUNT_EXCEEDED",ex.code());
+                    return "rejected";
+                }
+            };
+            Callable<String> other=()->{
+                gate.await();
+                try {
+                    return s.refund(refund("r2",c.id(),70)).id();
+                } catch (DomainException ex) {
+                    assertEquals("REFUND_AMOUNT_EXCEEDED",ex.code());
+                    return "rejected";
+                }
+            };
+            var x=pool.submit(first);
+            var y=pool.submit(first);
+            var z=pool.submit(other);
+            gate.countDown();
+            String a=x.get(15,TimeUnit.SECONDS);
+            assertEquals(a,y.get(15,TimeUnit.SECONDS));
+            assertNotEquals(a,z.get(15,TimeUnit.SECONDS));
+            assertEquals(q(70),s.balance("a"));
+            assertEquals(q(30),s.refundable("c","a",CONSUMPTION,c.id()).remaining());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test void concurrentRevocationAndFreezeCannotBothSucceed() throws Exception {
+        var s=setup();
+        var g=grant(s,item("x",100,null));
+        var pool=Executors.newFixedThreadPool(2);
+        try {
+            var gate=new CountDownLatch(1);
+            var x=pool.submit(()->{
+                gate.await();
+                try {
+                    s.revoke(revoke("v",g,allocation(g,0,70)));
+                    return true;
+                } catch (DomainException e) {
+                    assertEquals("REVOCATION_AMOUNT_EXCEEDED",e.code());
+                    return false;
+                }
+            });
+            var y=pool.submit(()->{
+                gate.await();
+                try {
+                    s.freeze(new Reservation.Freeze("c","f","a",q(60),null,S,null));
+                    return true;
+                } catch (DomainException e) {
+                    assertEquals("INSUFFICIENT_BALANCE",e.code());
+                    return false;
+                }
+            });
+            gate.countDown();
+            boolean revoked=x.get(15,TimeUnit.SECONDS);
+            assertNotEquals(revoked,y.get(15,TimeUnit.SECONDS));
+            var a=s.snapshot("a").assets().getFirst();
+            assertEquals(q(revoked?70:0),a.revoked());
+            assertEquals(q(revoked?0:60),a.frozen());
+            assertEquals(q(revoked?30:40),a.available());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test void concurrentExpiredRefundAndScanNeverDoubleRegister() throws Exception {
+        var s=setup();
+        grant(s,item("x",100,E));
+        var c=consume(s,"c1",70);
+        var later=at(E);
+        var pool=Executors.newFixedThreadPool(2);
+        try {
+            var gate=new CountDownLatch(1);
+            var x=pool.submit(()->{
+                gate.await();
+                return later.refund(refund("r",c.id(),50));
+            });
+            var y=pool.submit(()->{
+                gate.await();
+                return later.expire(new ExpirationRequest("c","e","a"));
+            });
+            gate.countDown();
+            assertEquals(EXPIRED,x.get(15,TimeUnit.SECONDS).effects().getFirst().flow());
+            assertEquals(q(30),y.get(15,TimeUnit.SECONDS).batches().getFirst().quantity());
+            assertEquals(q(80),later.snapshot("a").assets().getFirst().registeredExpired());
+            assertTrue(later.expire(new ExpirationRequest("c","e2","a")).batches().isEmpty());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test void expiredRefundSecondEffectFailureRollsBackWholeTransaction() throws Exception {
+        var s=setup();
+        grant(s,item("x",40,E),item("y",60,null));
+        var c=consume(s,"c1",100);
+        var later=at(E);
+        try(var connection=DriverManager.getConnection("jdbc:sqlite:"+db);var st=connection.createStatement()) {
+            st.execute("CREATE TRIGGER fail_refund BEFORE INSERT ON refund_entry WHEN NEW.flow='EXPIRED' BEGIN SELECT RAISE(ABORT,'fault'); END");
+        }
+        var req=refund("r",c.id(),80);
+        assertThrows(StorageException.class,()->later.refund(req));
+        assertTrue(later.findRefund("c","r").isEmpty());
+        assertEquals(q(100),later.refundable("c","a",CONSUMPTION,c.id()).remaining());
+        assertEquals(q(0),later.balance("a"));
+        try(var connection=DriverManager.getConnection("jdbc:sqlite:"+db);var st=connection.createStatement()) {
+            st.execute("DROP TRIGGER fail_refund");
+        }
+        assertEquals(q(60),later.refund(req).availableAfter());
+        assertEquals(q(20),later.refundable("c","a",CONSUMPTION,c.id()).remaining());
+    }
+
+    @Test void secondRevocationEffectFailureRollsBackAndShortfallContainsExactState() throws Exception {
+        var s=setup();
+        var g=grant(s,item("x",50,E),item("y",50,null));
+        var c=consume(s,"c1",20);
+        var bad=assertThrows(Correction.RevocationRejected.class,()->s.revoke(revoke("bad",g,allocation(g,0,31),allocation(g,1,51))));
+        assertEquals(2,bad.shortfalls().size());
+        var shortfall=bad.shortfalls().stream().filter(x->x.batchId().equals(g.batches().getFirst().id())).findFirst().orElseThrow();
+        assertEquals(q(30),shortfall.current().remaining());
+        assertEquals(q(20),shortfall.current().consumed());
+        try(var connection=DriverManager.getConnection("jdbc:sqlite:"+db);var st=connection.createStatement()) {
+            st.execute("CREATE TRIGGER fail_revocation BEFORE INSERT ON revocation_entry WHEN NEW.ordinal=1 BEGIN SELECT RAISE(ABORT,'fault'); END");
+        }
+        var req=revoke("v",g,allocation(g,0,30),allocation(g,1,50));
+        assertThrows(StorageException.class,()->s.revoke(req));
+        assertEquals(q(80),s.balance("a"));
+        assertTrue(s.findRevocation("c","v").isEmpty());
+        try(var connection=DriverManager.getConnection("jdbc:sqlite:"+db);var st=connection.createStatement()) {
+            st.execute("DROP TRIGGER fail_revocation");
+        }
+        assertEquals(q(0),s.revoke(req).availableAfter());
+        assertEquals(c,s.findConsumption("c","c1").orElseThrow());
+    }
+
+    @Test void legacyLedgerReopensWithoutFabricatingCorrectionHistory() throws Exception {
+        var s=setup();
+        var g=grant(s,item("x",100,null));
+        var c=consume(s,"c1",20);
+        var f=s.freeze(new Reservation.Freeze("c","f","a",q(60),null,S,null));
+        var a=s.act(new Reservation.Action("c","a","a",f.id(),q(30),S,Reservation.Mode.FINAL));
+        try(var connection=DriverManager.getConnection("jdbc:sqlite:"+db);var st=connection.createStatement()) {
+            st.execute("DROP TABLE refund_entry");
+            st.execute("DROP TABLE refund_tx");
+            st.execute("DROP TABLE revocation_entry");
+            st.execute("DROP TABLE revocation_tx");
+        }
+        var reopened=at(T);
+        assertEquals(g,reopened.findGrant(g.caller(),g.requestId()).orElseThrow());
+        assertEquals(c,reopened.findConsumption("c","c1").orElseThrow());
+        assertEquals(a,reopened.findReservationAction("SETTLE","c","a").orElseThrow());
+        assertEquals(q(0),reopened.snapshot("a").assets().getFirst().revoked());
+        assertEquals(q(50),reopened.balance("a"));
+        assertEquals(q(70),reopened.refund(refund("r",c.id(),20)).availableAfter());
+        assertEquals(q(100),reopened.refund(new Correction.Refund("c","r2","a",SETTLEMENT,a.id(),q(30),S)).availableAfter());
+    }
+
+    @Test void capacityIncludesFrozenAndPendingAndExpiredRefundNeedsNoCapacity() {
+        var s=setup();
+        grant(s,item("x",100,E));
+        var c=consume(s,"c1",100);
+        grant(s,new GrantItem("gift",S,q(100),new ValidityIntent(E.plusSeconds(1),null)),
+                item("perm",Long.MAX_VALUE-100,null));
+        s.freeze(new Reservation.Freeze("c","f","a",q(50),null,S,null));
+        error("QUANTITY_OVERFLOW",()->s.refund(refund("r",c.id(),1)));
+        var r=at(E).refund(refund("r",c.id(),100));
+        assertEquals(EXPIRED,r.effects().getFirst().flow());
+        assertEquals(q(Long.MAX_VALUE-150),r.availableAfter());
+        assertEquals(q(100),r.pendingAfter());
+        assertEquals(q(50),r.frozenAfter());
+    }
+
+    @Test void repeatSettlementRefundAndConsumeAcrossLongLimit() {
+        var s=setup();
+        grant(s,item("x",Long.MAX_VALUE,null));
+        for (int n=0;n<3;n++) {
+            var f=s.freeze(new Reservation.Freeze("c","f"+n,"a",q(Long.MAX_VALUE),null,S,null));
+            var a=s.act(new Reservation.Action("c","a"+n,"a",f.id(),q(Long.MAX_VALUE),S,Reservation.Mode.FINAL));
+            assertEquals(q(Long.MAX_VALUE),s.refund(new Correction.Refund("c","r"+n,"a",SETTLEMENT,a.id(),q(Long.MAX_VALUE),S)).availableAfter());
+            assertEquals(q(Long.MAX_VALUE),s.findReservation(f.id()).orElseThrow().settled());
+        }
+        assertEquals(q(0),s.snapshot("a").assets().getFirst().consumed());
     }
 }
