@@ -5,7 +5,7 @@ import java.util.List;
 
 /** Advisory assessment from trusted history; atomic reservation is a later stage. */
 public final class FrequencyEvaluator {
-    public List<FrequencyAssessment> assessAll(String campaignId, BusinessEvent candidate,
+    public CombinedFrequencyAssessment assessAll(String campaignId, BusinessEvent candidate,
                                                List<FrequencyPolicy> policies, List<FrequencyParticipation> history) {
         var problems=FrequencyConfiguration.problems(policies);
         if (!problems.isEmpty()) {
@@ -15,10 +15,10 @@ public final class FrequencyEvaluator {
         validate(campaignId,candidate,history);
         if (policies.isEmpty()) {
             assess(campaignId,candidate,new FrequencyPolicy(FrequencyPolicy.Period.CAMPAIGN,Long.MAX_VALUE,"UTC"),history);
-            return List.of();
+            return new CombinedFrequencyAssessment(List.of());
         }
-        return policies.stream().sorted(java.util.Comparator.comparing(FrequencyPolicy::period))
-                .map(policy->assess(campaignId,candidate,policy,history)).toList();
+        return new CombinedFrequencyAssessment(policies.stream().sorted(java.util.Comparator.comparing(FrequencyPolicy::period))
+                .map(policy->assess(campaignId,candidate,policy,history)).toList());
     }
 
     private static void validate(String campaignId,BusinessEvent candidate,List<FrequencyParticipation> history) {

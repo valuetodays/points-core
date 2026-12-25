@@ -99,6 +99,29 @@ class CampaignFrequencyPublicationTest {
         assertThrows(CampaignException.class,()->b.publish("a",3,"ops","bad"));
         assertEquals(3,b.read("a","ops").version());
     }
+    @Test void historicalCountsRetainedWhenMaximumChanges() {
+        var a=app(T);
+        a.createDraft("a",config(day(3),month(20)),"ops","draft");
+        a.publish("a",1,"ops","publish");
+        var b=app(T.plusSeconds(1));
+        b.saveDraft("a",config(day(1),month(20)),2,"ops","lower maximum");
+        b.publish("a",3,"ops","publish");
+        var c=repo().find("a").orElseThrow();
+        var event=new BusinessEvent(new BusinessEvent.MessageIdentity("source","msg"),
+                new BusinessEvent.FactIdentity("domain","new"),TYPE,1,T.plusSeconds(2),T.plusSeconds(2),
+                "subject","b","account",Map.of());
+        var history=List.of(new FrequencyParticipation("a","b",new BusinessEvent.FactIdentity("domain","old"),
+                T,FrequencyParticipation.State.UNKNOWN));
+        var evaluator=new FrequencyEvaluator();
+        var old=evaluator.assessAll("a",event,c.revisions().getFirst().config().frequencyPolicies(),history);
+        var next=evaluator.assessAll("a",event,c.revisions().getLast().config().frequencyPolicies(),history);
+        assertTrue(old.available());
+        assertFalse(next.available());
+        assertEquals(List.of(1L,1L),next.assessments().stream().map(FrequencyAssessment::used).toList());
+        assertTrue(evaluator.assessAll("a",event,List.of(),history).available());
+        assertThrows(CampaignException.class,()->evaluator.assessAll("a",event,List.of(day(1),day(2)),history));
+    }
+
     @Test void corruptedJournalRejected() throws Exception {
         var a=app(T);
         a.createDraft("a",config(day(3)),"ops","draft");

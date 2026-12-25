@@ -65,12 +65,12 @@ final class FrequencyScenarios {
         for (var row:array(scenario.then().required("results"))) {
             expected.add(text(row));
         }
-        assertEquals(expected,results.stream().map(r->r.period()+":"+r.used()+":"+r.remaining()).toList());
+        assertEquals(expected,results.assessments().stream().map(r->r.period()+":"+r.used()+":"+r.remaining()).toList());
         var available=scenario.then().required("available");
         if (!available.isBoolean()) {
             throw new IllegalArgumentException("Expected boolean");
         }
-        assertEquals(available.booleanValue(),results.stream().allMatch(FrequencyAssessment::available));
+        assertEquals(available.booleanValue(),results.available());
     }
 
     private static long integer(JsonNode node) {
