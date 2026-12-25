@@ -1086,4 +1086,56 @@ class RewardFulfillmentTest {
         assertEquals(report.marketingRevoked(),report.coreRevoked());
         assertEquals(1,report.snapshot().corrections().size());
     }
+
+    @Test void campaignSummarySeparatesOccupationFromSuccessAcrossVersionsAndReopen() {
+        open("account","b");
+        publish("a",100,300L);
+        publish("other",25,null);
+        receive("m1","f1","b","account");
+        fulfillment(T.plusSeconds(2)).fulfill(fact("f1"),"a");
+        receive("m2","f2","b2","missing");
+        assertThrows(DomainException.class,()->fulfillment(T.plusSeconds(2)).fulfill(fact("f2"),"a"));
+        receive("m3","f3","b3","other");
+        receive("m4","f4","b4","other");
+        var query=new PersistentCampaignRewardQuery(repo(),(actor,id,action)->actor.equals("ops"));
+        var before=query.read("a","ops");
+        assertEquals(300L,before.maximumUnits());
+        assertEquals(300,before.occupiedUnits());
+        assertEquals(100,before.succeededUnits());
+        assertEquals(0L,before.remainingUnits());
+        assertEquals(Map.of(PENDING,1L,UNKNOWN,1L,SUCCEEDED,1L,BUDGET_INSUFFICIENT,1L,FAILED_FINAL,0L),
+                before.counts());
+        repo().recordTrustedOutcome(fact("f3"),"a",SqliteRewardRepository.TrustedOutcome.CONFIRMED_TERMINATED_UNGRANTED);
+        var edit=admin(T.plusSeconds(2));
+        edit.saveDraft("a",config("a",250,500L),2,"ops","change");
+        edit.publish("a",3,"ops","publish");
+        correct("trusted","c","c","f1","b","account");
+        correctionAt(T.plusSeconds(4)).revokeFull(fact("f1"),"a");
+        var after=new PersistentCampaignRewardQuery(repo(),(actor,id,action)->true).read("a","ops");
+        assertEquals(2,after.publishedRevision());
+        assertEquals(2,after.scale());
+        assertEquals(500L,after.maximumUnits());
+        assertEquals(200,after.occupiedUnits());
+        assertEquals(100,after.succeededUnits());
+        assertEquals(300L,after.remainingUnits());
+        assertEquals(Map.of(PENDING,0L,UNKNOWN,1L,SUCCEEDED,1L,BUDGET_INSUFFICIENT,1L,FAILED_FINAL,1L),
+                after.counts());
+        assertEquals(new Quantity(0,2),core(T.plusSeconds(5)).balance("account"));
+        assertEquals(100,query.read("other","ops").occupiedUnits());
+        assertNull(query.read("other","ops").remainingUnits());
+    }
+
+    @Test void campaignSummaryIsAuthorizedAndHandlesEmptyPublishedCampaign() {
+        publish("empty",100,0L);
+        admin(T).createDraft("draft",config("draft",100,100L),"ops","draft");
+        var query=new PersistentCampaignRewardQuery(repo(),(actor,id,action)->actor.equals("ops")
+                && action==CampaignAuthorization.Action.READ);
+        var empty=query.read("empty","ops");
+        assertEquals(0,empty.occupiedUnits());
+        assertEquals(0L,empty.remainingUnits());
+        assertEquals(0,empty.counts().values().stream().mapToLong(Long::longValue).sum());
+        assertThrows(CampaignException.class,()->query.read("missing","outsider"));
+        assertEquals("CAMPAIGN_NOT_FOUND",assertThrows(CampaignException.class,()->query.read("missing","ops")).code());
+        assertEquals("CAMPAIGN_NOT_PUBLISHED",assertThrows(CampaignException.class,()->query.read("draft","ops")).code());
+    }
 }
