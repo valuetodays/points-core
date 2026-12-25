@@ -116,6 +116,32 @@ class CampaignRewardPublicationTest {
         assertEquals("PAYMENT_CURRENCY_MISMATCH",eventError(()->e.evaluate(r,event(Map.of("paid",1000L,"currency","USD","scale",2L,"base",0L)),SCHEMA,2)));
         assertEquals("PAYMENT_SCALE_MISMATCH",eventError(()->e.evaluate(r,event(Map.of("paid",1000L,"currency","CNY","scale",3L,"base",0L)),SCHEMA,2)));
     }
+    @Test void authorizedValidatedPaymentUsesOnlyBoundAmount() {
+        var a=app(T,BINDING);
+        a.createDraft("a",cfg(ratio(5,"CNY",2),BINDING),"ops","draft");
+        var revision=a.publish("a",1,"ops","publish");
+        var validator=new BusinessEventValidator((source,submission)->source.equals("pay"),Clock.fixed(T,ZoneOffset.UTC),List.of(SCHEMA));
+        var submission=new EventSubmission("message","payments","fact",TYPE,1,T,"s","b","a",paid(1234));
+        assertEquals("UNTRUSTED_EVENT",eventError(()->validator.validate("untrusted",submission)));
+        var verified=validator.validate("pay",submission);
+        assertEquals(3085,new CampaignRewardEvaluator().evaluate(revision,verified,validator.schemaFor(verified),2).units());
+    }
+
+    @Test void conditionAndRewardCanShareExactSchemaButNotDifferentVersions() {
+        var condition=new Condition.Comparison("paid",Condition.Operator.BETWEEN,List.of(100L,10000L));
+        var policy=ratio(5,"CNY",2);
+        var valid=new CampaignConfig(TYPE,null,2,T,T.plusSeconds(60),SCHEMA,condition,List.of(),policy,BINDING);
+        var a=app(T,BINDING);
+        a.createDraft("a",valid,"ops","draft");
+        a.publish("a",1,"ops","publish");
+        assertEquals(valid,repo().find("a").orElseThrow().revisions().getFirst().config());
+        var different=new EventSchema(TYPE,2,"payments",SCHEMA.fields());
+        var invalid=new CampaignConfig(TYPE,null,2,T,T.plusSeconds(60),different,condition,List.of(),policy,BINDING);
+        var c=new Campaign("new");
+        c.saveDraft(invalid,0,T);
+        assertTrue(c.previewPublication(1,T).problems().contains("PAYMENT_RULE_SCHEMA_MISMATCH"));
+    }
+
     @Test void oldFixedJournalUpgradesWithoutRewriting() throws Exception {
         var a=app(T);
         var old=new CampaignConfig(TYPE,100L,2,T,T.plusSeconds(60));

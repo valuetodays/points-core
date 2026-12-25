@@ -53,3 +53,11 @@
 - 13 项 Java 测试 + 10 项独立 JSON 场景先 RED 再 GREEN，覆盖精确固定/比例、上限和门槛、整除方向、零结果、跨 scale、币种/精度不符、缺失/无效输入、Long.MAX_VALUE 及超范围；[RED #192](https://github.com/valuetodays/points-core/actions/runs/51773846648) 原 433 通过、新增 23 预期失败（6 failures、17 errors，零跳过）。
 
 - [GREEN Push #193](https://github.com/valuetodays/points-core/actions/runs/51773974311) / [GREEN PR #194](https://github.com/valuetodays/points-core/actions/runs/51773978301) 均实测 456/456，零失败、错误、跳过。另追加 2 个独立 JSON 精确长整数回归（Long.MAX_VALUE 原样与超范围中间数封顶）；最终合并及 Main CI 见 [PR #36](https://github.com/valuetodays/points-core/pull/36) 及 Issue #20。
+
+## B2 活动奖励配置与可信实付绑定（草稿，待所有者决策）
+
+- 兼容原有 CampaignConfig 固定奖励字段与构造；比例奖励用 RewardPolicy.Proportional 及 PaymentFactBinding 完整快照，禁止固定/比例同时配置、缺失映射、积分 scale 不符、事件类型不符；条件与比例奖励共存时要求同一完整事件 schema。支付币种与金额 scale 在活动内保持固定（DEC-48）。
+- PaymentFactBinding 明确绑定已注册可信事件 schema 的三个不同必需属性：实付最小单位 INTEGER、币种 TEXT、金额精度 INTEGER。独立的可信支付注册表须与已有事件注册表精确一致；普通类型注册并不等于支付语义授权，运营不能替换字段角色。纯评估器读取调用者选定的发布版本与经可信应用边界验证的事件/schema，拒绝错误类型、缺失字段、币种或精度不符，不读取购买基础积分。该评估不认证外部付款、不重新匹配资格、不占用或发放。
+- 新增可空 reward_json（version=1），保留旧固定字段、兼容历史；SQLite BEGIN IMMEDIATE 添加列，严格结构/键/整数校验、非草稿不得携带配置，原子追加及重开历史。未完成/不一致的草稿可以预览拒绝，不能发布。
+- 待所有者确认：首次发布后是否允许固定奖励和比例奖励互相切换。推荐仅允许调整同一类型的数量或比例、门槛、上限；暂时草稿分支对类型切换拒绝，未确认前不得作为正式业务决议合并。其他规则按 DEC-48。
+- [RED #198](https://github.com/valuetodays/points-core/actions/runs/51778005789) 原 458 通过，14 项预期失败（10 failures、4 errors、零跳过）；[GREEN Push #199](https://github.com/valuetodays/points-core/actions/runs/51778165541) / [PR #200](https://github.com/valuetodays/points-core/actions/runs/51778170329) 均实测 472/472，零失败、错误、跳过。随后追加 2 项真实授权事件校验与条件/支付同 schema 回归，最终验收待类型变更决策。见草稿 [PR #37](https://github.com/valuetodays/points-core/pull/37)。
