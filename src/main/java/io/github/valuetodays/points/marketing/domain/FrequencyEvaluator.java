@@ -1,11 +1,42 @@
 package io.github.valuetodays.points.marketing.domain;
 
+import java.util.HashSet;
 import java.util.List;
 
 /** Advisory assessment from trusted history; atomic reservation is a later stage. */
 public final class FrequencyEvaluator {
     public FrequencyAssessment assess(String campaignId, BusinessEvent candidate, FrequencyPolicy policy,
                                       List<FrequencyParticipation> history) {
-        throw new UnsupportedOperationException("MKT-03A1 RED");
+        if (FrequencyParticipation.blank(campaignId) || candidate == null
+                || FrequencyParticipation.blank(candidate.beneficiaryId())
+                || !FrequencyParticipation.validFact(candidate.fact()) || policy == null) {
+            throw new EventException("INVALID_FREQUENCY_CANDIDATE");
+        }
+        if (history == null) {
+            throw new EventException("INVALID_FREQUENCY_HISTORY");
+        }
+        var bucket = policy.bucketStart(candidate.occurredAt());
+        var seen = new HashSet<BusinessEvent.FactIdentity>();
+        long used = 0;
+        for (var entry : history) {
+            if (entry == null) {
+                throw new EventException("INVALID_FREQUENCY_HISTORY");
+            }
+            if (!campaignId.equals(entry.campaignId()) || !candidate.beneficiaryId().equals(entry.beneficiaryId())) {
+                continue;
+            }
+            if (candidate.fact().equals(entry.fact())) {
+                // Existing facts must use their original persisted reward decision, not recompute.
+                throw new EventException("FREQUENCY_FACT_ALREADY_RECORDED");
+            }
+            if (!seen.add(entry.fact())) {
+                throw new EventException("DUPLICATE_FREQUENCY_FACT");
+            }
+            if (entry.state() != FrequencyParticipation.State.FAILED_FINAL
+                    && bucket.equals(policy.bucketStart(entry.occurredAt()))) {
+                used = Math.incrementExact(used);
+            }
+        }
+        return new FrequencyAssessment(policy.period(),bucket,used,policy.maximum());
     }
 }
