@@ -116,3 +116,11 @@ given 恰含 nature、source（domain/type/reference）、purposes（null 不限
 ## MKT-03C2 reward.select
 
 given.candidates 为已符合资格且同一事实/受益人的候选数组；每项恰含 campaign（稳定活动 ID 非空文本）、group（null 显式叠加或非空互斥组文本）、priority（signed 32-bit 整数）。夹具固定 fact=payments/fact 与 beneficiary=beneficiary。then.selected 为所选活动 ID 数组：每组最大优先级胜、同优先级 ID 自然序（UTF-16 code unit）升序胜；不同组和显式叠加独立；结果按 ID 升序。Java 测试另验证混合事实/受益人和重复活动拒绝。不判定资格、不占用预算、不生成实际交易。
+
+
+## MKT-03D2 reward.plan
+
+使用真实 SQLite 活动发布、可信事件首次受理资格、重开历史，再进行纯候选计划。夹具固定 payment.confirmed v1 / payments，paid、currency、scale、first 为必需属性；支付 CNY scale=2，目标积分 scale=2；活动时间 2026-12-25T00:00:00Z 起 120 秒、事件 +10s、首收 +20s。given 恰含 paid（整数最小金额单位）、first（布尔）、campaigns、occupied、edit。
+- campaigns 每项 id、fixed（最小积分单位或 null）、ratio（每整币种单位整积分比例分子，分母固定 2，或 null）、minimum、cap（可空）、firstOnly、once、group（null 显式叠加）、priority、relativeDays（可空）、fixedExpiry（可空）。性质 gift、来源 marketing/campaign/id、限定 video；先发布，再首次受理。比例实付绑定为受信任注册映射，不读取购买基础积分。
+- occupied 每项 id、state；同 beneficiary 的既往独立事实，发生 +1s；纯历史夹具而非真实占用。edit 为 null 或 {id,units}，在首收后 +25s 编辑固定数量并发布；计划读取原资格记录中的发生时发布版本。
+- then.result 为所选活动按 ID 排序、逗号连接的 id@revision:units:scale:expiry:sourceReference:purposes，expiry 为绝对截止或 PERMANENT；用途按自然序以 + 连接，空字符串表示无奖励，或稳定错误码。先已有时效/条件资格、频控、精确计算和正量筛选，再互斥选择及胜者期限固化；不返回候补，不写计划、预算、次数、核心交易。非法/到期胜者拒绝此次纯计算；MKT-04 负责真实原子计划和逐项状态。
