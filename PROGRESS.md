@@ -212,3 +212,7 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-06C — 只读对账及阶段验收
 
 基线 [Main #282](https://github.com/valuetodays/points-core/actions/runs/51813574628) 639/639，PR #53 合并 main 0a79c2763047578cb69f57e9e5a72a37bd5ae486。5 Java + 2 独立 JSON：[RED #284](https://github.com/valuetodays/points-core/actions/runs/51815035110) 646 项、639 原通过、7 预期不通过（2 failures、5 errors、0 skipped）；[GREEN #285](https://github.com/valuetodays/points-core/actions/runs/51815179620) 646/646，零失败、错误、跳过，Maven 26.195s；追加 4 Java 回归。单笔原奖励只读交叉核查真实 core grant/revoke 回执与原批次累计撤销；异常不修复、不变更预算/次数/核心余额。提前纠错错误账户、缺失/矛盾回执、未记账核心提交、外部撤销差额可报告。正式[验收矩阵](docs/acceptance/marketing-mkt-06.md) 覆盖 S063～72 已确认场景及证明边界；全库自动扫描、跨库原子快照不在本批。最终 PR/Main CI 见 PR / Issue #20。核心生产代码不变，下一阶段 MKT-07 综合验收与运营契约核查。
+
+## MKT-07 — 运营应用契约与营销整体功能验收
+
+基线 PR #54，main `5b80d1d210c316923bad0453f99a0bcfd42cf939`，[Main #288](https://github.com/valuetodays/points-core/actions/runs/51815590882) 650/650。新增 2 Java + 1 独立 JSON：[RED #290](https://github.com/valuetodays/points-core/actions/runs/51817853224) 新查询接口缺失导致预期 testCompile 失败；[GREEN #291](https://github.com/valuetodays/points-core/actions/runs/51818003473) 653/653，零失败、错误、跳过，Maven 27.318s。已发布活动 READ 授权的只读奖励状态及预算汇总，跨版本、精确最小单位、全部五种选择状态、成功撤销不释放预算，独立于核心余额。正式[实施记录](docs/experiments/MKT-07.md)及[整体验收](docs/acceptance/marketing-mkt-07.md)串联 S001～72、DEC-43～57 已确认范围。对比 MKT-00 基线积分核心生产 Java 未改变，原核心测试与场景保留。最终 PR/Main CI 见对应 PR 与 Issue #20；通过后结束本次营销阶段功能验收，不宣称生产就绪，不自动进入 UI/邀请关系等未确认阶段。

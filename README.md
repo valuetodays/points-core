@@ -11,6 +11,7 @@ DDD + BDD + TDD；业务规范与语言无关的 JSON 场景先行，领域层�
 - [研发进度](PROGRESS.md)
 - [协作与研发纪律](AGENTS.md)
 - [V0.1 阶段性验收](docs/acceptance/core-v0.1.md)
+- [营销 MKT-00～07 功能验收](docs/acceptance/marketing-mkt-07.md)
 - [外部业务接入指南](docs/design/core-integration-v0.1.md)
 - [领域设计草案](docs/design/core-domain-v0.1.md)
 - [决策记录](docs/decisions/0001-baseline.md)
