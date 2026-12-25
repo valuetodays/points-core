@@ -1,5 +1,6 @@
 package io.github.valuetodays.points.application.port;
 
+import io.github.valuetodays.points.application.AccountLifecycle;
 import io.github.valuetodays.points.application.ConsumptionReceipt;
 import io.github.valuetodays.points.application.Correction;
 import io.github.valuetodays.points.application.ExpirationReceipt;
@@ -15,6 +16,8 @@ import java.util.function.Function;
 public interface GrantStore {
     interface Read {
         Optional<PointsAccount> account(String id);
+        Optional<AccountLifecycle.OpenReceipt> accountOpen(String caller, String requestId);
+        Optional<AccountLifecycle.OpenReceipt> accountOpening(String accountId);
         Ledger.Facts ledgerFacts(String accountId);
         Optional<GrantReceipt> grant(String caller, String requestId);
         List<AssetView> lifecycleAssets(String accountId);
@@ -30,6 +33,7 @@ public interface GrantStore {
     }
 
     interface Write extends Read {
+        void appendAccountOpen(AccountLifecycle.OpenReceipt receipt);
         void append(GrantReceipt receipt);
         void appendExpiration(ExpirationReceipt receipt);
         void appendConsumption(ConsumptionReceipt receipt, DeductionPolicy policy);
