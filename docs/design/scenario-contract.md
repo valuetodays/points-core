@@ -160,3 +160,7 @@ given.budget 为 null 或非负整数，given.steps 为按序操作。夹具固�
 ## MKT-05B2 reward.fulfill 安全过期终止
 
 沿用 MKT-05A/B1 夹具。given 可选 expirySeconds（Epoch 起绝对截止秒，未指定为永久），步骤可选 atSeconds 作为该步可信营销及核心时钟（默认 Epoch）。新增 terminate（含 fact，由真实终止入口执行），then.results 返回 FAILED_FINAL、SUCCEEDED 或稳定错误码 REWARD_NOT_EXPIRED / REWARD_EXECUTION_IN_PROGRESS / REWARD_TERMINATION_UNPROVEN 等。未领取或已返回失败且可证明无活跃执行时先持久封闭后续提交，再查询真实 core，确认未发才释放；claim 夹具留下活跃执行证明不得终止。通过重开、原状态、原请求与真实核心余额/批次核对，不以任意时间超时或空查询作为终止证据。
+
+## MKT-05C reward.business
+
+given.profile 为 registration/recharge/invitation（三个明确测试夹具，不是生产统一配置），given.steps 为顺序操作。T=2026-12-25T00:00:00Z、固定积分 scale=2，步骤可选 at（T 后秒数），默认上一时点 +1s，不允许时钟回退；事件发生固定 T。每步重开独立真实营销和核心 SQLite。open 含 account、beneficiary；receive 含 message、fact、account、beneficiary、可选 source（默认 profile，错误来源拒绝），充值另含 paid 最小单位/currency/first，邀请另含 invitation/role。base 含 fact、account、units，夹具独立购买域 caller/source 发放而非营销；fulfill/recover 含 fact；balance/audit 含 account；eligible 含 account、purpose。then.results 按序返回 OPEN、disposition:EMPTY 或 disposition:state:units、BASE:units、GRANT:account:units:原绝对截止或 PERMANENT、BALANCE:units:批次数量、ELIGIBLE:units、AUDIT:status:核心交易数，或稳定业务错误码。真实回执与冻结原请求精确相等，同事实回执完全相同。各 profile 的具体活动条款与证据见 MKT-05 验收。邀请两个不同事实仅表示上游可信受益人输入，不替代邀请关系认证。

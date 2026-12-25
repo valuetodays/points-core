@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-business-invitation",
+  "description": "End-to-end real marketing and core business acceptance",
+  "given": {
+    "profile": "invitation",
+    "steps": [
+      {
+        "op": "open",
+        "account": "inviter",
+        "beneficiary": "inviter"
+      },
+      {
+        "op": "receive",
+        "message": "m1",
+        "fact": "invite-7:inviter",
+        "account": "inviter",
+        "beneficiary": "inviter",
+        "invitation": "invite-7",
+        "role": "inviter"
+      },
+      {
+        "op": "receive",
+        "message": "m2",
+        "fact": "invite-7:invitee",
+        "account": "invitee",
+        "beneficiary": "invitee",
+        "invitation": "invite-7",
+        "role": "invitee"
+      },
+      {
+        "op": "fulfill",
+        "fact": "invite-7:inviter"
+      },
+      {
+        "op": "fulfill",
+        "fact": "invite-7:invitee"
+      },
+      {
+        "op": "recover",
+        "fact": "invite-7:inviter"
+      },
+      {
+        "op": "balance",
+        "account": "inviter"
+      },
+      {
+        "op": "receive",
+        "message": "alias",
+        "fact": "invite-7:invitee",
+        "account": "invitee",
+        "beneficiary": "invitee",
+        "invitation": "invite-7",
+        "role": "invitee"
+      },
+      {
+        "op": "open",
+        "account": "invitee",
+        "beneficiary": "invitee"
+      },
+      {
+        "op": "recover",
+        "fact": "invite-7:invitee"
+      },
+      {
+        "op": "recover",
+        "fact": "invite-7:inviter"
+      },
+      {
+        "op": "balance",
+        "account": "inviter"
+      },
+      {
+        "op": "balance",
+        "account": "invitee"
+      },
+      {
+        "op": "audit",
+        "account": "inviter"
+      },
+      {
+        "op": "audit",
+        "account": "invitee"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.business"
+  },
+  "then": {
+    "results": [
+      "OPEN",
+      "RECEIVED:PENDING:100",
+      "RECEIVED:PENDING:100",
+      "GRANT:inviter:100:PERMANENT",
+      "ACCOUNT_NOT_FOUND",
+      "GRANT:inviter:100:PERMANENT",
+      "BALANCE:100:1",
+      "FACT_REPLAY:UNKNOWN:100",
+      "OPEN",
+      "GRANT:invitee:100:PERMANENT",
+      "GRANT:inviter:100:PERMANENT",
+      "BALANCE:100:1",
+      "BALANCE:100:1",
+      "AUDIT:PASS:1",
+      "AUDIT:PASS:1"
+    ]
+  }
+}
