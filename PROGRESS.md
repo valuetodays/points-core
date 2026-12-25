@@ -202,3 +202,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-06B1 — 全额原奖励撤销与不足待协调
 
 基线 [Main #270](https://github.com/valuetodays/points-core/actions/runs/51809938666) 620/620，PR #51 合并 main 1730291aa64aa70202bd80a7ef93cf4ee1967e16。[实施计划](docs/experiments/MKT-06.md)。4 Java + 3 独立 JSON：[RED #272](https://github.com/valuetodays/points-core/actions/runs/51810962485) 627 项，620 原通过、7 预期不通过（4 failures、3 errors、0 skipped）；[GREEN #273](https://github.com/valuetodays/points-core/actions/runs/51811096187) 627/627，零失败、错误、跳过，Maven 21.818s。追加 3 Java 边界回归。用真实原核心 grant/batch/数量执行全额撤销，原请求固定、真实成功回执存储；不足保存原批次状态分量且不自动部分、不扣其他批次、不释放冻结、不产生负债。成功不恢复原活动预算/次数；B2 才明确部分授权和剩余责任，C 对账及阶段验收。最终 PR/Main CI 见对应 PR / Issue #20。核心生产代码不变。
+
+
+## MKT-06B2 — 明确授权部分撤销与剩余责任
+
+基线 [Main #276](https://github.com/valuetodays/points-core/actions/runs/51811460486) 630/630，PR #52 合并 main 81fb320d894ba0c70ea7d8c17775dcf3418eb05e。[实施计划](docs/experiments/MKT-06.md)。4 Java + 2 独立 JSON：[RED #278](https://github.com/valuetodays/points-core/actions/runs/51813078772) 636 项，630 原通过、6 预期不通过（4 failures、2 errors、0 skipped）；[GREEN #279](https://github.com/valuetodays/points-core/actions/runs/51813252079) 636/636，零失败、错误、跳过，Maven 24.577s。追加 3 Java 边界回归。通过已记录全额不足后独立可信授权（精确量、原因和身份）执行真实原批次部分撤销；不可改量/自动缩减/超额，不重做成功授权，保存已确认累计与剩余责任，预算/次数仍占用。最终 PR/Main CI 见 PR / Issue #20。授权不冻结积分，未确认核心回执不计入营销已撤金额；C 做实际对账、异常与阶段验收。核心生产代码不变。

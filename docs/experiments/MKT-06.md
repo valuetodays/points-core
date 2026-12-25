@@ -26,3 +26,13 @@
 - 成功保存真实 core revoke receipt ID，状态 REVOKED；原发放 SUCCEEDED（历史核心回执不改）、活动预算及频次继续计入。营销写回失败后仅以相同原撤销请求查找或重放，验证回执原请求及实际效果；已记录成功但核心回执缺失则明确报错。成功不被并发不足结果覆盖。SQLite 保存的是最新不足快照或最终成功引用，而非每次尝试历史；调用者可显式再次核查全额撤销，若合法退款/释放使原批次全额可撤才会成功。不引入自动扫描/重试或审批引擎。
 - B1 不接受部分数量、部分授权或撤销其他资产。B2 专门处理部分授权和剩余责任；C 做营销对账及阶段验收。
 - [RED #272](https://github.com/valuetodays/points-core/actions/runs/51810962485) 627 项，620 原通过、7 预期不通过（4 failures、3 errors、0 skipped）；[GREEN #273](https://github.com/valuetodays/points-core/actions/runs/51811096187) 627/627，零失败、错误、跳过，Maven 21.818s。再补 3 Java 边界回归，最终 PR/Main CI 见 PR 与 Issue #20。无积分核心生产代码修改。
+
+
+## B2：明确授权部分撤销与剩余责任
+
+基线 [Main #276](https://github.com/valuetodays/points-core/actions/runs/51811460486) 630/630，main `81fb320d894ba0c70ea7d8c17775dcf3418eb05e`。DEC-28～30、DEC-51、DEC-53；S068、S070 部分路径，S069 的基础重放。
+
+- 仅在原奖励已发、可信纠错存在且已记录 B1 全额不足后，受信任适配器可提交独立事实 `reward.correction.partial-authorized` v1 / `reward-partial-authorization`。显式 originalDomain、originalFact、campaign、正整数 units、匹配 scale、非空 reason；事件 subjectId 为授权主体，source 为经过现有授权端口校验的来源，受益人和账户必须匹配原奖励。适配器负责识别真实授权及权限，不能以普通业务事件或任意客户端标志冒充；本轮不实现运营审批 UI。单次部分数量严格小于原发放数量，且不超过营销已确认剩余责任。收件、消息别名、授权数量和关联同一事务，原授权事实不允许覆盖；不同合法授权独立执行。
+- 授权不占用或冻结积分，允许存在多个未执行授权。实际提交使用原 caller/account/grant/batch、精确授权量及稳定 `revoke-partial:v1:` 加长度前缀授权事实身份，SourceRef 引用授权事实；先查询同键真实撤销回执，已记录成功但核心回执缺失拒绝。核心不足整笔拒绝，返回真实结构化异常，不自动缩减、追扣其他资产、退款、释放冻结或改用新授权。未获成功回执的授权仍未确认执行，可显式以原身份重试；不主动扫描或重试。
+- 成功保存每条授权唯一核心回执 ID，原受理/发放/预算/频次保持不变。responsibility 查询为原奖励数量、营销已确认撤销量（全额成功或累计各成功部分回执，不重复计数）、剩余责任；它不是可撤余额，也不把尚未持久化的核心提交冒充已确认。写回失败可通过原授权回执恢复；营销与核心差异及全量异常对账留 C。B1 的全额不足快照为历史观测，并非实时责任；部分成功后不再用原 full 请求尝试新的数量，剩余部分必须明确授权。既有 full 成功回执仍可查。
+- [RED #278](https://github.com/valuetodays/points-core/actions/runs/51813078772) 636 项，630 原通过、6 预期不通过（4 failures、2 errors、0 skipped）；[GREEN #279](https://github.com/valuetodays/points-core/actions/runs/51813252079) 636/636，零失败、错误、跳过，Maven 24.577s。追加 3 Java 边界回归，最终 PR/Main CI 见 PR 及 Issue #20。原核心生产代码不变。

@@ -174,3 +174,8 @@ given.profile 为 registration/recharge/invitation（三个明确测试夹具，
 ## MKT-06B1 reward.fulfill 全额原批次撤销
 
 沿用 MKT-05/MKT-06A 的真实 SQLite 夹具、统一活动 a。consume 步骤含 message、fact、account、units（正整数最小单位），使用独立 usage caller 消费；返回 CONSUMED。revokeFull 含 fact，调用已保存可信纠错对应的原发放撤销入口；返回 REVOKED:原数量 或 WAIT_COORDINATION:原数量:该次真正可撤数量，或稳定错误码（如 CORRECTION_NOT_FOUND、REWARD_NOT_GRANTED）。不足不自动撤销任何份额，真实核心余额/批次、原发放状态及预算继续计入；Java 另核查原批次数量分量、写回故障恢复及 ONCE 频控。不接受部分授权，本批没有补偿或退款自动化。
+
+
+## MKT-06B2 reward.fulfill 授权部分撤销
+
+沿用真实独立 SQLite、活动 a、注册事实与 100 最小单位奖励。authorizePartial 步骤含 message、authorization（独立授权事实 ID）、fact（原注册事实）、account、units（正整数最小单位），可选 source（默认 operator），固定 scale=0、授权主体 operator-1 与非空 reason；返回收件 disposition 或稳定错误码。revokePartial 含 authorization，执行确切已批准数量，返回 PARTIAL:units 或核心/营销错误码；重复同授权不得重复扣回。responsibility 含 fact，返回 RESPONSIBILITY:original:confirmedRevoked:remaining，营销已确认累计，不等于可撤余额。通过真实核心余额、扣回不足、不重复、责任数和数据库重开验证；Java 另核查多个授权并发、回执丢写恢复及非可信/错误关联拒绝。未实现自动补偿、审批流程、核心跨域异常对账。
