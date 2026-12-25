@@ -118,3 +118,7 @@
 - EXP-08 的八项业务接入用例全部改为 `AccountService.open` 正式开户，并验证原请求重放、当前账户及无积分流水，不再由外部调用基础设施夹具开户。业务测试仍仅模拟活动、邀请、会员、团队、充值、计费用法，不实现外部业务规则或权限。
 - [CI #77](https://github.com/valuetodays/points-core/actions/runs/51730008570) 实测 260/260（新增 3 项、原外部 8 项均通过），零失败、错误、跳过，Maven 16.717 秒；提交 `e50dd7e0b0a11c692de7bf9a6b2a79174e719774`。此前文档 [CI #76](https://github.com/valuetodays/points-core/actions/runs/51729371469) 257/257。
 - 仍未覆盖生产数据迁移、旧版程序回滚后对新生命周期状态的理解、跨进程/跨节点压力及长期容量、可靠事件投递、外部权限与退款最终性；旧版兼容是指新版读取旧库，不允许旧程序绕过已产生的新账户状态。EXP-09E 通过功能验收，待 PR 与 main CI。
+
+## 最终合并与验收
+
+[Push CI #78](https://github.com/valuetodays/points-core/actions/runs/51730164909)、[PR CI #79](https://github.com/valuetodays/points-core/actions/runs/51730168718) 均 260/260。PR #18 已合并 main `17d34e549c218dbb93e4587865bcdf3799ad936d`；[Main CI #80](https://github.com/valuetodays/points-core/actions/runs/51730277227) 实测 260/260，零失败、错误、跳过，Maven 14.784 秒；Issue #17 已关闭。EXP-09A～E 完成；未覆盖边界不变。
