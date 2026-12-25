@@ -76,6 +76,10 @@ final class ScenarioRunner {
 
     static void execute(Scenario scenario, Path db) throws Exception {
         String action = scenario.when().get("action").asText();
+        if ("campaign.window".equals(action)) {
+            CampaignScenarios.execute(scenario);
+            return;
+        }
         if ("reservation.sequence".equals(action) || "correction.sequence".equals(action) || "ledger.sequence".equals(action)) {
             ReservationScenarios.execute(scenario, db);
             return;
