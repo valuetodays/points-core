@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-02B-end",
+  "description": "Campaign historical match: end",
+  "given": {
+    "campaigns": [
+      {
+        "id": "natural",
+        "operations": [
+          {
+            "op": "publish",
+            "at": "2026-12-25T00:00:00Z",
+            "type": "payment.confirmed",
+            "units": 100,
+            "start": "2026-12-25T00:00:10Z",
+            "end": "2026-12-25T00:00:40Z"
+          }
+        ]
+      },
+      {
+        "id": "explicit",
+        "operations": [
+          {
+            "op": "publish",
+            "at": "2026-12-25T00:00:00Z",
+            "type": "payment.confirmed",
+            "units": 100,
+            "start": "2026-12-25T00:00:10Z",
+            "end": "2026-12-25T00:01:40Z"
+          },
+          {
+            "op": "end",
+            "at": "2026-12-25T00:00:40Z"
+          }
+        ]
+      },
+      {
+        "id": "open",
+        "operations": [
+          {
+            "op": "publish",
+            "at": "2026-12-25T00:00:00Z",
+            "type": "payment.confirmed",
+            "units": 100,
+            "start": "2026-12-25T00:00:10Z",
+            "end": "2026-12-25T00:01:40Z"
+          }
+        ]
+      }
+    ],
+    "event": {
+      "type": "payment.confirmed",
+      "occurredAt": "2026-12-25T00:00:20Z",
+      "receivedAt": "2026-12-25T00:00:40Z"
+    }
+  },
+  "when": {
+    "action": "campaign.match"
+  },
+  "then": {
+    "results": [
+      "explicit:RECEIPT_NOT_ACTIVE:1:ACTIVE:ENDED",
+      "natural:RECEIPT_NOT_ACTIVE:1:ACTIVE:ENDED",
+      "open:MATCHED:1:ACTIVE:ACTIVE"
+    ]
+  }
+}
