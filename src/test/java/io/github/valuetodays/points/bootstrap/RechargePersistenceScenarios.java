@@ -1,6 +1,11 @@
 package io.github.valuetodays.points.bootstrap;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.github.valuetodays.points.application.AccountService;
+import io.github.valuetodays.points.application.AccountLifecycle;
+import io.github.valuetodays.points.infrastructure.SqliteGrantStore;
+import io.github.valuetodays.points.domain.SourceRef;
+import io.github.valuetodays.points.recharge.application.RechargeAuthorization;
 import io.github.valuetodays.points.domain.OwnerRef;
 import io.github.valuetodays.points.domain.Quantity;
 import io.github.valuetodays.points.recharge.domain.*;
@@ -46,10 +51,21 @@ final class RechargePersistenceScenarios {
         var actual = new ArrayList<String>();
         var expected = new ArrayList<String>();
         scenario.then().get("results").forEach(n -> expected.add(string(n)));
+        var coreDb=db.resolveSibling(db.getFileName()+"-core.db");
+        var accounts=new AccountService(new SqliteGrantStore(coreDb),Clock.fixed(Instant.EPOCH,ZoneOffset.UTC));
+        accounts.open(new AccountLifecycle.Open("fixture","open-a","a",new OwnerRef("user","u"),0,
+                new SourceRef("test","fixture","recharge")));
+        var policy=new RechargeAuthorization() {
+            @Override public boolean managePackage(String caller,String id) { return "ops".equals(caller); }
+            @Override public boolean order(String caller,String id,OwnerRef owner,String account,OrderAction action) {
+                return "app".equals(caller);
+            }
+        };
         for (var step:scenario.given().get("steps")) {
             var now = Instant.EPOCH.plusSeconds(integer(step.get("at")));
             var service = new RechargeService(new SqliteRechargeRepository(db),"CNY",2,
-                    Duration.ofMinutes(30),Clock.fixed(now,ZoneOffset.UTC));
+                    Duration.ofMinutes(30),Clock.fixed(now,ZoneOffset.UTC),
+                    new AccountService(new SqliteGrantStore(coreDb),Clock.fixed(now,ZoneOffset.UTC)),policy);
             try {
                 switch (string(step.get("op"))) {
                     case "package" -> {
@@ -76,11 +92,11 @@ final class RechargePersistenceScenarios {
                     }
                     case "cancel" -> {
                         fields(step,"op","at","order");
-                        actual.add(format(service.cancelOrder(string(step.get("order"))),now));
+                        actual.add(format(service.cancelOrder("app",string(step.get("order"))),now));
                     }
                     case "read" -> {
                         fields(step,"op","at","order");
-                        actual.add(format(service.order(string(step.get("order"))),now));
+                        actual.add(format(service.order("app",string(step.get("order"))),now));
                     }
                     default -> throw new IllegalArgumentException("Unknown operation");
                 }

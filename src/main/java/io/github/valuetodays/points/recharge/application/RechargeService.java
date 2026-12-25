@@ -1,5 +1,7 @@
 package io.github.valuetodays.points.recharge.application;
 
+import io.github.valuetodays.points.application.AccountService;
+import io.github.valuetodays.points.domain.DomainException;
 import io.github.valuetodays.points.domain.OwnerRef;
 import io.github.valuetodays.points.domain.Quantity;
 import io.github.valuetodays.points.recharge.domain.*;
@@ -10,8 +12,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
 /**
- * Internal trusted application commands. Actual caller/owner authorization and account
- * verification are the RCH-01C boundary; this class is not an external API.
+ * Internal trusted application commands. All callers must be supplied by an authenticated
+ * adapter; policy and the core account service are mandatory dependencies.
  */
 public final class RechargeService {
     private final RechargeRepository repository;
@@ -19,8 +21,11 @@ public final class RechargeService {
     private final int moneyScale;
     private final Duration validity;
     private final Clock clock;
+    private final AccountService accounts;
+    private final RechargeAuthorization authorization;
 
-    public RechargeService(RechargeRepository repository,String currency,int moneyScale,Duration validity,Clock clock) {
+    public RechargeService(RechargeRepository repository,String currency,int moneyScale,Duration validity,Clock clock,
+                           AccountService accounts,RechargeAuthorization authorization) {
         this.repository = Objects.requireNonNull(repository);
         new Money(currency,1,moneyScale);
         this.currency = currency;
@@ -30,6 +35,8 @@ public final class RechargeService {
         }
         this.validity = validity;
         this.clock = Objects.requireNonNull(clock);
+        this.accounts = Objects.requireNonNull(accounts);
+        this.authorization = Objects.requireNonNull(authorization);
     }
 
     private Instant now() {
@@ -51,6 +58,7 @@ public final class RechargeService {
     private RechargePackage changePackage(String caller,String request,String kind,String id,
                                           Money price,Quantity points,Boolean enabled) {
         requireIdentity(caller,request,id);
+        requireManagement(caller,id);
         return repository.write(tx -> {
             var prior = tx.packageOperation(caller,request);
             if (prior.isPresent()) {
@@ -88,6 +96,7 @@ public final class RechargeService {
         if (beneficiary == null) {
             throw new RechargeException("INVALID_IDENTITY");
         }
+        requireOrder(caller,id,beneficiary,accountId,RechargeAuthorization.OrderAction.CREATE);
         return repository.write(tx -> {
             var prior = tx.orderByRequest(caller,request);
             if (prior.isPresent()) {
@@ -104,15 +113,17 @@ public final class RechargeService {
             var offer = tx.packageById(packageId).orElseThrow(() -> new RechargeException("PACKAGE_NOT_FOUND"));
             offer.price().requireUnit(currency,moneyScale);
             var order = RechargeOrder.create(id,offer,beneficiary,accountId,now(),validity);
+            verifyAccount(order);
             tx.insertOrder(caller,request,order);
             return order;
         });
     }
 
-    public RechargeOrder cancelOrder(String id) {
-        requireIdentity(id);
+    public RechargeOrder cancelOrder(String caller,String id) {
+        requireIdentity(caller,id);
         return repository.write(tx -> {
             var old = tx.orderById(id).orElseThrow(() -> new RechargeException("ORDER_NOT_FOUND"));
+            requireOrder(caller,id,old.beneficiary(),old.accountId(),RechargeAuthorization.OrderAction.CANCEL);
             var result = old.cancel(now());
             if (!result.equals(old)) {
                 tx.cancelOrder(result);
@@ -121,14 +132,47 @@ public final class RechargeService {
         });
     }
 
-    public RechargePackage packageById(String id) {
-        requireIdentity(id);
+    public RechargePackage packageById(String caller,String id) {
+        requireIdentity(caller,id);
+        requireManagement(caller,id);
         return repository.read(tx -> tx.packageById(id).orElseThrow(() -> new RechargeException("PACKAGE_NOT_FOUND")));
     }
 
-    public RechargeOrder order(String id) {
-        requireIdentity(id);
-        return repository.read(tx -> tx.orderById(id).orElseThrow(() -> new RechargeException("ORDER_NOT_FOUND")));
+    public RechargeOrder order(String caller,String id) {
+        requireIdentity(caller,id);
+        return repository.read(tx -> {
+            var order = tx.orderById(id).orElseThrow(() -> new RechargeException("ORDER_NOT_FOUND"));
+            requireOrder(caller,id,order.beneficiary(),order.accountId(),RechargeAuthorization.OrderAction.READ);
+            return order;
+        });
+    }
+
+    private void verifyAccount(RechargeOrder order) {
+        try {
+            var account = accounts.account(order.accountId()).account();
+            if (!account.owner().equals(order.beneficiary())) {
+                throw new RechargeException("ACCOUNT_OWNER_MISMATCH");
+            }
+            account.status().requireNewWork();
+            if (account.scale() != order.points().scale()) {
+                throw new RechargeException("UNIT_MISMATCH");
+            }
+        } catch (DomainException ex) {
+            throw new RechargeException(ex.code());
+        }
+    }
+
+    private void requireManagement(String caller,String id) {
+        if (!authorization.managePackage(caller,id)) {
+            throw new RechargeException("RECHARGE_FORBIDDEN");
+        }
+    }
+
+    private void requireOrder(String caller,String id,OwnerRef beneficiary,String accountId,
+                              RechargeAuthorization.OrderAction action) {
+        if (!authorization.order(caller,id,beneficiary,accountId,action)) {
+            throw new RechargeException("RECHARGE_FORBIDDEN");
+        }
     }
 
     private static void requireIdentity(String... values) {

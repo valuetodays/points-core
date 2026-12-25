@@ -2,6 +2,10 @@ package io.github.valuetodays.points.recharge.application;
 
 import io.github.valuetodays.points.recharge.domain.*;
 import io.github.valuetodays.points.recharge.infrastructure.SqliteRechargeRepository;
+import io.github.valuetodays.points.application.AccountLifecycle;
+import io.github.valuetodays.points.application.AccountService;
+import io.github.valuetodays.points.infrastructure.SqliteGrantStore;
+import io.github.valuetodays.points.domain.SourceRef;
 import io.github.valuetodays.points.domain.OwnerRef;
 import io.github.valuetodays.points.domain.Quantity;
 import org.junit.jupiter.api.Test;
@@ -20,14 +24,25 @@ class PersistentRechargeTest {
     private static final Quantity POINTS = new Quantity(1000, 0);
 
     private Path db() { return temp.resolve("recharge.db"); }
+    private AccountService accounts(Instant at) {
+        return new AccountService(new SqliteGrantStore(temp.resolve("core.db")),Clock.fixed(at,ZoneOffset.UTC));
+    }
     private RechargeService service(Instant at) {
         return new RechargeService(new SqliteRechargeRepository(db()), "CNY", 2,
-                Duration.ofMinutes(30), Clock.fixed(at, ZoneOffset.UTC));
+                Duration.ofMinutes(30), Clock.fixed(at, ZoneOffset.UTC),accounts(at),new RechargeAuthorization() {
+                    @Override public boolean managePackage(String caller,String id) { return "ops".equals(caller); }
+                    @Override public boolean order(String caller,String id,OwnerRef owner,String account,OrderAction action) {
+                        return "user-app".equals(caller);
+                    }
+                });
     }
     private RechargeOrder create(RechargeService s, String request, String order) {
         return s.createOrder("user-app", request, order, "p", OWNER, "a");
     }
-    private void setup() { service(T).createPackage("ops", "p1", "p", PRICE, POINTS); }
+    private void setup() {
+        accounts(T).open(new AccountLifecycle.Open("fixture","open-a","a",OWNER,0,new SourceRef("test","fixture","recharge")));
+        service(T).createPackage("ops", "p1", "p", PRICE, POINTS);
+    }
     private void sql(String statement) throws Exception {
         try (var connection = DriverManager.getConnection("jdbc:sqlite:" + db());
              var st = connection.createStatement()) {
@@ -50,8 +65,8 @@ class PersistentRechargeTest {
         var second = create(service(T.plusSeconds(1)), "q2", "o2");
         service(T).setPackageEnabled("ops","d1","p",false);
         var reopened = service(T.plusSeconds(2));
-        assertEquals(first, reopened.order("o1"));
-        assertEquals(second, reopened.order("o2"));
+        assertEquals(first, reopened.order("user-app","o1"));
+        assertEquals(second, reopened.order("user-app","o2"));
         assertEquals(PRICE, first.price());
         assertEquals(POINTS, first.points());
         assertEquals(20000, second.price().units());
@@ -66,15 +81,15 @@ class PersistentRechargeTest {
         service(T.plusSeconds(5)).setPackageEnabled("ops","d1","p",false);
         var later = service(T.plusSeconds(3600));
         assertEquals(first, create(later, "q1", "o1"));
-        assertEquals(T.plusSeconds(1800), later.order("o1").expiresAt());
-        assertEquals(RechargeOrder.Status.EXPIRED, later.order("o1").statusAt(T.plusSeconds(3600)));
+        assertEquals(T.plusSeconds(1800), later.order("user-app","o1").expiresAt());
+        assertEquals(RechargeOrder.Status.EXPIRED, later.order("user-app","o1").statusAt(T.plusSeconds(3600)));
     }
 
     @Test void cancellationAndCreationReplayKeepFirstCancellation() {
         setup();
         create(service(T),"q1","o1");
-        var cancelled = service(T.plusSeconds(12)).cancelOrder("o1");
-        assertEquals(cancelled, service(T.plusSeconds(3600)).cancelOrder("o1"));
+        var cancelled = service(T.plusSeconds(12)).cancelOrder("user-app","o1");
+        assertEquals(cancelled, service(T.plusSeconds(3600)).cancelOrder("user-app","o1"));
         assertEquals(cancelled, create(service(T.plusSeconds(3600)), "q1","o1"));
         assertEquals(T.plusSeconds(12), cancelled.cancelledAt());
     }
@@ -99,7 +114,7 @@ class PersistentRechargeTest {
         var revised = service(T).revisePackage("ops","r1","p",new Money("CNY",20000,2),POINTS);
         var disabled = service(T).setPackageEnabled("ops","d1","p",false);
         assertEquals(revised, service(T).revisePackage("ops","r1","p",new Money("CNY",20000,2),POINTS));
-        assertEquals(disabled, service(T).packageById("p"));
+        assertEquals(disabled, service(T).packageById("ops","p"));
         assertEquals("IDEMPOTENCY_CONFLICT", assertThrows(RechargeException.class,
                 () -> service(T).setPackageEnabled("ops","r1","p",true)).code());
         assertEquals("IDEMPOTENCY_CONFLICT", assertThrows(RechargeException.class,
@@ -110,7 +125,7 @@ class PersistentRechargeTest {
         setup();
         sql("CREATE TRIGGER fail_receipt BEFORE INSERT ON recharge_package_operation BEGIN SELECT RAISE(ABORT,'test fault'); END");
         assertThrows(IllegalStateException.class, () -> service(T).revisePackage("ops","r1","p",new Money("CNY",20000,2),POINTS));
-        assertEquals(PRICE, service(T).packageById("p").price());
+        assertEquals(PRICE, service(T).packageById("ops","p").price());
         assertEquals(1, count("recharge_package_operation"));
         sql("DROP TRIGGER fail_receipt");
         assertEquals(20000, service(T).revisePackage("ops","r1","p",new Money("CNY",20000,2),POINTS).price().units());

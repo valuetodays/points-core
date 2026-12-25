@@ -195,7 +195,7 @@ given 恰含 currency、moneyUnits、moneyScale、pointUnits、pointScale、step
 
 ## RCH-01B recharge.persistedOrder
 
-给定 steps 数组，每步使用独立 SQLite 实例重开数据库，可信时钟 at 为 Epoch 后绝对秒；部署固定 CNY/2、积分 scale=0、有效期 1800 秒、管理 caller=ops、创建 caller=app、套餐 p、受益人 user/u。支持 package/revise（key,money,points）、disable（key）、create（key,order,account）、cancel/read（order），均含 op,at；严格校验字段。then.results：PACKAGE:金额最小单位:积分最小单位；ENABLED:false；订单操作返回 order:金额最小单位:积分最小单位:原截止 epoch 秒:观察状态:首次取消 epoch 秒或 -；拒绝返回稳定业务错误码。重放保留整个创建快照和当前取消事实；管理重放返回原操作结果不重施。只验证独立充值存储，未调用 core、真实授权或支付。
+给定 steps 数组，每步使用独立 SQLite 实例重开数据库，可信时钟 at 为 Epoch 后绝对秒；部署固定 CNY/2、积分 scale=0、有效期 1800 秒、管理 caller=ops、创建 caller=app、套餐 p、受益人 user/u。支持 package/revise（key,money,points）、disable（key）、create（key,order,account）、cancel/read（order），均含 op,at；严格校验字段。then.results：PACKAGE:金额最小单位:积分最小单位；ENABLED:false；订单操作返回 order:金额最小单位:积分最小单位:原截止 epoch 秒:观察状态:首次取消 epoch 秒或 -；拒绝返回稳定业务错误码。重放保留整个创建快照和当前取消事实；管理重放返回原操作结果不重施。主要验证独立充值存储。RCH-01C 后夹具在独立 core SQLite 显式开立 user/u 的 a 账户、注入可信测试授权以通过正式入口；原步骤及预期不变。未实现真实认证或支付。
 
 ## RCH-01C recharge.accountGate
 
