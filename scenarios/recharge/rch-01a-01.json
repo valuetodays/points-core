@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-01A-01",
+  "description": "Old order terms remain unchanged after revision and disable",
+  "given": {
+    "currency": "CNY",
+    "moneyUnits": 10000,
+    "moneyScale": 2,
+    "pointUnits": 1000,
+    "pointScale": 0,
+    "steps": [
+      {
+        "op": "order",
+        "id": "one",
+        "at": 0
+      },
+      {
+        "op": "revise",
+        "moneyUnits": 20000,
+        "pointUnits": 800
+      },
+      {
+        "op": "order",
+        "id": "two",
+        "at": 1
+      },
+      {
+        "op": "disable"
+      },
+      {
+        "op": "order",
+        "id": "three",
+        "at": 2
+      },
+      {
+        "op": "inspect",
+        "id": "one"
+      },
+      {
+        "op": "inspect",
+        "id": "two"
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.orderLifecycle"
+  },
+  "then": {
+    "results": [
+      "PACKAGE_CREATED",
+      "ORDER:10000:1000",
+      "REVISED",
+      "ORDER:20000:800",
+      "DISABLED",
+      "PACKAGE_DISABLED",
+      "SNAPSHOT:10000:1000:1800",
+      "SNAPSHOT:20000:800:1801"
+    ]
+  }
+}

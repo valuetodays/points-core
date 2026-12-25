@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-01A-04",
+  "description": "Non-positive money rejected",
+  "given": {
+    "currency": "CNY",
+    "moneyUnits": 0,
+    "moneyScale": 2,
+    "pointUnits": 1000,
+    "pointScale": 0,
+    "steps": []
+  },
+  "when": {
+    "action": "recharge.orderLifecycle"
+  },
+  "then": {
+    "results": [
+      "INVALID_MONEY"
+    ]
+  }
+}

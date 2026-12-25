@@ -1,6 +1,6 @@
 # RCH-01：固定套餐、订单及状态管理
 
-状态：实施计划，尚未实现。依据 [DEC-58～61](../decisions/0011-recharge.md) 及 [RCH-00](RCH-00.md) RCH-S001～006。首期不收付款、不发积分、不触发营销、不实现退款。
+状态：RCH-01A 纯领域实现及测试完成，B/C 待实施；最终合并及 Main CI 见 PR #59。依据 [DEC-58～61](../decisions/0011-recharge.md) 及 [RCH-00](RCH-00.md) RCH-S001～006。首期不收付款、不发积分、不触发营销、不实现退款。
 
 ## 实施批次
 
@@ -21,3 +21,7 @@ A 只用独立充值包内领域对象及可信时钟输入，不为后续支付
 - 测试遵循 [场景契约](../design/scenario-contract.md)，独立 JSON 动作在测试实现时注册并补充具体契约；then 不用于生成实际结果。Java 测试覆盖边界及真实 SQLite 故障、并发、重开。
 
 各实施批次必须先 RED 后 GREEN，补充新场景/必要回归后核查 PR CI、合并及 Main CI，更新 PROGRESS 和阶段验收；不伪造未执行的验证。
+
+## RCH-01A 实际证据
+
+基线 Main #312 653/653。7 个 Java 单测（RechargeOrderTest）及 4 个 JSON（scenarios/recharge/rch-01a-01～04.json，动作 recharge.orderLifecycle）。[RED #314](https://github.com/valuetodays/points-core/actions/runs/51823066670) 是预期缺少领域类型而 testCompile 失败；[GREEN #315](https://github.com/valuetodays/points-core/actions/runs/51823152629)、[PR #316](https://github.com/valuetodays/points-core/actions/runs/51823168524) 日志均实际 664/664，零失败、错误、跳过，ScenarioRunnerTest 248、RechargeOrderTest 7。S001～003、S006 的纯领域部分通过；不是完整 RCH-01 验收。实际持久化、创建身份/授权及 core 账户验证留 B/C。未修改核心或营销生产代码。[PR #59](https://github.com/valuetodays/points-core/pull/59) 记录最终 CI。

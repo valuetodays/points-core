@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-01A-03",
+  "description": "Invalid configured payment currency rejected",
+  "given": {
+    "currency": "USD",
+    "moneyUnits": 10000,
+    "moneyScale": 2,
+    "pointUnits": 1000,
+    "pointScale": 0,
+    "steps": []
+  },
+  "when": {
+    "action": "recharge.orderLifecycle"
+  },
+  "then": {
+    "results": [
+      "PAYMENT_UNIT_MISMATCH"
+    ]
+  }
+}

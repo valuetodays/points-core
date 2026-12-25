@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-01A-02",
+  "description": "Cancellation retains original timestamp and expiration is half-open",
+  "given": {
+    "currency": "CNY",
+    "moneyUnits": 10000,
+    "moneyScale": 2,
+    "pointUnits": 1000,
+    "pointScale": 0,
+    "steps": [
+      {
+        "op": "order",
+        "id": "one",
+        "at": 0
+      },
+      {
+        "op": "order",
+        "id": "two",
+        "at": 0
+      },
+      {
+        "op": "status",
+        "id": "one",
+        "at": 1799
+      },
+      {
+        "op": "status",
+        "id": "one",
+        "at": 1800
+      },
+      {
+        "op": "cancel",
+        "id": "one",
+        "at": 1800
+      },
+      {
+        "op": "cancel",
+        "id": "two",
+        "at": 20
+      },
+      {
+        "op": "cancel",
+        "id": "two",
+        "at": 21
+      },
+      {
+        "op": "status",
+        "id": "two",
+        "at": 1800
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.orderLifecycle"
+  },
+  "then": {
+    "results": [
+      "PACKAGE_CREATED",
+      "ORDER:10000:1000",
+      "ORDER:10000:1000",
+      "WAITING",
+      "EXPIRED",
+      "ORDER_NOT_WAITING",
+      "CANCELLED:20",
+      "CANCELLED:20",
+      "CANCELLED"
+    ]
+  }
+}
