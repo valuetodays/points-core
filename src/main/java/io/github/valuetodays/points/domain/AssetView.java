@@ -6,7 +6,14 @@ import java.util.Objects;
 /** Immutable grant facts plus quantities derived from appended consumption and expiry entries. */
 public record AssetView(AssetBatch batch, ValidityWindow window, UsageScope scope, String grantId,
                         Instant grantedAt, int grantOrdinal, Quantity consumed,
-                        Instant registeredAt, Quantity registeredExpired, Quantity frozen) {
+                        Instant registeredAt, Quantity registeredExpired, Quantity frozen, Quantity revoked) {
+    public AssetView(AssetBatch batch, ValidityWindow window, UsageScope scope, String grantId,
+                     Instant grantedAt, int grantOrdinal, Quantity consumed, Instant registeredAt,
+                     Quantity registeredExpired, Quantity frozen) {
+        this(batch, window, scope, grantId, grantedAt, grantOrdinal, consumed, registeredAt, registeredExpired, frozen,
+                new Quantity(0,batch.originalQuantity().scale()));
+    }
+
     public AssetView {
         Objects.requireNonNull(batch);
         Objects.requireNonNull(window);
@@ -16,7 +23,7 @@ public record AssetView(AssetBatch batch, ValidityWindow window, UsageScope scop
         if (grantOrdinal < 0) {
             throw new DomainException("INVALID_GRANT_ORDINAL");
         }
-        Quantity remaining = batch.originalQuantity().subtract(consumed);
+        Quantity remaining = batch.originalQuantity().subtract(consumed).subtract(revoked);
         remaining.subtract(frozen).subtract(registeredExpired);
         if (registeredAt == null) {
             if (registeredExpired.units() != 0) {
@@ -29,7 +36,7 @@ public record AssetView(AssetBatch batch, ValidityWindow window, UsageScope scop
     }
 
     public Quantity remaining() {
-        return batch.originalQuantity().subtract(consumed);
+        return batch.originalQuantity().subtract(consumed).subtract(revoked);
     }
 
     public Quantity unreserved() {

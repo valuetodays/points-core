@@ -5,7 +5,13 @@ import java.time.Instant;
 
 public record AssetSnapshot(AssetBatch batch, ValidityWindow window, AssetState state, Instant registeredAt,
                             UsageScope scope, Quantity consumed, Quantity pending, Quantity available,
-                            Quantity expired, Quantity registeredExpired, Quantity frozen) {
+                            Quantity expired, Quantity registeredExpired, Quantity frozen, Quantity revoked) {
+    public AssetSnapshot(AssetBatch batch, ValidityWindow window, AssetState state, Instant registeredAt,
+                         UsageScope scope, Quantity consumed, Quantity pending, Quantity available,
+                         Quantity expired, Quantity registeredExpired, Quantity frozen) {
+        this(batch, window, state, registeredAt, scope, consumed, pending, available, expired, registeredExpired, frozen, zero(batch));
+    }
+
     public AssetSnapshot(AssetBatch batch, ValidityWindow window, AssetState state, Instant registeredAt,
                          UsageScope scope, Quantity consumed, Quantity pending, Quantity available,
                          Quantity expired, Quantity registeredExpired) {

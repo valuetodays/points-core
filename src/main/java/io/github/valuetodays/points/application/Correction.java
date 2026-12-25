@@ -79,6 +79,18 @@ public final class Correction {
             return available.add(pending);
         }
     }
+    public record Shortfall(String batchId, Quantity requested, Revocable current) {}
+    public static final class RevocationRejected extends DomainException {
+        private final List<Shortfall> shortfalls;
+        public RevocationRejected(List<Shortfall> shortfalls) {
+            super("REVOCATION_AMOUNT_EXCEEDED");
+            this.shortfalls = List.copyOf(shortfalls);
+        }
+        public List<Shortfall> shortfalls() {
+            return shortfalls;
+        }
+    }
+
     public record RevocableView(String grantId, Instant observedAt, List<Revocable> batches) {
         public RevocableView {
             batches = List.copyOf(batches);

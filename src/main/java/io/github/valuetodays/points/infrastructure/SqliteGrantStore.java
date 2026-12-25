@@ -169,6 +169,62 @@ public final class SqliteGrantStore implements GrantStore {
                 s.executeUpdate("CREATE INDEX IF NOT EXISTS reservation_allocation_batch ON reservation_allocation(batch_id)");
                 s.executeUpdate("CREATE INDEX IF NOT EXISTS reservation_effect_batch ON reservation_effect(batch_id,kind)");
                 s.executeUpdate("CREATE INDEX IF NOT EXISTS reservation_effect_allocation ON reservation_effect(reservation_id,batch_id,kind)");
+                s.executeUpdate("CREATE UNIQUE INDEX IF NOT EXISTS reservation_action_identity_account_scale ON reservation_action(id,account_id,scale)");
+                s.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS refund_tx (
+                            id TEXT PRIMARY KEY NOT NULL, caller TEXT NOT NULL, request_id TEXT NOT NULL,
+                            account_id TEXT NOT NULL, scale INTEGER NOT NULL, consumption_id TEXT, settlement_id TEXT,
+                            units INTEGER NOT NULL CHECK(units>0),
+                            source_domain TEXT NOT NULL, source_type TEXT NOT NULL, source_reference TEXT NOT NULL,
+                            occurred_at TEXT NOT NULL, policy_version TEXT NOT NULL,
+                            available_after INTEGER NOT NULL CHECK(available_after>=0),
+                            pending_after INTEGER NOT NULL CHECK(pending_after>=0),
+                            frozen_after INTEGER NOT NULL CHECK(frozen_after>=0),
+                            refundable_after INTEGER NOT NULL CHECK(refundable_after>=0),
+                            CHECK((consumption_id IS NULL)!=(settlement_id IS NULL)),
+                            UNIQUE(caller,request_id), UNIQUE(id,account_id,scale),
+                            FOREIGN KEY(consumption_id,account_id,scale) REFERENCES consumption_tx(id,account_id,scale),
+                            FOREIGN KEY(settlement_id,account_id,scale) REFERENCES reservation_action(id,account_id,scale),
+                            FOREIGN KEY(policy_version) REFERENCES consumption_policy(version)
+                        ) STRICT
+                        """);
+                s.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS refund_entry (
+                            tx_id TEXT NOT NULL, batch_id TEXT NOT NULL, account_id TEXT NOT NULL, scale INTEGER NOT NULL,
+                            ordinal INTEGER NOT NULL CHECK(ordinal>=0), units INTEGER NOT NULL CHECK(units>0),
+                            flow TEXT NOT NULL CHECK(flow IN ('AVAILABLE','EXPIRED')),
+                            PRIMARY KEY(tx_id,ordinal), UNIQUE(tx_id,batch_id),
+                            FOREIGN KEY(tx_id,account_id,scale) REFERENCES refund_tx(id,account_id,scale),
+                            FOREIGN KEY(batch_id,account_id,scale) REFERENCES grant_batch(id,account_id,scale)
+                        ) STRICT
+                        """);
+                s.executeUpdate("CREATE INDEX IF NOT EXISTS refund_consumption ON refund_tx(consumption_id)");
+                s.executeUpdate("CREATE INDEX IF NOT EXISTS refund_settlement ON refund_tx(settlement_id)");
+                s.executeUpdate("CREATE INDEX IF NOT EXISTS refund_entry_batch ON refund_entry(batch_id,flow)");
+                s.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS revocation_tx (
+                            id TEXT PRIMARY KEY NOT NULL, caller TEXT NOT NULL, request_id TEXT NOT NULL,
+                            grant_id TEXT NOT NULL, account_id TEXT NOT NULL, scale INTEGER NOT NULL,
+                            source_domain TEXT NOT NULL, source_type TEXT NOT NULL, source_reference TEXT NOT NULL,
+                            occurred_at TEXT NOT NULL,
+                            available_after INTEGER NOT NULL CHECK(available_after>=0),
+                            pending_after INTEGER NOT NULL CHECK(pending_after>=0),
+                            frozen_after INTEGER NOT NULL CHECK(frozen_after>=0),
+                            UNIQUE(caller,request_id), UNIQUE(id,account_id,scale),
+                            FOREIGN KEY(grant_id,account_id,scale) REFERENCES grant_tx(id,account_id,scale)
+                        ) STRICT
+                        """);
+                s.executeUpdate("""
+                        CREATE TABLE IF NOT EXISTS revocation_entry (
+                            tx_id TEXT NOT NULL, batch_id TEXT NOT NULL, account_id TEXT NOT NULL, scale INTEGER NOT NULL,
+                            ordinal INTEGER NOT NULL CHECK(ordinal>=0), units INTEGER NOT NULL CHECK(units>0),
+                            flow TEXT NOT NULL CHECK(flow IN ('PENDING_REVOKED','AVAILABLE_REVOKED')),
+                            PRIMARY KEY(tx_id,ordinal), UNIQUE(tx_id,batch_id),
+                            FOREIGN KEY(tx_id,account_id,scale) REFERENCES revocation_tx(id,account_id,scale),
+                            FOREIGN KEY(batch_id,account_id,scale) REFERENCES grant_batch(id,account_id,scale)
+                        ) STRICT
+                        """);
+                s.executeUpdate("CREATE INDEX IF NOT EXISTS revocation_entry_batch ON revocation_entry(batch_id)");
                 return null;
             } catch (SQLException ex) {
                 throw new StorageException("Initialize grant ledger", ex);
@@ -262,12 +318,19 @@ public final class SqliteGrantStore implements GrantStore {
                     SELECT b.*, t.occurred_at, v.requested_start, v.effective_at, v.expires_at,
                            COALESCE(e.registered_at,(SELECT a.occurred_at FROM reservation_effect re
                               JOIN reservation_action a ON a.id=re.action_id
-                              WHERE re.batch_id=b.id AND re.kind='RELEASE_EXPIRED' ORDER BY a.rowid LIMIT 1)) AS registered_at,
+                              WHERE re.batch_id=b.id AND re.kind='RELEASE_EXPIRED' ORDER BY a.rowid LIMIT 1),
+                             (SELECT rt.occurred_at FROM refund_entry rf JOIN refund_tx rt ON rt.id=rf.tx_id
+                              WHERE rf.batch_id=b.id AND rf.flow='EXPIRED' ORDER BY rt.rowid LIMIT 1)) AS registered_at,
                            COALESCE(x.units,0)+COALESCE((SELECT SUM(re.units) FROM reservation_effect re
-                              WHERE re.batch_id=b.id AND re.kind='RELEASE_EXPIRED'),0) AS registered_units,
-                           COALESCE((SELECT SUM(d.units) FROM consumption_entry d WHERE d.batch_id=b.id),0)
-                              +COALESCE((SELECT SUM(re.units) FROM reservation_effect re
-                                 WHERE re.batch_id=b.id AND re.kind='SETTLE'),0) AS consumed_units,
+                              WHERE re.batch_id=b.id AND re.kind='RELEASE_EXPIRED'),0)
+                              +COALESCE((SELECT SUM(rf.units) FROM refund_entry rf WHERE rf.batch_id=b.id AND rf.flow='EXPIRED'),0) AS registered_units,
+                           COALESCE((SELECT SUM(d.units-COALESCE((SELECT SUM(rf.units) FROM refund_entry rf
+                               JOIN refund_tx rt ON rt.id=rf.tx_id WHERE rt.consumption_id=d.tx_id AND rf.batch_id=d.batch_id),0))
+                               FROM consumption_entry d WHERE d.batch_id=b.id),0)
+                              +COALESCE((SELECT SUM(re.units-COALESCE((SELECT SUM(rf.units) FROM refund_entry rf
+                               JOIN refund_tx rt ON rt.id=rf.tx_id WHERE rt.settlement_id=re.action_id AND rf.batch_id=re.batch_id),0))
+                                 FROM reservation_effect re WHERE re.batch_id=b.id AND re.kind='SETTLE'),0) AS consumed_units,
+                           COALESCE((SELECT SUM(rv.units) FROM revocation_entry rv WHERE rv.batch_id=b.id),0) AS revoked_units,
                            COALESCE((SELECT SUM(ra.units-COALESCE((SELECT SUM(re.units) FROM reservation_effect re
                               WHERE re.reservation_id=ra.reservation_id AND re.batch_id=ra.batch_id),0))
                               FROM reservation_allocation ra WHERE ra.batch_id=b.id),0) AS frozen_units
@@ -296,7 +359,8 @@ public final class SqliteGrantStore implements GrantStore {
                                 new Quantity(r.getLong("consumed_units"), batch.originalQuantity().scale()),
                                 time(r.getString("registered_at")),
                                 new Quantity(r.getLong("registered_units"), batch.originalQuantity().scale()),
-                                new Quantity(r.getLong("frozen_units"), batch.originalQuantity().scale())));
+                                new Quantity(r.getLong("frozen_units"), batch.originalQuantity().scale()),
+                                new Quantity(r.getLong("revoked_units"), batch.originalQuantity().scale())));
                     }
                     return List.copyOf(assets);
                 }
@@ -489,6 +553,133 @@ public final class SqliteGrantStore implements GrantStore {
                 }
             } catch (SQLException e) {
                 throw new StorageException("Append reservation action",e);
+            }
+        }
+
+        @Override public Optional<GrantReceipt> grantById(String id) {
+            try (var p=statement("SELECT caller,request_id FROM grant_tx WHERE id=?",id);
+                 var r=p.executeQuery()) {
+                return r.next() ? grant(r.getString("caller"),r.getString("request_id")) : Optional.empty();
+            } catch (SQLException e) {
+                throw new StorageException("Find original grant",e);
+            }
+        }
+
+        @Override public Optional<Correction.Refundable> refundable(Correction.OriginalKind kind,String id) {
+            Objects.requireNonNull(kind);
+            boolean direct=kind==Correction.OriginalKind.CONSUMPTION;
+            String header=direct ? "SELECT * FROM consumption_tx WHERE id=?"
+                    : "SELECT * FROM reservation_action WHERE id=? AND operation='SETTLE' AND units>0";
+            String allocations=direct ? """
+                    SELECT d.batch_id,d.units,d.scale,
+                        COALESCE((SELECT SUM(rf.units) FROM refund_entry rf JOIN refund_tx rt ON rt.id=rf.tx_id
+                         WHERE rt.consumption_id=d.tx_id AND rf.batch_id=d.batch_id),0) refunded
+                    FROM consumption_entry d WHERE d.tx_id=? ORDER BY d.ordinal
+                    """ : """
+                    SELECT d.batch_id,d.units,d.scale,
+                        COALESCE((SELECT SUM(rf.units) FROM refund_entry rf JOIN refund_tx rt ON rt.id=rf.tx_id
+                         WHERE rt.settlement_id=d.action_id AND rf.batch_id=d.batch_id),0) refunded
+                    FROM reservation_effect d WHERE d.action_id=? AND d.kind='SETTLE' ORDER BY d.ordinal
+                    """;
+            try (var p=statement(header,id);var r=p.executeQuery()) {
+                if (!r.next()) {
+                    return Optional.empty();
+                }
+                var entries=new ArrayList<Correction.RefundAllocation>();
+                try (var q=statement(allocations,id);var rows=q.executeQuery()) {
+                    while (rows.next()) {
+                        entries.add(new Correction.RefundAllocation(rows.getString("batch_id"),quantity(rows,"units"),quantity(rows,"refunded")));
+                    }
+                }
+                return Optional.of(new Correction.Refundable(kind,id,r.getString("caller"),r.getString("account_id"),
+                        r.getString("policy_version"),r.getInt("scale"),entries));
+            } catch (SQLException e) {
+                throw new StorageException("Find refundable original",e);
+            }
+        }
+
+        private List<Correction.Effect> effects(String sql,String id) throws SQLException {
+            var effects=new ArrayList<Correction.Effect>();
+            try (var p=statement(sql,id);var r=p.executeQuery()) {
+                while (r.next()) {
+                    effects.add(new Correction.Effect(r.getString("batch_id"),quantity(r,"units"),
+                            Correction.Flow.valueOf(r.getString("flow"))));
+                }
+            }
+            return List.copyOf(effects);
+        }
+
+        @Override public Optional<Correction.RefundReceipt> refund(String caller,String requestId) {
+            try (var p=statement("SELECT * FROM refund_tx WHERE caller=? AND request_id=?",caller,requestId);
+                 var r=p.executeQuery()) {
+                if (!r.next()) {
+                    return Optional.empty();
+                }
+                String direct=r.getString("consumption_id");
+                String id=r.getString("id");
+                var request=new Correction.Refund(caller,requestId,r.getString("account_id"),
+                        direct!=null ? Correction.OriginalKind.CONSUMPTION : Correction.OriginalKind.SETTLEMENT,
+                        direct!=null ? direct : r.getString("settlement_id"),quantity(r,"units"),source(r));
+                return Optional.of(new Correction.RefundReceipt(id,request,time(r.getString("occurred_at")),
+                        r.getString("policy_version"),quantity(r,"available_after"),quantity(r,"pending_after"),
+                        quantity(r,"frozen_after"),quantity(r,"refundable_after"),
+                        effects("SELECT * FROM refund_entry WHERE tx_id=? ORDER BY ordinal",id)));
+            } catch (SQLException e) {
+                throw new StorageException("Find refund",e);
+            }
+        }
+
+        @Override public Optional<Correction.RevokeReceipt> revocation(String caller,String requestId) {
+            try (var p=statement("SELECT * FROM revocation_tx WHERE caller=? AND request_id=?",caller,requestId);
+                 var r=p.executeQuery()) {
+                if (!r.next()) {
+                    return Optional.empty();
+                }
+                String id=r.getString("id");
+                var effects=effects("SELECT * FROM revocation_entry WHERE tx_id=? ORDER BY ordinal",id);
+                var request=new Correction.Revoke(caller,requestId,r.getString("account_id"),r.getString("grant_id"),
+                        effects.stream().map(e->new ConsumptionAllocation(e.batchId(),e.quantity())).toList(),source(r));
+                return Optional.of(new Correction.RevokeReceipt(id,request,time(r.getString("occurred_at")),
+                        quantity(r,"available_after"),quantity(r,"pending_after"),quantity(r,"frozen_after"),effects));
+            } catch (SQLException e) {
+                throw new StorageException("Find revocation",e);
+            }
+        }
+
+        @Override public void appendRefund(Correction.RefundReceipt receipt) {
+            var r=receipt.request();
+            boolean direct=r.originalKind()==Correction.OriginalKind.CONSUMPTION;
+            try {
+                insert("INSERT INTO refund_tx VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        receipt.id(),r.caller(),r.requestId(),r.accountId(),r.quantity().scale(),
+                        direct?r.originalId():null,direct?null:r.originalId(),r.quantity().units(),
+                        r.source().domain(),r.source().type(),r.source().reference(),receipt.occurredAt().toString(),
+                        receipt.policyVersion(),receipt.availableAfter().units(),receipt.pendingAfter().units(),
+                        receipt.frozenAfter().units(),receipt.refundableAfter().units());
+                int ordinal=0;
+                for (var e : receipt.effects()) {
+                    insert("INSERT INTO refund_entry VALUES (?,?,?,?,?,?,?)",receipt.id(),e.batchId(),r.accountId(),
+                            e.quantity().scale(),ordinal++,e.quantity().units(),e.flow().name());
+                }
+            } catch (SQLException e) {
+                throw new StorageException("Append refund",e);
+            }
+        }
+
+        @Override public void appendRevocation(Correction.RevokeReceipt receipt) {
+            var r=receipt.request();
+            try {
+                insert("INSERT INTO revocation_tx VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",receipt.id(),r.caller(),r.requestId(),
+                        r.grantId(),r.accountId(),receipt.availableAfter().scale(),r.source().domain(),r.source().type(),
+                        r.source().reference(),receipt.occurredAt().toString(),receipt.availableAfter().units(),
+                        receipt.pendingAfter().units(),receipt.frozenAfter().units());
+                int ordinal=0;
+                for (var e : receipt.effects()) {
+                    insert("INSERT INTO revocation_entry VALUES (?,?,?,?,?,?,?)",receipt.id(),e.batchId(),r.accountId(),
+                            e.quantity().scale(),ordinal++,e.quantity().units(),e.flow().name());
+                }
+            } catch (SQLException e) {
+                throw new StorageException("Append revocation",e);
             }
         }
 
