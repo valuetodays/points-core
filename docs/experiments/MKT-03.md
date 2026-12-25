@@ -36,3 +36,11 @@
 - 11 项 Java 测试 + 5 项独立 JSON 场景，覆盖 S031～34 的纯数学、时区自然日历/DST/周月边界、晚到事实、最大整数、状态/重复事实/无效输入。S035 的事务最后一个额度不在 A1；不修改 CampaignConfig、SQLite、资格历史、核心生产代码或发放记录。
 - [RED #180](https://github.com/valuetodays/points-core/actions/runs/51764324952)：421 项，原 405 通过，16 项预期未实现失败（4 failures、12 errors），零跳过。
  [GREEN Push #181](https://github.com/valuetodays/points-core/actions/runs/51764428365)、[GREEN PR #182](https://github.com/valuetodays/points-core/actions/runs/51764432839) 均实测 421/421，零失败、错误、跳过。 [PR #34](https://github.com/valuetodays/points-core/pull/34)；最终合并及 Main CI 见 Issue #20。
+
+## A2 多周期频控配置及历史（DEC-55/56）
+
+- [补充决策](../decisions/0010-marketing-proposal.md) 已确认：活动可同时配置多个周期上限，全部通过（AND）；同一周期至多一项、共用活动 IANA 时区。每个 maximum 必须是正 long，ONCE 必为 1。空集合表示未配置限制；首次发布后仅允许调整现有 maximum，不得添加、移除或改变周期/时区。旧无配置的已发布活动亦适用此边界；不自动创建新活动或重置已计次数。
+- CampaignConfig 以不可变列表保存策略，固定周期枚举顺序，兼容原有 5/7 参数构造；草稿可保存重复周期或混合时区以供预览纠正，但发布拒绝。发布以首版的周期集合及时区为基准检查结构，保留历史版本。未通过发布不更改修订记录。
+- CombinedFrequencyAssessment 返回每周期计算及明确 AND 结果；空集合不设上限但仍拒绝重复历史/候选事实。既往占用跨版本，事件时刻所适用版本决定 maximum，降低上限时既往次数不清零。没有原子写入，真实次数/预算占用仍为 MKT-04。
+- SQLite 日志新增可空 frequency_json，独立 version=1 结构、严格类型及重复键校验；NULL 为旧记录空集合，不重写历史。以 BEGIN IMMEDIATE 保护添加列迁移；草稿原子追加，非草稿不得携带配置，损坏 JSON 或发布不变量不符时读取失败。
+- [RED #186](https://github.com/valuetodays/points-core/actions/runs/51768298603)：原 421 通过，新增 11 项预期失败（7 failures、4 errors），零跳过。[GREEN PR #188](https://github.com/valuetodays/points-core/actions/runs/51768457576) 实测 432/432，零失败、错误、跳过。追加 1 项 Java 回归及直接组合结果 API 后重新验证；最终合并与 Main CI 见 [PR #35](https://github.com/valuetodays/points-core/pull/35) 及 Issue #20。下一步 B1；尚未实现奖励数学、期限/组合及频控占用。

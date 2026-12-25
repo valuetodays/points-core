@@ -58,22 +58,23 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
                                AND scale IS NULL AND starts_at IS NULL AND ends_at IS NULL))
                     )
                     """);
-            ensureRuleColumn(connection);
+            ensureColumn(connection,"rule_json");
+            ensureColumn(connection,"frequency_json");
         } catch (SQLException ex) {
             throw storageFailure(ex);
         }
     }
 
     /** Serialize additive migration so independent repository instances can start concurrently. */
-    private static void ensureRuleColumn(Connection connection) throws SQLException {
-        if (hasRuleColumn(connection)) {
+    private static void ensureColumn(Connection connection,String column) throws SQLException {
+        if (hasColumn(connection,column)) {
             return;
         }
         try (var statement = connection.createStatement()) {
             statement.execute("BEGIN IMMEDIATE");
             try {
-                if (!hasRuleColumn(connection)) {
-                    statement.executeUpdate("ALTER TABLE marketing_campaign_operation ADD COLUMN rule_json TEXT");
+                if (!hasColumn(connection,column)) {
+                    statement.executeUpdate("ALTER TABLE marketing_campaign_operation ADD COLUMN " + column + " TEXT");
                 }
                 statement.execute("COMMIT");
             } catch (SQLException | RuntimeException | Error ex) {
@@ -87,11 +88,11 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
         }
     }
 
-    private static boolean hasRuleColumn(Connection connection) throws SQLException {
+    private static boolean hasColumn(Connection connection,String column) throws SQLException {
         try (var statement = connection.createStatement();
              var rows = statement.executeQuery("PRAGMA table_info(marketing_campaign_operation)")) {
             while (rows.next()) {
-                if (rows.getString("name").equals("rule_json")) {
+                if (rows.getString("name").equals(column)) {
                     return true;
                 }
             }
@@ -281,7 +282,7 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
         var campaign = new Campaign(id);
         try (var statement = connection.prepareStatement("""
                 SELECT op_version, kind, revision_number, occurred_at, operator, reason,
-                       event_type, units, scale, starts_at, ends_at, rule_json
+                       event_type, units, scale, starts_at, ends_at, rule_json, frequency_json
                 FROM marketing_campaign_operation WHERE campaign_id = ? ORDER BY op_version
                 """)) {
             statement.setString(1, id);
@@ -294,8 +295,8 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
                     var operation = new CampaignOperation(CampaignOperation.Type.valueOf(rows.getString("kind")),
                             opVersion, rows.getLong("revision_number"), Instant.parse(rows.getString("occurred_at")),
                             rows.getString("operator"), rows.getString("reason"));
-                    if (operation.type() != CampaignOperation.Type.SAVE_DRAFT && rows.getString("rule_json") != null) {
-                        throw new IllegalStateException("Unexpected rule on non-draft operation");
+                    if (operation.type() != CampaignOperation.Type.SAVE_DRAFT && (rows.getString("rule_json") != null || rows.getString("frequency_json") != null)) {
+                        throw new IllegalStateException("Unexpected configuration on non-draft operation");
                     }
                     long expected = campaign.version();
                     switch (operation.type()) {
@@ -330,14 +331,14 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
         var rule = CampaignRuleJson.decode(rows.getString("rule_json"));
         return new CampaignConfig(rows.getString("event_type"), nullableUnits, scale,
                 parseNullable(rows.getString("starts_at")), parseNullable(rows.getString("ends_at")),
-                rule.schema(), rule.condition());
+                rule.schema(), rule.condition(), CampaignFrequencyJson.decode(rows.getString("frequency_json")));
     }
 
     private static void append(Connection connection, String id, CampaignOperation operation, CampaignConfig draft) throws SQLException {
         try (var statement = connection.prepareStatement("""
                 INSERT INTO marketing_campaign_operation(campaign_id, op_version, kind, revision_number,
-                    occurred_at, operator, reason, event_type, units, scale, starts_at, ends_at, rule_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    occurred_at, operator, reason, event_type, units, scale, starts_at, ends_at, rule_json, frequency_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """)) {
             statement.setString(1, id);
             statement.setLong(2, operation.version());
@@ -356,6 +357,7 @@ public final class SqliteCampaignRepository implements CampaignRepository, Campa
             statement.setString(11, draft == null || draft.startsAt() == null ? null : draft.startsAt().toString());
             statement.setString(12, draft == null || draft.endsAt() == null ? null : draft.endsAt().toString());
             statement.setString(13, CampaignRuleJson.encode(draft));
+            statement.setString(14, CampaignFrequencyJson.encode(draft));
             if (statement.executeUpdate() != 1) {
                 throw new IllegalStateException("Marketing journal append did not insert exactly one row");
             }

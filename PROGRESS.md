@@ -115,3 +115,8 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 ## MKT-03A1 — 频控纯领域策略及自然周期计算（实现及测试完成）
 
 [实施计划](docs/experiments/MKT-03.md) / [场景契约](docs/design/scenario-contract.md)。基线 [Main #177](https://github.com/valuetodays/points-core/actions/runs/51763098302) 405/405。MKT-03 已拆分 A1/A2/B1/B2/C1/C2/D，A1 11 项 Java、5 项 JSON；一次/日/周/月/全周期、IANA 时区与 DST、受益人/活动历史计数、占用状态与重复事实拒绝。[RED #180](https://github.com/valuetodays/points-core/actions/runs/51764324952) 原 405 通过、新增 16 预期失败。[GREEN Push #181](https://github.com/valuetodays/points-core/actions/runs/51764428365)、[GREEN PR #182](https://github.com/valuetodays/points-core/actions/runs/51764432839) 均实测 421/421，零失败、错误、跳过。[PR #34](https://github.com/valuetodays/points-core/pull/34)；最终合并及 Main CI 见 Issue #20。A2 活动频控配置与历史，后续奖励计算、期限、组合及验收待实施；实际次数和预算原子占用仍为 MKT-04。
+
+
+## MKT-03A2 — 频控配置、发布校验及历史版本持久化
+
+[实施计划](docs/experiments/MKT-03.md) / [DEC-55/56](docs/decisions/0010-marketing-proposal.md) / [场景契约](docs/design/scenario-contract.md)。基线 [Main #185](https://github.com/valuetodays/points-core/actions/runs/51764660164) 421/421。多周期 AND，首次发布后只可修改既有上限，类型、时区及周期集合不变；频控跨版本计数，历史快照与 SQLite 兼容迁移、回滚、损坏拒绝。8 项 Java + 3 项 JSON RED/GREEN；[RED #186](https://github.com/valuetodays/points-core/actions/runs/51768298603) 原 421 通过，新增 11 项预期失败；[GREEN PR #188](https://github.com/valuetodays/points-core/actions/runs/51768457576) 432/432，零失败、错误及跳过。再追加 1 项跨版本计数回归及直接 AND 结果 API；最终证据见 [PR #35](https://github.com/valuetodays/points-core/pull/35) / Issue #20。下一步 B1 精确奖励数学；不提前实现次数/预算占用、实际发放。
