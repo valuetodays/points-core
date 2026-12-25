@@ -1,6 +1,6 @@
 # RCH-01：固定套餐、订单及状态管理
 
-状态：RCH-01A/B 实现及测试完成，C 待实施；最终合并及 Main CI 见 PR #59/#60。依据 [DEC-58～61](../decisions/0011-recharge.md) 及 [RCH-00](RCH-00.md) RCH-S001～006。首期不收付款、不发积分、不触发营销、不实现退款。
+状态：RCH-01A/B/C 实现及测试完成；整体阶段验收见 [RCH-01 验收矩阵](../acceptance/recharge-rch-01.md)，最终合并及 Main CI 见 PR #61。依据 [DEC-58～61](../decisions/0011-recharge.md) 及 [RCH-00](RCH-00.md) RCH-S001～006。首期不收付款、不发积分、不触发营销、不实现退款。
 
 ## 实施批次
 
@@ -32,3 +32,10 @@ A 只用独立充值包内领域对象及可信时钟输入，不为后续支付
 
 - 最小实现：独立 recharge.application 端口及服务、recharge.infrastructure SQLite 实现；三表 recharge_package、recharge_package_operation、recharge_order。管理与下单为各自独立 caller+requestId 命名空间，管理重放返回保存的原操作快照，不再次执行；订单重放比较 orderId、packageId、beneficiary、accountId，读取原条款和已提交取消事实，不重新取套餐或延长截止。新订单 ID 不可复用。可信 Clock 截断到微秒，部署期限不是创建请求字段；过期为只读推导，不改变原事实。
 - SQLite BEGIN IMMEDIATE 将读身份、验证、写业务和记录合为一事务，唯一约束作防线；读操作 query_only。管理及下单分别注入 SQL trigger 写入失败，验证无半写和失败请求可重试；独立连接并发同一请求仅一订单，不同语义请求恰一胜者。此阶段不证明跨库原子性、生产吞吐或真实权限。最终 CI 见 [PR #60](https://github.com/valuetodays/points-core/pull/60)。
+
+## RCH-01C 实际证据
+
+[Main #326](https://github.com/valuetodays/points-core/actions/runs/51825731540) 676/676。10 项 Java 真双库测试（RechargeAccountAcceptanceTest）和 3 个独立 JSON（scenarios/recharge/rch-01c-01～03.json，recharge.accountGate）；[RED #328](https://github.com/valuetodays/points-core/actions/runs/51826350605) 预期新授权类型缺失 testCompile 失败，[GREEN #329](https://github.com/valuetodays/points-core/actions/runs/51826525028) / [PR #330](https://github.com/valuetodays/points-core/actions/runs/51826528321) 实测 689/689，零失败、错误、跳过。完整 RCH-S001～006 阶段覆盖见矩阵。
+
+- RechargeService 必须注入核心公开 AccountService 与 RechargeAuthorization；无宽松默认构造器。创建请求/套餐管理先校验可信调用者与目标的外部权限（含重放），订单读取及取消按已保存目标校验，套餐管理查询须管理权限。外部凭证的真实认证及复杂代付/组织 ACL 不在本库内。
+- 原合法订单同身份重放先过当前权限，随后返回保存快照及已提交取消事实，不重新检查账户/套餐；仅新订单在充值写事务内使用公开 core 账户读取校验 ACTIVE、OwnerRef、scale。不存在跨库原子锁，若下单后账户发生变化，RCH-03 实际发放重新走核心门禁。测试不自动开户（开户及状态变更为明确测试夹具），不产生积分或资金交易。旧 B 测试保留断言及 JSON 预期，仅加真实开户和可信测试权限；核心及营销生产代码未改。最终 CI 见 [PR #61](https://github.com/valuetodays/points-core/pull/61)。
