@@ -61,3 +61,7 @@ S 展示账户可用、待生效、冻结及每个批次消费/待生效/可用/
 ## MKT-01C2 campaign.persisted
 
 schemaVersion=1。given.startsAt/endsAt 为活动窗口；given.steps 为 op(create/save/publish/pause/resume/end/read/preview)、actor、version、at、units（64-bit 整数，create/save 使用）。固定注册事件、scale=0；每步重新创建 SQLite 仓储及应用服务，使用该步 at 的固定可信时钟；测试策略 ops 全操作，reader 仅 READ/PREVIEW。then.results 与 steps 对应，成功写入 OK，失败为稳定错误码；read 返回 READ:version:status:revisionCount:operationCount，preview 返回 PREVIEW:拟状态 或 PREVIEW:逗号连接问题码。create 忽略 version（固定初始版本），read 忽略 version，非草稿操作忽略 units。测试执行器只用于跨语言语义复刻，不是 HTTP 或实际授权策略。
+
+## MKT-02A1 event.validate
+
+given 包含 source（测试认证上下文，不是业务 payload）、eventId、factDomain、factId、type、version（整数）、at/now（绝对时刻）、subject、beneficiary、account、attributes（对象，文本/布尔/signed 64-bit 整数）。when.action 为 event.validate；then.result 为 VALID:source:eventId:factDomain:factId:units 或稳定错误码。固定夹具授权 payment-service + account-1；注册 payment.confirmed v1，权威域 payments，units（整数）及 currency（文本）必需。此为验证协议的跨语言测试夹具，不是固定生产事件清单，不证明付款成功或实际奖励已受理。
