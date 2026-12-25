@@ -45,6 +45,14 @@ public final class Campaign {
         version = next;
     }
 
+    public void saveDraft(CampaignConfig config, long expectedVersion, Instant at, String operator, String reason) {
+        throw new UnsupportedOperationException("MKT-01B2 RED");
+    }
+
+    public PublicationPreview previewPublication(long expectedVersion, Instant at) {
+        throw new UnsupportedOperationException("MKT-01B2 RED");
+    }
+
     public CampaignRevision publish(long expectedVersion, Instant at, String operator, String reason) {
         verifyChange(expectedVersion, at);
         verifyAudit(operator, reason);

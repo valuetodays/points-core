@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-01B2-invalid",
+  "description": "Publication preview invalid",
+  "given": {
+    "eventType": "",
+    "units": 0,
+    "scale": 19,
+    "startsAt": "2026-01-01T00:00:00Z",
+    "endsAt": "2026-01-01T00:00:00Z",
+    "at": "2026-01-01T00:00:00Z"
+  },
+  "when": {
+    "action": "campaign.preview"
+  },
+  "then": {
+    "problems": [
+      "EVENT_TYPE_REQUIRED",
+      "REWARD_UNITS_INVALID",
+      "SCALE_INVALID",
+      "WINDOW_INVALID"
+    ],
+    "proposedStatus": null
+  }
+}

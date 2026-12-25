@@ -67,6 +67,39 @@ final class CampaignScenarios {
         }
     }
 
+    static void preview(ScenarioRunner.Scenario scenario) {
+        var given = scenario.given();
+        fields(given, Set.of("eventType", "units", "scale", "startsAt", "endsAt", "at"));
+        fields(scenario.then(), Set.of("problems", "proposedStatus"));
+        var units = given.required("units");
+        var scale = given.required("scale");
+        if (!units.isIntegralNumber() || !units.canConvertToLong() || !scale.isIntegralNumber() || !scale.canConvertToInt()) {
+            throw new IllegalArgumentException("Invalid integral reward");
+        }
+        var config = new CampaignConfig(given.required("eventType").textValue(), units.longValue(),
+                scale.intValue(), time(given, "startsAt"), time(given, "endsAt"));
+        var at = time(given, "at");
+        var campaign = new Campaign(scenario.id());
+        campaign.saveDraft(config, 0, at);
+        var preview = campaign.previewPublication(1, at);
+        var expected = new java.util.ArrayList<String>();
+        var problems = scenario.then().required("problems");
+        if (!problems.isArray()) {
+            throw new IllegalArgumentException("Expected problems array");
+        }
+        for (var problem : problems) {
+            if (!problem.isTextual()) {
+                throw new IllegalArgumentException("Expected problem code");
+            }
+            expected.add(problem.textValue());
+        }
+        assertEquals(expected, preview.problems());
+        assertEquals(scenario.then().required("proposedStatus").textValue(),
+                preview.proposedStatus() == null ? null : preview.proposedStatus().name());
+        assertEquals(1L, campaign.version());
+        assertEquals(0, campaign.revisions().size());
+    }
+
     private static Instant time(JsonNode node, String field) {
         var value = node.required(field);
         if (!value.isTextual()) {
