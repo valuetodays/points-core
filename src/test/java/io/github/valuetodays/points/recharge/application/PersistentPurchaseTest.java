@@ -197,6 +197,34 @@ class PersistentPurchaseTest {
         assertEquals(0,count("recharge_purchase"));
         assertEquals(new Quantity(0,0),core(22).balance("a"));
     }
+    @Test void purchasePlanAndPaymentCommitAtomically() throws Exception {
+        setup();
+        order("o1");
+        sql("CREATE TRIGGER fail_plan BEFORE INSERT ON recharge_purchase BEGIN SELECT RAISE(ABORT,'test fault'); END");
+        assertThrows(IllegalStateException.class,()->pay("m1",fact("payment1","o1",PRICE,10),20));
+        assertEquals(0,count("recharge_payment"));
+        assertEquals(0,count("recharge_purchase"));
+        sql("DROP TRIGGER fail_plan");
+        assertTrue(pay("m1",fact("payment1","o1",PRICE,10),21).first());
+        assertEquals(PurchaseWork.State.PENDING,purchases(21).purchase("payment1").state());
+    }
+    @Test void upgradeFromRch02AcceptedFactsUsesOriginalOrderSnapshot() throws Exception {
+        paid();
+        var original=purchases(20).purchase("payment1").request();
+        service(T.plusSeconds(21)).revisePackage("ops","rev","p",new Money("CNY",20000,2),new Quantity(5000,0));
+        sql("DROP TABLE recharge_purchase");
+        assertEquals(original,purchases(22).purchase("payment1").request());
+        assertEquals(PurchaseWork.State.PENDING,purchases(22).purchase("payment1").state());
+        assertEquals(original,purchases(23).fulfill("payment1").request());
+    }
+    @Test void confirmedReceiptLinkMismatchIsNotSilentlyRepaired() throws Exception {
+        paid();
+        purchases(22).fulfill("payment1");
+        sql("UPDATE recharge_purchase SET batch_id='wrong' WHERE payment_id='payment1'");
+        assertEquals("PURCHASE_RECEIPT_MISMATCH",assertThrows(RechargeException.class,
+                ()->purchases(23).recover("payment1")).code());
+        assertEquals(POINTS,core(23).balance("a"));
+    }
     @Test void conflictingCoreRequestNeverCompletesOrChangesIdentity() {
         paid();
         var plan=purchases(21).purchase("payment1");

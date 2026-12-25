@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-03-01",
+  "description": "Frozen purchase plan and actual independent permanent purchase",
+  "given": {
+    "steps": [
+      {
+        "op": "package",
+        "at": 0,
+        "key": "p1",
+        "money": 10000,
+        "points": 1000
+      },
+      {
+        "op": "create",
+        "at": 0,
+        "key": "o1",
+        "order": "o1",
+        "account": "a"
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "source": "trusted",
+        "message": "m1",
+        "payment": "p1",
+        "order": "o1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 10
+      },
+      {
+        "op": "purchase",
+        "at": 20,
+        "payment": "p1"
+      },
+      {
+        "op": "revise",
+        "at": 21,
+        "key": "r",
+        "money": 20000,
+        "points": 9000
+      },
+      {
+        "op": "balance",
+        "at": 22,
+        "account": "a"
+      },
+      {
+        "op": "fulfill",
+        "at": 23,
+        "payment": "p1"
+      },
+      {
+        "op": "payment",
+        "at": 24,
+        "source": "trusted",
+        "message": "m2",
+        "payment": "p1",
+        "order": "o1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 10
+      },
+      {
+        "op": "recover",
+        "at": 25,
+        "payment": "p1"
+      },
+      {
+        "op": "purchase",
+        "at": 25,
+        "payment": "p1"
+      },
+      {
+        "op": "balance",
+        "at": 100000,
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.persistedOrder"
+  },
+  "then": {
+    "results": [
+      "PACKAGE:10000:1000",
+      "o1:10000:1000:1800:WAITING:-",
+      "p1:ACCEPTED:true:20",
+      "PENDING:1000",
+      "PACKAGE:20000:9000",
+      "BALANCE:0",
+      "GRANT:a:1000:purchased:recharge:p1:PERMANENT",
+      "p1:ACCEPTED:true:20",
+      "GRANT:a:1000:purchased:recharge:p1:PERMANENT",
+      "SUCCEEDED:1000",
+      "BALANCE:1000"
+    ]
+  }
+}
