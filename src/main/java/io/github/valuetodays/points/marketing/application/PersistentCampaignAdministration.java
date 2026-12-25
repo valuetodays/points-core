@@ -6,6 +6,8 @@ import io.github.valuetodays.points.marketing.domain.CampaignException;
 import io.github.valuetodays.points.marketing.domain.CampaignRevision;
 import io.github.valuetodays.points.marketing.domain.PublicationPreview;
 import java.time.Clock;
+import io.github.valuetodays.points.marketing.domain.EventSchema;
+import java.util.Collection;
 import java.util.Objects;
 import java.util.Set;
 
@@ -27,7 +29,7 @@ public final class PersistentCampaignAdministration {
 
     public PersistentCampaignAdministration(CampaignRepository repository, CampaignAuthorization authorization,
                                             Clock clock, Set<String> registeredEvents,
-                                            java.util.Collection<io.github.valuetodays.points.marketing.domain.EventSchema> schemas) {
+                                            Collection<EventSchema> schemas) {
         this.repository = Objects.requireNonNull(repository);
         this.administration = new CampaignAdministration(authorization, clock, registeredEvents, schemas);
     }
