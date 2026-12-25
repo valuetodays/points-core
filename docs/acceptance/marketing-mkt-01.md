@@ -1,6 +1,6 @@
 # MKT-01 活动定义、生命周期及持久化阶段验收
 
-依据 [DEC-43～54](../decisions/0010-marketing-proposal.md)、[MKT-00](../experiments/MKT-00.md) 与 [MKT-01](../experiments/MKT-01.md)。本阶段只验收活动配置/版本/生命周期及其持久化应用入口，不代表完整营销或生产就绪。最终 CI 待确认。
+依据 [DEC-43～54](../decisions/0010-marketing-proposal.md)、[MKT-00](../experiments/MKT-00.md) 与 [MKT-01](../experiments/MKT-01.md)。本阶段只验收活动配置/版本/生命周期及其持久化应用入口，不代表完整营销或生产就绪。功能验收 GREEN CI 已通过；合并与 main 回归结果以 PR #27、Issue #20 的证据为准。
 
 | 场景 | 本阶段覆盖 | 待后续验证 |
 |---|---|---|
@@ -22,6 +22,6 @@
 - B1：[Main #109](https://github.com/valuetodays/points-core/actions/runs/51740153105) 282/282。
 - B2：[Main #117](https://github.com/valuetodays/points-core/actions/runs/51746055747) 298/298。
 - C1：[Main #124](https://github.com/valuetodays/points-core/actions/runs/51748896499) 308/308。
-- C2：[RED #127](https://github.com/valuetodays/points-core/actions/runs/51752213032) 308 旧测试通过，9 个预期失败。GREEN 待确认。
+- C2：[RED #127](https://github.com/valuetodays/points-core/actions/runs/51752213032) 308 旧测试通过，9 个预期失败。[GREEN Push #128](https://github.com/valuetodays/points-core/actions/runs/51752449478)、[GREEN PR #129](https://github.com/valuetodays/points-core/actions/runs/51752454425) 均实测 317/317，零失败、错误、跳过（Maven 18.582s / 10.630s）。
 
 参考实现保留独立 SQLite 全量日志重放，未做容量/延迟基线或历史快照压缩；首期无运营 UI/HTTP、真实身份认证、可靠事件、积分发放。下一阶段 MKT-02，按已确认业务语义实施可信事件、双层去重、时效及资格规则；若有新 L2 规则需另行决策。

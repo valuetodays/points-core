@@ -45,5 +45,5 @@ RED 核查：[CI #95](https://github.com/valuetodays/points-core/actions/runs/51
 - PersistentCampaignAdministration 以活动 ID 和期望版本为写入入口，复用 CampaignAdministration 的校验与可信时钟。每次要求外部授权先于查询活动存在性、版本或写入事务；授权一次，内部复用同一个领域操作实现。初始化首份草稿复用 SAVE_DRAFT 权限并在单事务完成 ID 创建、版本 1 和首条日志，失败不残留空活动；重复 ID 拒绝，不暗中覆盖。READ 权限独立于 PREVIEW，返回不可变当前状态、草稿、历史版本、操作日志及可信查询时刻，不返回可变聚合。
 - 对同版本发布、状态操作及草稿编辑仍使用 C1 的事务比较；读/预览不写库。身份认证/实际策略、权限变更跨系统强原子性、HTTP/UI 不在本阶段；外部适配器必须提供已认证主体，不暴露内部领域方法或 repository 回调。外部授权为操作入口时刻决策，不承诺事务期间撤权同步；策略不能在库写事务中进行不可回滚外部操作。
 - 7 项 Java 真实 SQLite 应用集成测试、2 项独立 JSON 持久化场景，每一步新建存储/应用对象并重开文件库。验证权限拒绝优先、原子初始化/失败回滚、并发首份草稿、不可变视图、全生命周期、预览不保留版本、授权一次。原 C1 集成测试继续验证双连接竞争及损坏日志。
-- [RED #127](https://github.com/valuetodays/points-core/actions/runs/51752213032) 实测 317 项，原 308 项通过，新增 9 项预期未实现失败（3 failures、6 errors），零跳过。GREEN 待核查。
+- [RED #127](https://github.com/valuetodays/points-core/actions/runs/51752213032) 实测 317 项，原 308 项通过，新增 9 项预期未实现失败（3 failures、6 errors），零跳过。[GREEN Push #128](https://github.com/valuetodays/points-core/actions/runs/51752449478)、[GREEN PR #129](https://github.com/valuetodays/points-core/actions/runs/51752454425) 均实测 317/317，零失败、错误、跳过（Maven 18.582s / 10.630s）。
 - 阶段验收见 [MKT-01 活动定义及生命周期验收](../acceptance/marketing-mkt-01.md)。后续 MKT-02 接入真实业务事件及条件；不宣称 S003/期限/预算/受理/履约等已实现。
