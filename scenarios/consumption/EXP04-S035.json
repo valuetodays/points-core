@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S035",
+  "description": "消费失败不占用身份",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "x",
+            "units": "10",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "20",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "5",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "eligible",
+        "purpose": null,
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:10",
+      "INSUFFICIENT_BALANCE",
+      "C:5:5:v1:x=5",
+      "Q:5:5"
+    ]
+  }
+}

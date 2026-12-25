@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S029",
+  "description": "过期重复扫描",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "x",
+            "units": "10",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T01:00:00Z",
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "3",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T01:00:00Z",
+        "account": "a",
+        "key": "e"
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T02:00:00Z",
+        "account": "a",
+        "key": "e"
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T02:00:00Z",
+        "account": "a",
+        "key": "e2"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:10",
+      "C:7:7:v1:x=3",
+      "E:x=7",
+      "ER:x=7",
+      "E:"
+    ]
+  }
+}

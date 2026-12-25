@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S030",
+  "description": "旧已登记过期不变",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "x",
+            "units": "10",
+            "nature": "gift",
+            "start": null,
+            "end": "2026-12-25T01:00:00Z",
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "expire",
+        "at": "2026-12-25T01:00:00Z",
+        "account": "a",
+        "key": "e"
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T01:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "1",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T01:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:10",
+      "E:x=10",
+      "INSUFFICIENT_BALANCE",
+      "S:0:0:x=0/0/0/10/10"
+    ]
+  }
+}

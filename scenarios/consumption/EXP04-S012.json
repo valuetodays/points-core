@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S012",
+  "description": "查询总可用及合格余额",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "x",
+            "units": "10",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          },
+          {
+            "label": "y",
+            "units": "20",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": [
+              "video"
+            ]
+          }
+        ]
+      },
+      {
+        "op": "eligible",
+        "purpose": "image",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      },
+      {
+        "op": "eligible",
+        "purpose": "video",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      },
+      {
+        "op": "eligible",
+        "purpose": null,
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:30",
+      "Q:30:10",
+      "Q:30:30",
+      "Q:30:10"
+    ]
+  }
+}

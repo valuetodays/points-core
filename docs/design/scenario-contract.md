@@ -24,3 +24,8 @@ EXP-00 唯一动作是测试基础设施用的 bootstrap.sqliteRoundTrip：given
 
 - lifecycle.sequence：given.steps 为按序执行的操作数组，使用时间 at（UTC 绝对时刻，测试固定时钟），op 为 grant/query/expire，account 为账户标识（夹具 a，最小单位 scale=0）；grant/expire 另含 key（同一调用方 caller），grant 含 items 数组，每项 units 字符串、start/end 为带 UTC 偏移的 ISO-8601 字符串或 null。严格校验已知字段。
 - then.results 按步骤依次记录 APPLIED/REPLAY:原回执可用余额，BALANCE:可用:待生效:逻辑过期批次数:已登记批次数，EXPIRED/EXPIRE_REPLAY:回执批次数，或稳定领域错误码。每步重开 SQLite，查询不产生过期登记。
+
+## EXP-04 扩展
+
+- consumption.sequence：given.steps 按序执行 grant/consume/eligible/snapshot/expire，每步使用 at、account；夹具 a/b，scale=0，调用方 caller。grant.items 含 label（来源引用）、units（字符串）、nature、start/end（时间或 null）、scope（null 不限用途或用途数组）。consume 含 key、units、scale、purpose（字符串或 null）、source、policy（v1/v2 固定测试配置）；expire 含 key；eligible 含 purpose。每步重新打开 SQLite。
+- then.results 对应步骤：G/GR:原发放余额，C/CR:原可用:原合格:规则版本:按分配序列的来源标签=数量，Q:总可用:合格，S:可用:待生效:按标签排序的标签=已消费/待生效/可用/失效/已登记失效，E/ER:按标签排序的失效明细，或稳定领域错误码。每个查询实际断言批次守恒及重放回执；标签仅为跨语言场景可读标记，实际持久化使用批次 ID，不将标签作幂等键。

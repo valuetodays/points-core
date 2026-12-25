@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S010",
+  "description": "范围集合无序且重复等价",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "x",
+            "units": "10",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": [
+              "image",
+              "video"
+            ]
+          }
+        ]
+      },
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "x",
+            "units": "10",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": [
+              "video",
+              "image",
+              "video"
+            ]
+          }
+        ]
+      },
+      {
+        "op": "eligible",
+        "purpose": "video",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:10",
+      "GR:10",
+      "Q:10:10"
+    ]
+  }
+}

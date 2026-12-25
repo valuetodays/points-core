@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S038",
+  "description": "新消费使用新版本",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "gift",
+            "units": "10",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          },
+          {
+            "label": "paid",
+            "units": "10",
+            "nature": "paid",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "1",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c2",
+        "units": "1",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v2"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:20",
+      "C:19:19:v1:gift=1",
+      "C:18:18:v2:paid=1"
+    ]
+  }
+}

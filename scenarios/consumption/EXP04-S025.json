@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S025",
+  "description": "跨批次部分扣减",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "x",
+            "units": "10",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          },
+          {
+            "label": "y",
+            "units": "20",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "15",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "snapshot",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:30",
+      "C:15:15:v1:x=10,y=5",
+      "S:15:0:x=10/0/0/0/0,y=5/0/15/0/0"
+    ]
+  }
+}

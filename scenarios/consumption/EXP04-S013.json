@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S013",
+  "description": "总量充足但合格不足",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "x",
+            "units": "5",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          },
+          {
+            "label": "y",
+            "units": "20",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": [
+              "video"
+            ]
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "6",
+        "purpose": "image",
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      },
+      {
+        "op": "eligible",
+        "purpose": "image",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:25",
+      "INSUFFICIENT_ELIGIBLE_BALANCE",
+      "Q:25:5"
+    ]
+  }
+}

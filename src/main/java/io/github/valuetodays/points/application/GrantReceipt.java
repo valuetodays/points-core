@@ -7,7 +7,12 @@ import java.util.List;
 /** Immutable effect of a committed grant; balanceAfter is the original snapshot, not current balance. */
 public record GrantReceipt(String id, String caller, String requestId, String accountId,
                            Instant occurredAt, Quantity balanceAfter, List<AssetBatch> batches,
-                           List<ValidityWindow> windows) {
+                           List<ValidityWindow> windows, List<UsageScope> scopes) {
+    public GrantReceipt(String id, String caller, String requestId, String accountId, Instant occurredAt,
+                        Quantity balanceAfter, List<AssetBatch> batches, List<ValidityWindow> windows) {
+        this(id, caller, requestId, accountId, occurredAt, balanceAfter, batches, windows,
+                batches.stream().map(b -> UsageScope.ANY).toList());
+    }
     public GrantReceipt(String id, String caller, String requestId, String accountId, Instant occurredAt,
                         Quantity balanceAfter, List<AssetBatch> batches) {
         this(id, caller, requestId, accountId, occurredAt, balanceAfter, batches,
@@ -16,7 +21,8 @@ public record GrantReceipt(String id, String caller, String requestId, String ac
     public GrantReceipt {
         batches = List.copyOf(batches);
         windows = List.copyOf(windows);
-        if (batches.size() != windows.size()) {
+        scopes = List.copyOf(scopes);
+        if (batches.size() != windows.size() || batches.size() != scopes.size()) {
             throw new IllegalArgumentException("Batch/window count mismatch");
         }
     }
@@ -25,7 +31,7 @@ public record GrantReceipt(String id, String caller, String requestId, String ac
         return new GrantRequest(caller, requestId, accountId,
                 java.util.stream.IntStream.range(0, batches.size()).mapToObj(i -> {
                     var b = batches.get(i);
-                    return new GrantItem(b.nature(), b.source(), b.originalQuantity(), windows.get(i).intent());
+                    return new GrantItem(b.nature(), b.source(), b.originalQuantity(), windows.get(i).intent(), scopes.get(i));
                 }).toList());
     }
 }

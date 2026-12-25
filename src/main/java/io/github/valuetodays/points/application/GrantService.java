@@ -15,10 +15,16 @@ import java.util.UUID;
 public final class GrantService {
     private final GrantStore store;
     private final Clock clock;
+    private final DeductionPolicy policy;
 
     public GrantService(GrantStore store, Clock clock) {
+        this(store, clock, DeductionPolicy.DEFAULT);
+    }
+
+    public GrantService(GrantStore store, Clock clock, DeductionPolicy policy) {
         this.store = Objects.requireNonNull(store);
         this.clock = Objects.requireNonNull(clock);
+        this.policy = Objects.requireNonNull(policy);
     }
 
     public GrantReceipt grant(GrantRequest request) {
@@ -123,6 +129,18 @@ public final class GrantService {
 
     public Optional<ExpirationReceipt> findExpiration(String caller, String requestId) {
         return store.read(tx -> tx.expiration(caller, requestId));
+    }
+
+    public EligibleBalance eligibleBalance(String accountId, String purpose) {
+        throw new UnsupportedOperationException("RED: eligible balance");
+    }
+
+    public ConsumptionReceipt consume(ConsumptionRequest request) {
+        throw new UnsupportedOperationException("RED: consumption");
+    }
+
+    public Optional<ConsumptionReceipt> findConsumption(String caller, String requestId) {
+        throw new UnsupportedOperationException("RED: consumption receipt");
     }
 
     private Instant now() {

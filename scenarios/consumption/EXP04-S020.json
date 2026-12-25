@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "id": "EXP04-S020",
+  "description": "未知性质采用默认等级",
+  "given": {
+    "steps": [
+      {
+        "op": "grant",
+        "key": "g",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "items": [
+          {
+            "label": "custom",
+            "units": "10",
+            "nature": "custom",
+            "start": null,
+            "end": null,
+            "scope": null
+          },
+          {
+            "label": "gift",
+            "units": "10",
+            "nature": "gift",
+            "start": null,
+            "end": null,
+            "scope": null
+          },
+          {
+            "label": "paid",
+            "units": "10",
+            "nature": "paid",
+            "start": null,
+            "end": null,
+            "scope": null
+          }
+        ]
+      },
+      {
+        "op": "consume",
+        "at": "2026-12-25T00:00:00Z",
+        "account": "a",
+        "key": "c",
+        "units": "11",
+        "purpose": null,
+        "source": "order",
+        "scale": 0,
+        "policy": "v1"
+      }
+    ]
+  },
+  "when": {
+    "action": "consumption.sequence"
+  },
+  "then": {
+    "results": [
+      "G:30",
+      "C:19:19:v1:gift=10,custom=1"
+    ]
+  }
+}
