@@ -129,3 +129,8 @@ given.candidates 为已符合资格且同一事实/受益人的候选数组；�
 ## MKT-04A1 budget.assess
 
 given 恰含 maximum（非负 signed 64-bit 最小积分单位或 null 表示不限）、scale（0～18）、requested（正 signed 64-bit 最小积分单位）、history（数组，每项 units 正整数、state 为 PENDING/UNKNOWN/SUCCEEDED/FAILED_FINAL）。夹具全部历史属于同一活动，不区分活动版本及受益人；同一奖励只出现一次。前三种占用计入，FAILED_FINAL 代表可信的确认未到账且不再提交，排除但仍校验数量与单位。then.result 为 used:remaining:AVAILABLE 或 used:remaining:BUDGET_INSUFFICIENT（remaining 是请求前余额，null 用 UNLIMITED 表示），或稳定错误码（如 BUDGET_OVERFLOW、BUDGET_BELOW_OCCUPIED、INVALID_BUDGET）。无上限仍检查累计及加入请求的 signed long 溢出；有限预算先减后比较。只做纯预算数学，不产生实际占用/释放、预算配置发布或核心发放。
+
+
+## MKT-04A2 campaign.budgetPublication
+
+given.budgets 为按顺序保存、尝试发布的预算上限数组，每项 null 表示不限或 signed 64-bit 整数（负值保留草稿但不可发布）。夹具固定 registration.completed、scale=2、100 最小单位固定奖励；每步使用真实 SQLite、同一活动稳定 ID、独立重开，时钟按秒递增。then.results 为 PUBLISHED:revision 或预览错误码:发布错误码（负值 INVALID_BUDGET:INVALID_CONFIG）；then.history 为最终已发布版本预算的十进制字符串，null 用 UNLIMITED 表示，保留 0 与 Long.MAX_VALUE。失败保持草稿版本且不产生发布版本，无实际占用、释放或核心交易；实际历史预算下调及跨版本累计由 B 阶段写事务验证。
