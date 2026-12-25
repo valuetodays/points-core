@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-03A1-day",
+  "description": "Frequency assessment day",
+  "given": {
+    "period": "DAY",
+    "maximum": 2,
+    "zone": "Asia/Shanghai",
+    "campaign": "a",
+    "beneficiary": "beneficiary",
+    "occurredAt": "2026-12-25T16:00:00Z",
+    "history": [
+      {
+        "campaign": "a",
+        "beneficiary": "beneficiary",
+        "fact": "old",
+        "occurredAt": "2026-12-25T15:59:59Z",
+        "state": "PENDING"
+      },
+      {
+        "campaign": "a",
+        "beneficiary": "beneficiary",
+        "fact": "later",
+        "occurredAt": "2026-12-25T16:01:00Z",
+        "state": "UNKNOWN"
+      }
+    ]
+  },
+  "when": {
+    "action": "frequency.assess"
+  },
+  "then": {
+    "result": "2026-12-26:1:1:AVAILABLE"
+  }
+}

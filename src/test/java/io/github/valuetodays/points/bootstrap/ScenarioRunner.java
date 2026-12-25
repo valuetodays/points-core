@@ -76,6 +76,10 @@ final class ScenarioRunner {
 
     static void execute(Scenario scenario, Path db) throws Exception {
         String action = scenario.when().get("action").asText();
+        if ("frequency.assess".equals(action)) {
+            FrequencyScenarios.execute(scenario);
+            return;
+        }
         if ("qualification.sequence".equals(action)) {
             QualificationScenarios.execute(scenario, db);
             return;

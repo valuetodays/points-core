@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "MKT-03A1-campaign",
+  "description": "Frequency assessment campaign",
+  "given": {
+    "period": "CAMPAIGN",
+    "maximum": 1,
+    "zone": "UTC",
+    "campaign": "a",
+    "beneficiary": "beneficiary",
+    "occurredAt": "2026-12-25T00:00:00Z",
+    "history": [
+      {
+        "campaign": "a",
+        "beneficiary": "beneficiary",
+        "fact": "failed",
+        "occurredAt": "2026-12-23T00:00:00Z",
+        "state": "FAILED_FINAL"
+      },
+      {
+        "campaign": "a",
+        "beneficiary": "beneficiary",
+        "fact": "unknown",
+        "occurredAt": "2026-12-24T00:00:00Z",
+        "state": "UNKNOWN"
+      }
+    ]
+  },
+  "when": {
+    "action": "frequency.assess"
+  },
+  "then": {
+    "result": "-:1:0:LIMIT_REACHED"
+  }
+}
