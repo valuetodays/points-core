@@ -99,3 +99,13 @@
 - RESTRICT/RESTORE 命令与开户共享生命周期幂等域；积分请求原幂等域不变。原回执在新状态后仍可重放，不生成交易。状态变更原子写入历史、状态投影；新积分操作在原 BEGIN IMMEDIATE 写事务内检查状态。继承既有账户身份、余额、用途、有效期和交易收尾规则。
 - [RED CI #70](https://github.com/valuetodays/points-core/actions/runs/51728333624)：234 旧测试通过，9 新增预期失败（2 failure、7 error）；[GREEN CI #71](https://github.com/valuetodays/points-core/actions/runs/51728542455)：243/243，零失败、错误、跳过。
 - 追加四项：状态更新失败回滚、真实 SQLite 受限/消费竞争、同请求并发重放、当前投影不一致拒绝，均通过。[CI #72](https://github.com/valuetodays/points-core/actions/runs/51728688719) 实测 247/247（新增 13 项），零失败、错误、跳过，17 秒。代码提交 `9fcfa3075881e718e5604602f434f7fba9cf159b`。关闭责任校验及 CLOSED 的完整端到端验收在 EXP-09D；目前 CLOSE 显式拒绝，未合并主分支。
+
+
+## EXP-09D 实施及验证
+
+- `AccountClosure` 在状态写事务中使用同一观察时刻复用独立账本核对；只有账本核对 PASS 才检查每批次的可用、待生效、冻结、未登记到期数量及每原交易退款责任。退款责任从原始消费/结算及退款事实采用 BigInteger 逐笔聚合，并与现有退款查询契约核对，零结算仅释放的 FINAL 无退款责任。
+- 关闭拒绝返回 `ACCOUNT_CLOSE_BLOCKED`（`AccountLifecycle.CloseRejected`），包含不可变的 `CloseBlocker` 列表，按情况提供批次、原交易、数量、异常诊断代码。存储异常仍明确失败。拒绝不落状态历史、积分交易或成功身份；不自动执行过期登记、退款、撤销或释放。CLOSED 终态仍允许所有读取及原成功命令重放；新积分写请求在幂等查找后先判定账户状态，包括结算、退款、撤销。
+- [RED CI #74](https://github.com/valuetodays/points-core/actions/runs/51729134188) 实测 256 项：247 旧测试通过，9 项因 CLOSE 未实现预期失败（6 failures、3 errors），提交 `bc2398db3724dc67ab9d852851d441232492d4f5`。
+- [GREEN CI #75](https://github.com/valuetodays/points-core/actions/runs/51729256687) 实测 257/257，零失败、错误、跳过，Maven 13.346 秒，代码提交 `b6f70f2b8414a7af404104e3158d227dba8b106b`。10 项关闭测试覆盖 ACTIVE/RESTRICTED、终态及重复调用、可用/待生效/冻结、显式到期登记、到期后可退款及部分退款、结算及零结算、历史累计超过 long、关闭与发放/退款并发、损坏账本拒绝及原业务回执重放。
+- 保守关闭规则不变：若存在未全额退款的消费/结算，原业务责任尚未结束，账户不能关闭（可长期 RESTRICTED）；没有实现最终性替代方案。当前采用完整账本核对及逐原交易查询，未验证大历史量账户的关闭耗时；不宣称生产性能达标。
+- EXP-09D 完成；EXP-09E 继续核查旧库升级、正式开户接入、状态审计、全量回归及合并手续，当前不合并。
