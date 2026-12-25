@@ -60,3 +60,14 @@
 - 8 项 Java 测试、3 项独立 JSON 场景，覆盖合法发布、规则校验、未知及伪造 schema、历史版本与精确整数、旧库升级、异常回滚、损坏日志拒绝、旧入口拒绝条件规则。C2 不进行活动资格求值、事件受理固化、预算或发放；C3 再处理首次资格、重放及阶段验收。
 - [RED #165](https://github.com/valuetodays/points-core/actions/runs/51760873276)：388 项，377 原测试通过，11 项预期失败（10 failures、1 error），零跳过。
  [GREEN Push #166](https://github.com/valuetodays/points-core/actions/runs/51761067657)、[GREEN PR #167](https://github.com/valuetodays/points-core/actions/runs/51761071398) 均实测 388/388，零失败、错误、跳过。 [PR #32](https://github.com/valuetodays/points-core/pull/32)；最终合并及 Main CI 见 Issue #20。
+
+
+## C3 原子资格判定、幂等重放及阶段验收
+
+- 基线 PR #32 已合并 main `91bef3969c63b6069a34bf6c9ca49aa1e7d2c090`，[Main #170](https://github.com/valuetodays/points-core/actions/runs/51761333898) 388/388，零失败、错误、跳过。
+- 新 PersistentQualificationIntake 先执行 A1 可信来源/归属授权、事件 schema、属性与时间验证，再将验证事实及该次使用的可信 schema 交给内部 QualificationRepository。A2 原收件 API 仍是参考阶段入口，不用于生产资格或发奖。对旧 A2 单独收件但无资格头的事实返回 QUALIFICATION_NOT_FROZEN，不自动追溯补算；若本次是新消息别名，失败事务撤销别名。真实历史数据迁移需另外批准。
+- SqliteQualificationRepository 复用 A2 的 BEGIN IMMEDIATE 写事务，按原规则完成消息与业务事实去重、固化首次收件时间；仅 RECEIVED 读取同一连接/事务可见的全部活动历史，复用 B 双时间门槛、事件类型及发生时发布版本，再对时间类型匹配者执行 C1/C2 条件与精确 schema 快照对比（类型、版本、权威域、字段定义）。无条件旧活动保留匹配行为；条件不成立为 CONDITION_NOT_MATCHED，缺失被引用可选事实或 schema 不一致为 CONDITION_REJECTED（分别记录 MISSING_CONDITION_ATTRIBUTE / CONDITION_SCHEMA_MISMATCH）。未知或不可信事件、必需属性不合法、未来/超精度等保持 A1 拒绝，不创建资格；内部非法状态或数据库错误回滚而不伪装成已受理。
+- 每个事务可见活动保存稳定 ID、观察到的聚合版本、事件发生时发布版本号（可空）、发生/首次收件状态、资格结果及条件拒绝原因；按 UTF-16 自然序返回。QUALIFIED 仅表示业务条件及时效满足，不等于次数/预算通过或积分已发。非匹配活动、已结束/未发布活动也保存拒绝结果；不进行互斥、优先级或筛选。历史配置可用稳定活动 ID 与发布版本追溯，不复制整个活动配置。
+- 独立 STRICT 资格头（事实复合主键、明细数量）及资格明细（事实+活动复合主键、外键）与原事实/属性/别名同事务保存；头区分有效空结果与未固化历史，读取核对数量，缺失明细失败。消息/事实 replay 均返回原收件与原完整资格明细，不再扫描活动或执行条件；新别名在同一事务写入。并发发布、首次收件竞争由 SQLite 写锁序列化，不依赖 JVM 全局锁。已受理记录即使后续活动变化或结束也不重新判定。
+- 11 项 Java 集成测试与 3 项独立 JSON 场景先 RED 后 GREEN；补充 3 项集中验收回归（注册/多次登录、失败充值、并发发布与首次受理）。真实 SQLite 重开、双层重放、冲突、空结果、缺失属性与 schema、同微秒发布、迟到/暂停/结束、并发受理、日志缺损与事务故障均覆盖，不修改积分核心、不产生奖励、次数、预算或核心交易。
+- [RED #172](https://github.com/valuetodays/points-core/actions/runs/51762504150)：402 项，原 388 通过、14 项预期失败（1 failure、13 errors），零跳过。[GREEN Push #173](https://github.com/valuetodays/points-core/actions/runs/51762667475)、[GREEN PR #174](https://github.com/valuetodays/points-core/actions/runs/51762670108) 均实测 402/402，零失败、错误、跳过。 最终附加回归及合并证据见 [PR #33](https://github.com/valuetodays/points-core/pull/33)、Issue #20；[MKT-02 验收矩阵](../acceptance/marketing-mkt-02.md) 区分阶段内覆盖和后续工作。
