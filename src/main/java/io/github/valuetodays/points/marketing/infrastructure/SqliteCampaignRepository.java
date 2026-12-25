@@ -78,7 +78,30 @@ public final class SqliteCampaignRepository implements CampaignRepository {
 
     @Override
     public <T> T createWithOperation(String campaignId, Function<Campaign, T> operation) {
-        throw new UnsupportedOperationException("MKT-01C2 RED");
+        var campaign = new Campaign(campaignId);
+        Objects.requireNonNull(operation);
+        try (var connection = connect()) {
+            connection.setAutoCommit(false);
+            try {
+                try (var statement = connection.prepareStatement("""
+                        INSERT INTO marketing_campaign(id, version) VALUES (?, 1)
+                        ON CONFLICT(id) DO NOTHING
+                        """)) {
+                    statement.setString(1, campaignId);
+                    if (statement.executeUpdate() != 1) {
+                        throw new CampaignException("CAMPAIGN_EXISTS");
+                    }
+                }
+                T result = applyAndAppend(connection, campaign, 1, operation);
+                connection.commit();
+                return result;
+            } catch (SQLException | RuntimeException | Error ex) {
+                rollback(connection, ex);
+                throw ex;
+            }
+        } catch (SQLException ex) {
+            throw storageFailure(ex);
+        }
     }
 
     @Override
@@ -124,16 +147,7 @@ public final class SqliteCampaignRepository implements CampaignRepository {
                     }
                 }
                 var campaign = replay(connection, campaignId, expectedVersion);
-                T result = operation.apply(campaign);
-                var operations = campaign.operations();
-                if (campaign.version() != next || operations.size() != next
-                        || operations.getLast().version() != next) {
-                    throw new CampaignException("INVALID_PERSISTED_OPERATION");
-                }
-                CampaignOperation last = operations.getLast();
-                CampaignConfig draft = last.type() == CampaignOperation.Type.SAVE_DRAFT
-                        ? campaign.draft().orElseThrow() : null;
-                append(connection, campaignId, last, draft);
+                T result = applyAndAppend(connection, campaign, next, operation);
                 connection.commit();
                 return result;
             } catch (SQLException | RuntimeException | Error ex) {
@@ -143,6 +157,21 @@ public final class SqliteCampaignRepository implements CampaignRepository {
         } catch (SQLException ex) {
             throw storageFailure(ex);
         }
+    }
+
+    private static <T> T applyAndAppend(Connection connection, Campaign campaign, long next,
+                                        Function<Campaign, T> operation) throws SQLException {
+        T result = operation.apply(campaign);
+        var operations = campaign.operations();
+        if (campaign.version() != next || operations.size() != next
+                || operations.getLast().version() != next) {
+            throw new CampaignException("INVALID_PERSISTED_OPERATION");
+        }
+        CampaignOperation last = operations.getLast();
+        CampaignConfig draft = last.type() == CampaignOperation.Type.SAVE_DRAFT
+                ? campaign.draft().orElseThrow() : null;
+        append(connection, campaign.id(), last, draft);
+        return result;
     }
 
     private Connection connect() throws SQLException {

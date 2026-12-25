@@ -75,6 +75,11 @@ DEC-31～36 已确认；[Issue #13](https://github.com/valuetodays/points-core/i
 [阶段计划](docs/experiments/MKT-01.md)。当前固定奖励配置；运营操作授权端口、可信时钟、结构化预览、活动固定 scale 与草稿审计。[RED #112](https://github.com/valuetodays/points-core/actions/runs/51745599291) 原 282 通过，新增 16 项预期未实现失败。[GREEN Push #113](https://github.com/valuetodays/points-core/actions/runs/51745798619)、[GREEN PR #114](https://github.com/valuetodays/points-core/actions/runs/51745803756) 实测 298/298，零失败、错误、跳过（15.034s / 13.126s）。 [PR #25](https://github.com/valuetodays/points-core/pull/25) 已合并 main `29cf1aae7bbde718d4f02e1d8a8fb159ec00b165`，[Main #117](https://github.com/valuetodays/points-core/actions/runs/51746055747) 实测 298/298、零失败/错误/跳过。完整事件属性/条件/奖励计算等随 MKT-02/03/04；C SQLite 持久化留后续。
 
 
-## MKT-01C1 — 独立 SQLite 存储及并发版本控制（研发中）
+## MKT-01C1 — 独立 SQLite 存储及并发版本控制（已合并）
 
-[阶段计划](docs/experiments/MKT-01.md)。追加活动操作日志、事务内版本比较、重开与回滚。10 项真实 SQLite 集成测试；[RED #119](https://github.com/valuetodays/points-core/actions/runs/51748463219) 原 298 通过、新增 10 项预期未实现错误。[GREEN Push #120](https://github.com/valuetodays/points-core/actions/runs/51748662694)、[GREEN PR #121](https://github.com/valuetodays/points-core/actions/runs/51748666274) 实测 308/308，零失败、错误、跳过（15.935s / 20.014s）。 [PR #26](https://github.com/valuetodays/points-core/pull/26) 待最终文档回归及合并。C2 持久化运营入口及跨语言场景尚未实施。
+[阶段计划](docs/experiments/MKT-01.md)。追加活动操作日志、事务内版本比较、重开与回滚。10 项真实 SQLite 集成测试；[RED #119](https://github.com/valuetodays/points-core/actions/runs/51748463219) 原 298 通过、新增 10 项预期未实现错误。[GREEN Push #120](https://github.com/valuetodays/points-core/actions/runs/51748662694)、[GREEN PR #121](https://github.com/valuetodays/points-core/actions/runs/51748666274) 实测 308/308，零失败、错误、跳过（15.935s / 20.014s）。 [PR #26](https://github.com/valuetodays/points-core/pull/26) 已合并 main `e850d66cf9ecc16ec5bf2eb698a207840536673d`，[Main #124](https://github.com/valuetodays/points-core/actions/runs/51748896499) 实测 308/308、零失败/错误/跳过。C2 持久化运营入口及跨语言场景尚未实施。
+
+
+## MKT-01C2 — 持久化运营入口与阶段验收（研发中）
+
+[阶段计划](docs/experiments/MKT-01.md) / [验收矩阵](docs/acceptance/marketing-mkt-01.md)。原子创建首份草稿、授权优先、独立读权限、不可变读视图、持久化全生命周期。7 项 Java 应用集成 + 2 项 JSON 场景；[RED #127](https://github.com/valuetodays/points-core/actions/runs/51752213032) 原 308 通过、新增 9 项预期失败。GREEN 待核验。MKT-02 后续业务事件与条件，未覆盖边界留在验收矩阵。
