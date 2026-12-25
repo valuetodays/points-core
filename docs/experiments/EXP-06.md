@@ -58,5 +58,10 @@
 - [RED #44](https://github.com/valuetodays/points-core/actions/runs/51713565001)：167 项，新增 8 项均命中未实现，原 159 通过，无跳过。
 - [GREEN #45](https://github.com/valuetodays/points-core/actions/runs/51713786766)：167/167，零失败、错误及跳过。
 - [扩充 #46](https://github.com/valuetodays/points-core/actions/runs/51714027031)：188/188，零失败、错误及跳过。13 个 JSON 组合场景、16 个 Java 集成测试。
-- 最终边界：2 个原消费争抢返还容量、撤销与即时消费竞态、查询及拒绝不写账本、非法撤销与原发放变更冲突；4 个新增 Java 集成测试待 CI。
+- 最终边界：2 个原消费争抢返还容量、撤销与即时消费竞态、查询及拒绝不写账本、非法撤销与原发放变更冲突；4 个新增 Java 集成测试通过。
 - 技术实现：`Correction.Refund`/`Revoke` 独立契约，`CorrectionPlanner` 纯计划器；SQLite `refund_tx`/`refund_entry`、`revocation_tx`/`revocation_entry` 追加事实；净消费先逐原交易分配减退款再累加，避免累计溢出。过期退款登记独立失效事实。撤销拒绝包含逐批次请求与当前可撤量及状态分量。现有回执不改写。候选编号范围为组合场景，不代表 90 项独立测试。生产迁移/部署及压力测试未实施。
+
+
+## 最终验收与合并
+- [Push CI #47](https://github.com/valuetodays/points-core/actions/runs/51714195902)、[PR CI #48](https://github.com/valuetodays/points-core/actions/runs/51714200983) 实测 192/192，0 失败、错误、跳过。
+- PR #12 已合并，main `90cd8f84a43897411a748e3f1eaea767829aae1f`；[Main CI #49](https://github.com/valuetodays/points-core/actions/runs/51714787523) 实测 192/192，0 失败、错误、跳过，15 秒。13 个 JSON 组合场景、20 项 Java SQLite 集成测试。Issue #11 已关闭。
