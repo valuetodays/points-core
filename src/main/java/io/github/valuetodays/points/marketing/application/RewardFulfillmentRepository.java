@@ -9,5 +9,7 @@ public interface RewardFulfillmentRepository {
     record Work(RewardPlanner.Plan plan,Completion completion) {}
 
     Work begin(BusinessEvent.FactIdentity fact,String campaignId);
+    /** Load an already-attempted reward or its completed link; never claim a fresh selection. */
+    Work resume(BusinessEvent.FactIdentity fact,String campaignId);
     void complete(BusinessEvent.FactIdentity fact,String campaignId,GrantReceipt receipt);
 }

@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "reward-recovery-account",
+  "description": "Recovery of a durable marketing selection using original core request",
+  "given": {
+    "budget": 100,
+    "steps": [
+      {
+        "op": "receive",
+        "message": "m",
+        "fact": "f",
+        "account": "wallet"
+      },
+      {
+        "op": "fulfill",
+        "fact": "f"
+      },
+      {
+        "op": "recover",
+        "fact": "f"
+      },
+      {
+        "op": "open",
+        "account": "wallet"
+      },
+      {
+        "op": "recover",
+        "fact": "f"
+      },
+      {
+        "op": "balance",
+        "account": "wallet"
+      }
+    ]
+  },
+  "when": {
+    "action": "reward.fulfill"
+  },
+  "then": {
+    "results": [
+      "RECEIVED:PENDING",
+      "ACCOUNT_NOT_FOUND",
+      "ACCOUNT_NOT_FOUND",
+      "OPEN",
+      "GRANT:wallet:100",
+      "BALANCE:100:1"
+    ]
+  }
+}

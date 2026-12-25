@@ -15,3 +15,11 @@
 - 新增 marketing_reward_completion 单行关联原选择，保存实际 core grant ID 与单批次 ID（分别唯一）。原请求通过 core 回执重建并与冻结计划精确核对；成功引用与 UNKNOWN→SUCCEEDED 在同一营销事务，写入失败一起回滚。成功重放按原固定 caller/requestId 调用 findGrant、校验请求及两 ID 后返回原回执，不重新发放，不读当前活动、余额或期限来重算。历史 SUCCEEDED 无成功引用时拒绝伪造回执。
 - 暂停、活动版本变化不改变已受理指令；核心拒绝（例如未开户）或任何不确定错误保留 UNKNOWN，绝不自动开户、换账户、释放或延期期限。A 不主动再次提交 UNKNOWN、不宣称已实现恢复；B 增加受控查询/重放与终止证明。C 阶段保留的 recordTrustedOutcome 仅用于可信状态输入，不是外部释放接口，真实成功由本阶段回执路径记录。
 - 7 项 Java + 3 个独立 JSON：[RED #245](https://github.com/valuetodays/points-core/actions/runs/51800903275) 实测 582 项，572 原通过、10 项因未实现失败（3 failures、7 errors、0 skipped）。再追加真实 core 成功、营销写回故障的回归（尚不恢复）。最终 GREEN/合并/Main CI 见对应 PR / Issue #20。实际发放采用真实独立 SQLite、账户正式开户与核心公开流水/对账，不用模拟 core 成功替代真实回执。
+
+## B1 原请求查询与安全重放
+
+- B 分为 B1 恢复和 B2 安全终止两个验收批次，避免把一次查无记录当作最终失败。B1 提供显式内部 recover(fact,campaignId)，只读取已领取的 UNKNOWN 或有成功引用的 SUCCEEDED；不受理新的 PENDING、不恢复预算拒绝或 FAILED_FINAL。原 fulfill 仍要求首次领取或已成功回放，UNKNOWN 需显式恢复。
+- 从原冻结选择重建 A 的完全相同 caller/requestId/GrantRequest，先调用 core.findGrant。若查到，核对原请求并复用真实回执，连同已有成功引用核对后幂等完成；已完成但 core 原回执缺失拒绝，不重新发放。若 UNKNOWN 未查到，仅使用完全相同原请求调用 core.grant，由核心事务幂等处理竞态，成功后原子 complete。任何冲突、拒绝、技术失败或原有效期过期的失败都保留 UNKNOWN，不释放占用、不延长截止、不换账户或自动开户。
+- 领取后未调用 core 及 core 提交成功营销写入失败，均可通过重新打开独立 SQLite 恢复；原核心成功在期限已过后仍可查回原回执。并发恢复或与其他原请求提交竞争依赖核心固定身份的事务幂等，完成记录仍唯一。无新增表、任务框架或核心生产代码修改。
+- 6 项 Java + 3 个独立 JSON，[RED #250](https://github.com/valuetodays/points-core/actions/runs/51804190215) 实测 592 项，583 原通过、新增 9 项预期未实现失败（4 failures、5 errors、0 skips）。覆盖真实提交后回写回滚及重开、领取后未调用、账户后续正式开户、六执行器并发同一原请求、ID 内容冲突、过期未到账、未领取/已终止/拒绝不可恢复。最终 GREEN/合并/Main CI 见对应 PR / Issue #20。
+- B2 另行实现可证明未提交且阻断后续执行的安全终止；B1 不把空查询、INVALID_VALIDITY 或 ACCOUNT_NOT_FOUND 自动当成永久终止证据。实际不存在可靠证明时继续 UNKNOWN；不使用超时强解锁、擅自释放或新键重试。
