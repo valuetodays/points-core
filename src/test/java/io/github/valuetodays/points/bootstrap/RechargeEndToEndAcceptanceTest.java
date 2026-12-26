@@ -152,4 +152,36 @@ class RechargeEndToEndAcceptanceTest {
         assertEquals(q(1000),batch(snapshot,later.batches().getFirst().id()).available());
         assertEquals(q(0),batch(snapshot,later.batches().getFirst().id()).revoked());
     }
+    @Test void frozenGiftRemainsFrozenAndOriginalPurchaseCanBeReversed() {
+        var f=fixture();
+        f.campaign(true,1000,3600);
+        f.paid();
+        var purchase=f.purchases(21).fulfill("p1");
+        f.marketing("p1",22);
+        var gift=f.gift("p1",23,false);
+        var freeze=f.core(30).freeze(new Reservation.Freeze("usage","freeze:gift","a",q(70),"video",
+                new SourceRef("usage","test","freeze:gift"),null));
+        assertEquals(gift.batches().getFirst().id(),freeze.allocations().getFirst().batchId());
+        refund(f);
+        var p=purchases(f,41).reverse("r1");
+        var g=marketing(f,42).reverse("r1").getFirst();
+        assertEquals(PurchaseReversal.State.REVOKED,p.state());
+        assertEquals(RechargeMarketingReversal.State.WAIT_COORDINATION,g.state());
+        assertEquals(q(70),g.revocation().shortfall().current().frozen());
+        assertEquals(q(130),g.revocation().shortfall().current().remaining());
+        assertEquals(q(200),g.responsibility().remaining());
+        assertEquals(g,marketing(f,43).reverse("r1").getFirst());
+        var report=audit(f,44,"p1");
+        assertEquals(RechargeRefundAudit.Status.MATCHED,report.status(),report.findings().toString());
+        assertFalse(report.responsibilitySettled());
+        var l=ledger(f,44);
+        assertEquals(Ledger.Status.PASS,l.audit("a").status());
+        assertEquals(4,l.page(new Ledger.Filter("a")).transactions().size());
+        assertRevoke(l,purchase,p.receiptId(),1000);
+        var snapshot=l.historical("a",T.plusSeconds(44));
+        assertEquals(q(130),snapshot.available());
+        assertEquals(q(70),snapshot.frozen());
+        assertEquals(q(70),batch(snapshot,gift.batches().getFirst().id()).frozen());
+        assertEquals(q(0),batch(snapshot,gift.batches().getFirst().id()).revoked());
+    }
 }
