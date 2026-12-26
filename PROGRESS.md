@@ -266,3 +266,7 @@ MKT-07 已完成：PR #55 合并 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`
 ## RCH-06 — 充值域首期整体功能验收
 
 基线 PR #67 合并 main `f82d961df7dbdeb268191582f0f2a9ed3c78b597`，[Main #383](https://github.com/valuetodays/points-core/actions/runs/51892321110) 778/778、零失败/错误/跳过（36.478s）。[RED #385](https://github.com/valuetodays/points-core/actions/runs/51894150883) 780 项，原 778 通过、2 新 JSON 预期因缺 ledgerAudit 测试动作 error。[GREEN #386](https://github.com/valuetodays/points-core/actions/runs/51894287418) 782/782、零失败/错误/跳过（22.445s）。最终新增 3 项三库端到端 Java、2 项独立 JSON（预期 783 项） 及测试专用账本 audit，核对原合同/首充、两批次与真实撤销回执、历史余额/账本独立审计、消费或冻结不足、后续充值不被旧退款扣回；新增整体验收矩阵覆盖 RCH-S001～032，保留原 653 及 778 基线；最终实际 CI 与合并证据见[PR #68](https://github.com/valuetodays/points-core/pull/68)。无生产代码变更或新增业务 DEC；阶段验收非生产发布，已知跨库故障屏障待恢复边界保留，未实现邀请推广。见 [实施](docs/experiments/RCH-06.md)、[验收](docs/acceptance/recharge-rch-06.md)。下一阶段邀请推广域范围规划与业务决策（尚未开始）。
+
+## REF-00 — 邀请推广域首期规划（待所有者确认）
+
+基线 PR #68 已合并 main `69c504e33f4060bf163f5c66279f8c97264d6304`，[Main #390](https://github.com/valuetodays/points-core/actions/runs/51894658199) 实测 783/783、零失败/错误/跳过（23.473s）。已有 DEC-54 和营销 invitation 组合确认双方分别作为可信受益人营销奖励，不包含邀请关系实现。新增 [REF-00 规划草案](docs/experiments/REF-00.md)、[DEC-68～77 推荐方案（未确认）](docs/decisions/0012-referral-proposal.md)：独立直接邀请、真实注册与首充资格、稳定双角色事实复用营销、原首充退款纠错/对账，28 项推荐验收场景、REF-01～05 分批实施。未改变 DEC-01～67、生产代码或可执行测试，不将规划授权视为业务确认；当前仅文档回归，RED 留所有者确认后的 REF-01A。最终合并及 Main CI 见本次 PR。
