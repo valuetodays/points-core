@@ -1146,4 +1146,63 @@ class ReferralMarketingBridgeTest {
         reversal(52).reverse("r",INVITER);
         assertTrue(referralAudit().payment("b").refundResponsibilitySettled());
     }
+
+    @Test void frozenOriginalRoleKeepsFullResponsibilityUntilExplicitReleaseThenRecoversOriginalBatch() {
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        var grant=fulfill(a,"pa",42);
+        fulfill(b,"pb",43);
+        var store=new SqliteGrantStore(temp.resolve("core.db"));
+        var source=new SourceRef("test","reservation","original-inviter");
+        var frozen=new GrantService(store,clock(45)).freeze(new Reservation.Freeze("fixture","freeze-a","reward-a",
+                new Quantity(1000,2),"test",source,null));
+        assertEquals(grant.batches().getFirst().id(),frozen.allocations().getFirst().batchId());
+        refunds(50).confirm("trusted","m",refundFact());
+        var pending=reversal(51).reverse("r",INVITER).getFirst();
+        assertEquals(ReferralRefundReversal.State.WAIT_COORDINATION,pending.state());
+        assertEquals(new Quantity(10000,2),pending.responsibility().remaining());
+        assertEquals(new Quantity(1000,2),pending.revocation().shortfall().current().frozen());
+        assertEquals(new Quantity(9000,2),core().balance("reward-a"));
+        assertEquals(ReferralRefundReversal.State.REVOKED,reversal(52).reverse("r",INVITEE).getFirst().state());
+        assertEquals(new Quantity(1000,2),core().findReservation(frozen.id()).orElseThrow().remaining());
+        assertFalse(referralAudit().payment("b").refundResponsibilitySettled());
+        var lateCore=new GrantService(new SqliteGrantStore(temp.resolve("core.db")),clock(110));
+        lateCore.act(new Reservation.Action("fixture","release-a","reward-a",frozen.id(),
+                new Quantity(1000,2),source,Reservation.Mode.RELEASE));
+        var result=new ReferralRefundReversal(recharge(),rewards(111),lateCore,clock(111)).reverse("r",INVITER).getFirst();
+        assertEquals(ReferralRefundReversal.State.REVOKED,result.state());
+        assertEquals(grant,actualGrant(a).orElseThrow());
+        assertEquals(new Quantity(0,2),lateCore.balance("reward-a"));
+        assertTrue(new ReferralRewardAudit(referral(),recharge(),rewards(112),lateCore).payment("b").refundResponsibilitySettled());
+        var ledger=new LedgerService(new SqliteGrantStore(temp.resolve("core.db")),clock(112));
+        assertEquals(Ledger.Status.PASS,ledger.audit("reward-a").status());
+        assertEquals(Ledger.Status.PASS,ledger.audit("reward-b").status());
+    }
+
+    @Test void expiredOriginalRoleCannotReclaimAnotherBatchAndRemainsUnsettledOnIndependentLedger() {
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        var grant=fulfill(a,"pa",42);
+        fulfill(b,"pb",43);
+        refunds(50).confirm("trusted","m",refundFact());
+        assertEquals(ReferralRefundReversal.State.REVOKED,reversal(51).reverse("r",INVITEE).getFirst().state());
+        var time=30L*86400+11;
+        var store=new SqliteGrantStore(temp.resolve("core.db"));
+        var late=new GrantService(store,clock(time));
+        var shortage=new ReferralRefundReversal(recharge(),rewards(time),late,clock(time)).reverse("r",INVITER).getFirst();
+        assertEquals(ReferralRefundReversal.State.WAIT_COORDINATION,shortage.state());
+        assertEquals(new Quantity(10000,2),shortage.responsibility().remaining());
+        assertEquals(grant.batches().getFirst().id(),shortage.revocation().shortfall().batchId());
+        assertEquals(new Quantity(10000,2),shortage.revocation().shortfall().current().expired());
+        assertEquals(new Quantity(0,2),shortage.revocation().shortfall().current().revoked());
+        var report=new ReferralRewardAudit(referral(),recharge(),rewards(time),late).payment("b");
+        assertEquals(ReferralRewardAudit.Status.WAITING,report.status());
+        assertFalse(report.refundResponsibilitySettled());
+        assertTrue(report.roles().get(1).responsibilitySettled());
+        var ledger=new LedgerService(store,clock(time));
+        assertEquals(Ledger.Status.PASS,ledger.audit("reward-a").status());
+        assertEquals(Ledger.Status.PASS,ledger.audit("reward-b").status());
+    }
 }
