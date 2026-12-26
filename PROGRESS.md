@@ -332,3 +332,10 @@ MKT-07 已完成：PR #55 合并 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`
 
 基线 PR #81/main `6abe5ad2f8307300f58c93538262151851fe4409`，[Main #485](https://github.com/valuetodays/points-core/actions/runs/51925224355) 905/905、零失败/错误/跳过（27.369s）。[RED #487](https://github.com/valuetodays/points-core/actions/runs/51927151933) 907 项，原 905 通过、2 JSON 预期缺 fulfillPurchase 测试动作。新增 2 Java + 2 JSON：真实独立四库 A→B→C 注册、首充、购买及双角色奖励、真实消费与 B 全额退款，原购买/首充批次撤销，C 直接奖励无二级归因，B 后续不同账户真实充值非首充；六账户独立核心账本和历史余额核对；另测原消费短缺、冻结及过期，足量另一角色仍撤销、显式释放后只纠正原批次。覆盖 REF-S001～028 整体矩阵；不改任何生产代码或业务 DEC。修复 PR #81 意外覆盖的 scenario-contract.md：从 PR #80 实际 main 完整原文恢复，保留 REF-05A 新段并追加 B（不变更既有契约）。最终实测 CI 与 Main 证据见 [PR #82](https://github.com/valuetodays/points-core/pull/82)。[实施](docs/experiments/REF-05.md)、[整体验收](docs/acceptance/referral-ref-05.md)。下一阶段跨领域综合业务场景验收；非生产发布，无实际货币退款/可靠调度/跨库原子承诺。
 [GREEN Push #489](https://github.com/valuetodays/points-core/actions/runs/51927361844) / [PR #490](https://github.com/valuetodays/points-core/actions/runs/51927368584)：909/909、零失败/错误/跳过（45.630s / 48.298s）。
+
+
+## CROSS-01 — 同账户四域综合验收
+
+基线 PR #82/main `11a82b2b6b60c9db8f554448663ee780372134d5`，Main #493 实测 909/909、零失败/错误/跳过。新增 2 个独立 JSON 与仅测试夹具动作，真实四库、同一 B 账户购买/充值赠送/邀请注册/首充赠送，原全额退款各原批次独立撤销；原赠送消费短缺时不扣其他可用余额，原责任全保留且购买/邀请可独立结清，后续同账户充值非首充且旧退款重放不扣新批次。A/B 实际账本及历史余额。无生产代码或 DEC 变更。[实施](docs/experiments/CROSS-01.md)、[验收](docs/acceptance/cross-domain-01.md)、[PR #83](https://github.com/valuetodays/points-core/pull/83) CI 证据。CROSS-02 补综合竞争/恢复及总验收。
+
+[RED Push #495](https://github.com/valuetodays/points-core/actions/runs/51930315940)：911 项、原909通过、2新场景预期缺 rechargeCampaign 动作（0失败、2错误、0跳过；48.997s）。

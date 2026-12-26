@@ -48,6 +48,58 @@ final class ReferralFirstRechargeScenarios {
             var qualification=new FirstRechargeQualificationService(ref,rch);
             try {
                 String value=switch(op) {
+                    case "rechargeCampaign" -> {
+                        fields(step,"op","at");
+                        var schema=RechargeMarketingBridge.SCHEMA;
+                        var admin=new PersistentCampaignAdministration(new SqliteCampaignRepository(marketingDb),
+                                (source,id,action)->"ops".equals(source),clock,Set.of(schema.eventType()),
+                                List.of(schema),List.of(RechargeMarketingBridge.BINDING));
+                        var settings=new RewardSettings("gift",new SourceRef("marketing","campaign","gift"),UsageScope.ANY,
+                                null,Duration.ofDays(10),null,0);
+                        var config=new CampaignConfig(schema.eventType(),200L,0,Instant.EPOCH,Instant.ofEpochSecond(1000),
+                                null,null,List.of(),null,null,settings,400L);
+                        admin.createDraft("gift",config,"ops","draft");
+                        admin.publish("gift",1,"ops","publish");
+                        yield "PUBLISHED:gift";
+                    }
+                    case "receiveRechargeGift" -> {
+                        fields(step,"op","at","payment");
+                        var id=string(step.get("payment"));
+                        var intake=new PersistentRewardIntake(new BusinessEventValidator(
+                                RechargeMarketingBridge.authorization(rch),clock,List.of(RechargeMarketingBridge.SCHEMA)),
+                                new SqliteRewardRepository(marketingDb,clock));
+                        var result=new RechargeMarketingBridge(rch,intake).receive(id);
+                        var event=result.qualification().receipt().event();
+                        assertEquals(new BusinessEvent.FactIdentity("payments",id),event.fact());
+                        yield "GIFT_RECEIVED|"+event.fact().factId()+"|"+event.accountId()+"|"+result.selections().size();
+                    }
+                    case "fulfillRechargeGift" -> {
+                        fields(step,"op","at","payment");
+                        var fact=new BusinessEvent.FactIdentity("payments",string(step.get("payment")));
+                        var receipt=new PersistentRewardFulfillment(new SqliteRewardRepository(marketingDb,clock),
+                                new GrantService(core,clock)).fulfill(fact,"gift");
+                        var q=receipt.batches().getFirst().originalQuantity();
+                        assertEquals(1,receipt.batches().size());
+                        yield "GRANTED|"+receipt.accountId()+"|"+q.units()+"|"+q.scale()+"|"+
+                                receipt.windows().getFirst().intent().expiresAt();
+                    }
+                    case "reverseRechargeGift" -> {
+                        fields(step,"op","at","payment");
+                        var results=new RechargeMarketingReversal(rch,new SqliteRewardRepository(marketingDb,clock),
+                                new GrantService(core,clock),clock).reverse("r-"+string(step.get("payment")));
+                        yield String.join(",",results.stream().map(result->result.campaignId()+"|"+result.state()+"|"+
+                                (result.responsibility()==null?"-":result.responsibility().remaining().units())).toList());
+                    }
+                    case "auditRechargePayment" -> {
+                        fields(step,"op","at","payment");
+                        var report=new RechargeRefundAudit(rch,new SqliteRewardRepository(marketingDb,clock),
+                                new GrantService(core,clock)).audit(string(step.get("payment")));
+                        assertEquals(1,report.marketing().size());
+                        var gift=report.marketing().getFirst();
+                        assertEquals(gift.coreRevoked(),gift.marketingRevoked());
+                        yield "RCH_AUDIT|"+report.status()+"|"+report.responsibilitySettled()+"|"+
+                                report.purchaseCoreRevoked().units()+"|"+gift.coreRevoked().units();
+                    }
                     case "package" -> {
                         fields(step,"op","at");
                         orders.createPackage("ops","p","p",PRICE,new Quantity(1000,0));
