@@ -321,3 +321,8 @@ MKT-07 已完成：PR #55 合并 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`
 ## REF-04B — 首充原双角色奖励纠错
 
 基线 PR #79/main `49feaedc8ade55a04faf905b48f31ab2c15301a5`，Main #469 890/890、零失败/错误/跳过。[RED #472](https://github.com/valuetodays/points-core/actions/runs/51923532984) 如预期缺 ReferralRefundReversal testCompile。[GREEN Push #473](https://github.com/valuetodays/points-core/actions/runs/51923711980) / [PR #474](https://github.com/valuetodays/points-core/actions/runs/51923717069) 实测 896/896、零失败/错误/跳过（51.004s / 44.050s）。原 MATCHED 退款 + recharge ack + 三真实 fence 后按原 role 独立纠错；复用营销持久纠错、原核心回执和原批次全额撤销，未发与执行未证实分离，余额不足保持完整待协调责任，原核心撤销已提交而营销回写失败可显式重放。无自动部分撤销、跨批次扣减、负债、其他领域生产改动或真实退款。最终 CI 与 Main 证据见 [PR #80](https://github.com/valuetodays/points-core/pull/80)，[实施](docs/experiments/REF-04.md)，[验收](docs/acceptance/referral-ref-04.md)。下一步 REF-05 只读追溯、跨域责任差异及邀请域功能验收。
+
+
+## REF-05A — 单笔邀请及原奖励只读对账
+
+基线 PR #80/main `196f18e432b7d219f9b481164755873a26471e82`，[Main #477](https://github.com/valuetodays/points-core/actions/runs/51924036432) 897/897、零失败/错误/跳过（47.152s）。[RED #480](https://github.com/valuetodays/points-core/actions/runs/51924568768) 预期缺 ReferralRewardAudit testCompile。[首轮 #481](https://github.com/valuetodays/points-core/actions/runs/51924808028) 902 项 1 失败，夹具消费时注册积分优先于首充积分，调整顺序不改核心扣减或断言。只读按 registrationId/paymentId 核对原直接关系、资格、真实订单/付款/退款、三实际 fence 与 ack、双角色原营销事实及冻结资格决策、原计划/状态、核心回执与已撤数量及待撤责任，发现真实回执未回写、旧 ack 等差异，不调用履约/纠错/重放。营销仅通用 FactAudit 增加原冻结资格决策，不改 schema 或业务规则；不改 CORE/RCH 生产。新增 6 Java + 2 JSON（预期 905 项），最终实际 CI 见 [PR #81](https://github.com/valuetodays/points-core/pull/81)。[实施](docs/experiments/REF-05.md)、[REF-S027 验收](docs/acceptance/referral-ref-05a.md)。REF-05B 继续四库整体场景、核心账本独立审计和阶段验收。

@@ -154,7 +154,9 @@ public final class ReferralRewardAudit {
                 }
             }
         }
-        var barrier=refund!=null && local.ack() && fences.complete();
+        var barrier=refund!=null && accepted && refund.fact().paymentId().equals(id)
+                && p.fact().amount().equals(refund.fact().amount()) && !refund.fact().occurredAt().isBefore(p.fact().occurredAt())
+                && local.ack() && fences.complete();
         var roles=new ArrayList<RoleReport>();
         for (var role:Role.values()) {
             var expected=q==null?null:ReferralMarketingBridge.expectedFirstRecharge(q,role);
@@ -169,7 +171,8 @@ public final class ReferralRewardAudit {
         var remote=marketing.auditFact(fact);
         var original=remote.original();
         var findings=new ArrayList<Finding>();
-        if (original!=null && (expected==null || !same(original,ReferralMarketingBridge.SOURCE,expected))) {
+        boolean originalMatches=original!=null && expected!=null && same(original,ReferralMarketingBridge.SOURCE,expected);
+        if (original!=null && !originalMatches) {
             anomaly(findings,"REFERRAL_MARKETING_ORIGINAL_MISMATCH",fact.factId());
         }
         if (original==null && (remote.planFrozen() || !remote.campaigns().isEmpty())) {
@@ -191,13 +194,14 @@ public final class ReferralRewardAudit {
                 waiting(findings,"MARKETING_EXECUTION_PENDING",campaign);
             }
             var selected=report.snapshot().selection();
+            boolean planMatches=selected!=null && originalMatches && Objects.equals(original,report.snapshot().original())
+                    && fact.equals(selected.plan().fact()) && campaign.equals(selected.plan().campaignId())
+                    && original.accountId().equals(selected.plan().accountId()) && original.beneficiaryId().equals(selected.plan().beneficiaryId())
+                    && remote.decisions().stream().anyMatch(d->campaign.equals(d.campaignId())
+                            && d.outcome()==QualificationDecision.Outcome.QUALIFIED && Objects.equals(d.eventRevision(),selected.plan().revision()));
             if (selected==null) {
                 anomaly(findings,"REWARD_SELECTION_MISSING",campaign);
-            } else if (original==null || !fact.equals(selected.plan().fact())
-                    || !campaign.equals(selected.plan().campaignId()) || !original.accountId().equals(selected.plan().accountId())
-                    || !original.beneficiaryId().equals(selected.plan().beneficiaryId())
-                    || remote.decisions().stream().noneMatch(d->campaign.equals(d.campaignId())
-                            && d.outcome()==QualificationDecision.Outcome.QUALIFIED && Objects.equals(d.eventRevision(),selected.plan().revision()))) {
+            } else if (!planMatches) {
                 anomaly(findings,"REWARD_PLAN_MISMATCH",campaign);
             }
             boolean canonical=false;
@@ -224,7 +228,7 @@ public final class ReferralRewardAudit {
                         && report.coreRevoked().equals(report.marketingRevoked())) {
                     remaining=new Quantity(amount.units()-report.coreRevoked().units(),amount.scale());
                 }
-                done=barrier && canonical && report.status()==PersistentRewardAudit.Status.MATCHED
+                done=barrier && remote.fenced() && canonical && planMatches && report.status()==PersistentRewardAudit.Status.MATCHED
                         && (state==RewardIntakeResult.State.FAILED_FINAL || state==RewardIntakeResult.State.BUDGET_INSUFFICIENT
                             || remaining!=null && remaining.units()==0);
                 if (!done) {

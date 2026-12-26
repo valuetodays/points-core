@@ -1023,13 +1023,13 @@ class ReferralMarketingBridgeTest {
         firstRewardFixture();
         publish("ra",ReferralMarketingBridge.REGISTRATION_SCHEMA,INVITER,2,false,5000,5000,1000,0,List.of());
         var reg=bridge(39).receiveRegistration("b",INVITER);
-        fulfill(reg,"ra",40);
         var a=bridge(41).receiveFirstRecharge("b",INVITER);
         var b=bridge(42).receiveFirstRecharge("b",INVITEE);
         fulfill(a,"pa",43);
         fulfill(b,"pb",44);
         core().consume(new ConsumptionRequest("fixture","consume-a","reward-a",new Quantity(1000,2),
                 "test",new SourceRef("test","consume","a")));
+        fulfill(reg,"ra",45);
         refunds(50).confirm("trusted","m",refundFact());
         reversal(51).reverse("r",INVITER);
         reversal(52).reverse("r",INVITEE);
@@ -1090,5 +1090,60 @@ class ReferralMarketingBridgeTest {
         assertTrue(settled.refundResponsibilitySettled());
         assertEquals(ReferralRewardAudit.Status.MATCHED,settled.status());
         assertEquals(new Quantity(0,2),core().balance("reward-a"));
+    }
+
+    @Test void auditReportsOriginalQualificationRejectionsAndBudgetWithoutReplanning(){
+        publish("small",ReferralMarketingBridge.FIRST_RECHARGE_SCHEMA,INVITER,2,true,1,1,1000,0,List.of());
+        rewardAccounts();
+        paid(true);
+        bridge(40).receiveFirstRecharge("b",INVITER);
+        bridge(41).receiveFirstRecharge("b",INVITEE);
+        var report=referralAudit().payment("b");
+        var a=report.roles().getFirst();
+        var b=report.roles().get(1);
+        assertEquals(ReferralRewardAudit.Intake.SELECTED,a.intake());
+        assertEquals(RewardIntakeResult.State.BUDGET_INSUFFICIENT,a.campaigns().getFirst().audit().snapshot().selection().state());
+        assertEquals(ReferralRewardAudit.Intake.NOT_SELECTED,b.intake());
+        assertEquals(QualificationDecision.Outcome.CONDITION_NOT_MATCHED,b.decisions().getFirst().outcome());
+        assertEquals(ReferralRewardAudit.Status.MATCHED,report.status());
+        assertEquals(new Quantity(0,2),core().balance("reward-a"));
+        assertEquals(new Quantity(0,3),core().balance("reward-b"));
+    }
+
+    @Test void auditFlagsLegacyAcknowledgmentAndDoesNotRepairMissingFences(){
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        fulfill(a,"pa",41);
+        new RechargeRefundService(recharge(),clock(50),"trusted"::equals,rewards(50)::fenceFact)
+                .confirm("trusted","m",refundFact());
+        var report=referralAudit().payment("b");
+        assertEquals(ReferralRewardAudit.Status.ANOMALY,report.status());
+        assertTrue(report.fenceAcknowledged());
+        assertFalse(report.fences().complete());
+        assertFalse(report.refundResponsibilitySettled());
+        assertTrue(report.findings().stream().anyMatch(f->f.code().equals("REFERRAL_REFUND_FENCE_MISSING")));
+        assertFences(true,false,false);
+        assertEquals(new Quantity(10000,2),core().balance("reward-a"));
+    }
+
+    @Test void auditFlagsCommittedButUnrecordedCoreRevokeAndOnlyExplicitReversalRepairs() throws Exception {
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        fulfill(a,"pa",41);
+        refunds(50).confirm("trusted","m",refundFact());
+        sql("marketing.db","CREATE TRIGGER fail_audit_revoke BEFORE INSERT ON marketing_reward_revocation "+
+                "WHEN NEW.fact_id='INVITER:b' BEGIN SELECT RAISE(ABORT,'audit fixture'); END");
+        assertThrows(EventException.class,()->reversal(51).reverse("r",INVITER));
+        var report=referralAudit().payment("b");
+        assertEquals(ReferralRewardAudit.Status.ANOMALY,report.status());
+        assertFalse(report.refundResponsibilitySettled());
+        var campaign=report.roles().getFirst().campaigns().getFirst();
+        assertEquals(new Quantity(10000,2),campaign.audit().coreRevoked());
+        assertEquals(new Quantity(0,2),campaign.audit().marketingRevoked());
+        assertNull(campaign.remaining());
+        assertNull(audit(a,"pa").full());
+        sql("marketing.db","DROP TRIGGER fail_audit_revoke");
+        reversal(52).reverse("r",INVITER);
+        assertTrue(referralAudit().payment("b").refundResponsibilitySettled());
     }
 }
