@@ -861,6 +861,8 @@ class ReferralMarketingBridgeTest {
         assertEquals(RefundReceipt.Outcome.MATCHED,refunds(50).confirm("trusted","r2",
                 new RefundFact("r2","later",PRICE,T.plusSeconds(20))).outcome());
         assertTrue(refundFence(51).status("later").complete());
+        assertTrue(reversal(51).reverse("r2",INVITER).isEmpty());
+        assertTrue(reversal(51).reverse("r2",INVITEE).isEmpty());
         assertFences(false,false,false);
         fulfill(a,"pa",52);
         fulfill(b,"pb",53);
@@ -892,5 +894,124 @@ class ReferralMarketingBridgeTest {
         assertEquals(1,recharge().read(tx->tx.refundsByPayment("b")).size());
         assertEquals(new Quantity(0,2),core().balance("reward-a"));
         assertEquals(new Quantity(0,3),core().balance("reward-b"));
+    }
+
+    private ReferralRefundReversal reversal(long at){
+        return new ReferralRefundReversal(recharge(),rewards(at),core(),clock(at));
+    }
+
+    @Test void refundReversesBothOriginalRoleBatchesIndependentlyAndKeepsRegistration(){
+        firstRewardFixture();
+        publish("ra",ReferralMarketingBridge.REGISTRATION_SCHEMA,INVITER,2,false,5000,5000,1000,0,List.of());
+        var reg=bridge(39).receiveRegistration("b",INVITER);
+        fulfill(reg,"ra",40);
+        var a=bridge(41).receiveFirstRecharge("b",INVITER);
+        var b=bridge(42).receiveFirstRecharge("b",INVITEE);
+        var ga=fulfill(a,"pa",43);
+        var gb=fulfill(b,"pb",44);
+        var purchase=new RechargePurchaseService(recharge(),core()).fulfill("b");
+        var gift=rechargeGift();
+        fulfill(gift,"rch",45);
+        refunds(50).confirm("trusted","m",refundFact());
+        var ra=reversal(51).reverse("r",INVITER).getFirst();
+        assertEquals(ReferralRefundReversal.State.REVOKED,ra.state());
+        assertEquals(new Quantity(0,2),ra.responsibility().remaining());
+        assertEquals(new Quantity(5000,2),core().balance("reward-a"));
+        assertEquals(new Quantity(200000,3),core().balance("reward-b"));
+        var rb=reversal(52).reverse("r",INVITEE).getFirst();
+        assertEquals(ReferralRefundReversal.State.REVOKED,rb.state());
+        assertEquals(new Quantity(0,3),core().balance("reward-b"));
+        assertEquals(ra,reversal(53).reverse("r",INVITER).getFirst());
+        assertEquals(rb,reversal(54).reverse("r",INVITEE).getFirst());
+        assertEquals(ga,actualGrant(a).orElseThrow());
+        assertEquals(gb,actualGrant(b).orElseThrow());
+        assertEquals(1,audit(a,"pa").corrections().size());
+        assertEquals(1,audit(b,"pb").corrections().size());
+        assertFalse(rewards(55).auditFact(event(reg).fact()).fenced());
+        assertEquals(new Quantity(1200,0),core().balance("purchase-b"));
+        assertEquals(purchase.id(),new RechargePurchaseService(recharge(),core()).recover("b").id());
+        assertTrue(rewards(55).auditFact(event(gift).fact()).fenced());
+        assertNull(rewards(55).readFullRevocation(event(gift).fact(),"rch"));
+    }
+
+    @Test void refundCorrectionWaitsForOriginalInFlightReceiptAndCancelsNeverClaimedRole(){
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        var repo=rewards(42);
+        var work=repo.begin(event(a).fact(),"pa");
+        refunds(50).confirm("trusted","m",refundFact());
+        assertTrue(actualGrant(a).isEmpty());
+        assertEquals(ReferralRefundReversal.State.WAIT_EXECUTION,reversal(51).reverse("r",INVITER).getFirst().state());
+        assertEquals(ReferralRefundReversal.State.NOT_GRANTED,reversal(52).reverse("r",INVITEE).getFirst().state());
+        assertEquals(RewardIntakeResult.State.UNKNOWN,audit(a,"pa").selection().state());
+        var grant=core().grant(PersistentRewardFulfillment.requestFor(work.plan()));
+        repo.endAttempt(event(a).fact(),"pa",work.attemptId());
+        assertNull(audit(a,"pa").completion());
+        assertEquals(ReferralRefundReversal.State.REVOKED,reversal(53).reverse("r",INVITER).getFirst().state());
+        assertEquals(grant.id(),audit(a,"pa").completion().grantId());
+        assertEquals(new Quantity(0,2),core().balance("reward-a"));
+        assertTrue(actualGrant(b).isEmpty());
+    }
+
+    @Test void correctionRequiresMatchedRefundAndNotMerelyHistoricalAcknowledgment(){
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        fulfill(a,"pa",41);
+        assertEquals("REFUND_NOT_FOUND",assertThrows(RechargeException.class,()->reversal(42).reverse("r",INVITER)).code());
+        refunds(43).confirm("trusted","wrong",new RefundFact("wrong","b",new Money("CNY",9999,2),T.plusSeconds(20)));
+        assertEquals("REFUND_NOT_MATCHED",assertThrows(RechargeException.class,()->reversal(44).reverse("wrong",INVITER)).code());
+        new RechargeRefundService(recharge(),clock(50),"trusted"::equals,rewards(50)::fenceFact)
+                .confirm("trusted","m",refundFact());
+        error("REFERRAL_REFUND_FENCE_INCOMPLETE",()->reversal(51).reverse("r",INVITER));
+        assertEquals(new Quantity(10000,2),core().balance("reward-a"));
+        refunds(52).resumeFence("r");
+        assertEquals(ReferralRefundReversal.State.REVOKED,reversal(53).reverse("r",INVITER).getFirst().state());
+        assertTrue(reversal(54).reverse("r",INVITEE).isEmpty());
+    }
+
+    @Test void consumedOriginalBatchKeepsFullResponsibilityWithoutTouchingLaterOrOtherRole(){
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        fulfill(a,"pa",42);
+        fulfill(b,"pb",43);
+        core().consume(new ConsumptionRequest("fixture","consume-a","reward-a",new Quantity(1000,2),
+                "test",new SourceRef("test","consume","a")));
+        publish("ra",ReferralMarketingBridge.REGISTRATION_SCHEMA,INVITER,2,false,5000,5000,1000,0,List.of());
+        var reg=bridge(44).receiveRegistration("b",INVITER);
+        fulfill(reg,"ra",45);
+        refunds(50).confirm("trusted","m",refundFact());
+        var ra=reversal(51).reverse("r",INVITER).getFirst();
+        assertEquals(ReferralRefundReversal.State.WAIT_COORDINATION,ra.state());
+        assertEquals(new Quantity(10000,2),ra.responsibility().remaining());
+        assertEquals(new Quantity(1000,2),ra.revocation().shortfall().current().consumed());
+        assertEquals(new Quantity(14000,2),core().balance("reward-a"));
+        assertEquals(ReferralRefundReversal.State.REVOKED,reversal(52).reverse("r",INVITEE).getFirst().state());
+        assertEquals(ra,reversal(53).reverse("r",INVITER).getFirst());
+        assertEquals(new Quantity(14000,2),core().balance("reward-a"));
+        assertEquals(new Quantity(0,3),core().balance("reward-b"));
+    }
+
+    @Test void committedCoreRevokeRecoversAfterMarketingWriteFailureWithoutBlockingOtherRole() throws Exception {
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        fulfill(a,"pa",42);
+        fulfill(b,"pb",43);
+        refunds(50).confirm("trusted","m",refundFact());
+        sql("marketing.db","CREATE TRIGGER fail_inviter_revoke BEFORE INSERT ON marketing_reward_revocation "+
+                "WHEN NEW.fact_id='INVITER:b' BEGIN SELECT RAISE(ABORT,'referral test'); END");
+        assertThrows(EventException.class,()->reversal(51).reverse("r",INVITER));
+        assertEquals(new Quantity(0,2),core().balance("reward-a"));
+        assertNull(rewards(52).readFullRevocation(event(a).fact(),"pa"));
+        var snap=audit(a,"pa");
+        var request=PersistentRewardCorrection.fullRequestFor(snap.selection().plan(),snap.completion());
+        var receipt=core().findRevocation(request.caller(),request.requestId()).orElseThrow();
+        assertEquals(ReferralRefundReversal.State.REVOKED,reversal(52).reverse("r",INVITEE).getFirst().state());
+        sql("marketing.db","DROP TRIGGER fail_inviter_revoke");
+        var resumed=reversal(53).reverse("r",INVITER).getFirst();
+        assertEquals(receipt.id(),resumed.revocation().receiptId());
+        assertEquals(resumed,reversal(54).reverse("r",INVITER).getFirst());
     }
 }

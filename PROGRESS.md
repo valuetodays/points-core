@@ -316,3 +316,8 @@ MKT-07 已完成：PR #55 合并 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`
 ## REF-04A — 首充退款三事实持久屏障
 
 基线 PR #78 合并 main `95ed2604d91274e12489db0dc27b98e535db1ddd`，[Main #461](https://github.com/valuetodays/points-core/actions/runs/51917762937) 877/877、零失败/错误/跳过（42.629s）。[RED #464](https://github.com/valuetodays/points-core/actions/runs/51920852037) 预期缺 ReferralRefundFence testCompile；[GREEN Push #465](https://github.com/valuetodays/points-core/actions/runs/51920939970) / [PR #466](https://github.com/valuetodays/points-core/actions/runs/51920944777) 888/888（43.193s/44.130s）。最终 11 Java + 2 JSON（预期 890 项），最终 CI、合并及 Main 见 [PR #79](https://github.com/valuetodays/points-core/pull/79)。仅 referral 新增可信组合回调与统一首充角色 factId，实际 payment/inviter/invitee 持久状态独立核查；正常匹配、早到、重复、异常/ID隔离、旧验证与原领取竞争、局部 fence 与 ack 写失败、历史旧 ack 及显式恢复。已领取正回执保留，不将空查作为未发或结清证明，不改其他域生产、未做实际支付或积分撤销。见 [实施](docs/experiments/REF-04.md)、[验收 REF-S020～022](docs/acceptance/referral-ref-04a.md)。下一步 REF-04B 原首充双角色奖励纠错与独立责任。
+
+
+## REF-04B — 首充原双角色奖励纠错
+
+基线 PR #79/main `49feaedc8ade55a04faf905b48f31ab2c15301a5`，Main #469 890/890、零失败/错误/跳过。[RED #472](https://github.com/valuetodays/points-core/actions/runs/51923532984) 如预期缺 ReferralRefundReversal testCompile。[GREEN Push #473](https://github.com/valuetodays/points-core/actions/runs/51923711980) / [PR #474](https://github.com/valuetodays/points-core/actions/runs/51923717069) 实测 896/896、零失败/错误/跳过（51.004s / 44.050s）。原 MATCHED 退款 + recharge ack + 三真实 fence 后按原 role 独立纠错；复用营销持久纠错、原核心回执和原批次全额撤销，未发与执行未证实分离，余额不足保持完整待协调责任，原核心撤销已提交而营销回写失败可显式重放。无自动部分撤销、跨批次扣减、负债、其他领域生产改动或真实退款。最终 CI 与 Main 证据见 [PR #80](https://github.com/valuetodays/points-core/pull/80)，[实施](docs/experiments/REF-04.md)，[验收](docs/acceptance/referral-ref-04.md)。下一步 REF-05 只读追溯、跨域责任差异及邀请域功能验收。
