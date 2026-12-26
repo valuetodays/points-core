@@ -258,3 +258,8 @@ given 恰含 steps 数组，每步重开同一独立 referral SQLite，固定时
 ## REF-03B referral.firstRecharge 真实活动与履约
 
 延续四独立 SQLite，新增 campaign（op,at,id,trigger,role,scale,kind,units,budget,end,min）。trigger=registration/first-recharge，kind=fixed/proportional；units 为固定积分最小单位或比例分子（分母固定 1，CNY/2），budget 为积分最小单位，end 为 epoch 秒，min 为支付最小单位门槛（固定奖励必须 0）；at 为发布时刻，活动从 epoch 开始，真实角色条件，30 日有效期从原事实发生开始，测试配置仅注册固定、首充固定/比例。返回 PUBLISHED:id。fulfillReward（op,at,trigger,role,id,campaign）按原 factDomain 及 role:id 交给真实营销持久履约和核心 GrantService，返回 GRANTED|accountId|原批次units|scale|expiry；重复使用相同原回执。rewardBalance（op,at,account）读取真实核心 BALANCE|units|scale|assetCount。沿用 A 的 receive 动作；selectionCount 仅表示实际选择记录数（可含预算不足），不是履约数量。REF-03B-01/02 验证四笔到账、单位与原期限、购买账户隔离、重放、无活动、首充门槛与截止。Java 补状态/原回执/预算/频控/禁止注册比例/首充固定与后发布活动不追溯。未启用退款 fence 或撤销。
+
+
+## REF-03C referral.firstRecharge 独立履约故障及恢复
+
+沿用四独立 SQLite。transitionReward（op,at,account,action,revision）调用真实 AccountService.transition，返回 ACCOUNT:after:revision 或稳定业务错误码；action=RESTRICT/RESTORE/CLOSE，revision 为预期账户版本。recoverReward 与 fulfillReward 字段及结果一致，调用真实 PersistentRewardFulfillment.recover，不允许领取 PENDING。rewardStatus（op,at,trigger,role,id,campaign）只读营销 auditSnapshot 与独立核心原 request 查找，核对 completion grantId/batchId 和实际回执一致；返回 NO_SELECTION 或 STATE|原 Selection.State|LINKED/NO_LINK|CORE_OBSERVED/CORE_NOT_OBSERVED。CORE_NOT_OBSERVED 仅是当前观察，非未发证明；不是全局跨库快照。REF-03C-01/02 验证限制/恢复和关闭、不误领 PENDING/UNKNOWN、另一侧实际到账不重复、原账户不替换。Java 补真实 SQLite fault、接收/核心 append 回滚、核心完成后营销回写失败、并发接收/领取/恢复、原活动版本与互斥、晚开户及币种/精度错误。没有退款持久屏障或撤销。

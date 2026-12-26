@@ -1,6 +1,7 @@
 package io.github.valuetodays.points.bootstrap;
 
 import io.github.valuetodays.points.application.*;
+import io.github.valuetodays.points.application.port.StorageException;
 import io.github.valuetodays.points.domain.*;
 import io.github.valuetodays.points.infrastructure.SqliteGrantStore;
 import io.github.valuetodays.points.marketing.application.*;
@@ -380,7 +381,7 @@ class ReferralMarketingBridgeTest {
         sql("marketing.db","CREATE TRIGGER fail_referral_selection BEFORE INSERT ON marketing_reward_selection "+
                 "WHEN NEW.domain='referral.first-recharge' AND NEW.fact_id='INVITER:b' "+
                 "BEGIN SELECT RAISE(ABORT,'referral test'); END");
-        assertThrows(EventException.class,()->bridge(40).receiveFirstRecharge("b",INVITER));
+        assertEquals("EVENT_STORAGE_FAILURE",assertThrows(EventException.class,()->bridge(40).receiveFirstRecharge("b",INVITER)).code());
         var fact=new BusinessEvent.FactIdentity("referral.first-recharge","INVITER:b");
         var missing=rewards(41).auditFact(fact);
         assertNull(missing.original());
@@ -404,7 +405,7 @@ class ReferralMarketingBridgeTest {
         var b=bridge(41).receiveFirstRecharge("b",INVITEE);
         sql("core.db","CREATE TRIGGER fail_referral_batch BEFORE INSERT ON grant_batch "+
                 "WHEN NEW.account_id='reward-a' BEGIN SELECT RAISE(ABORT,'referral test'); END");
-        assertThrows(RuntimeException.class,()->fulfill(a,"pa",50));
+        assertThrows(StorageException.class,()->fulfill(a,"pa",50));
         assertTrue(actualGrant(a).isEmpty());
         assertTrue(core().assets("reward-a").isEmpty());
         assertEquals(RewardIntakeResult.State.UNKNOWN,audit(a,"pa").selection().state());
@@ -554,5 +555,53 @@ class ReferralMarketingBridgeTest {
         assertEquals(new Quantity(5000,2),core().balance("reward-a"));
         assertEquals(0,rewards(53).campaignRewardSummary("other").occupiedUnits());
         assertTrue(bridge(54).receiveRegistration("b",INVITEE).selections().isEmpty());
+    }
+
+    @Test void missingOriginalRewardAccountCanBeOpenedAndReceiveOriginalFirstPaymentReward(){
+        var schema=ReferralMarketingBridge.FIRST_RECHARGE_SCHEMA;
+        publish("pa",schema,INVITER,2,true,1,10000,1000,0,List.of());
+        publish("pb",schema,INVITEE,3,true,2,200000,1000,0,List.of());
+        registration(true);
+        open("alternate-a",A,2);
+        open("reward-b",B,3);
+        paid(true);
+        error("REFERRAL_ACCOUNT_NOT_FOUND",()->bridge(40).receiveFirstRecharge("b",INVITER));
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        var grantedB=fulfill(b,"pb",42);
+        open("reward-a",A,2);
+        var a=bridge(45).receiveFirstRecharge("b",INVITER);
+        assertEquals(T.plusSeconds(10),event(a).occurredAt());
+        assertEquals(T.plusSeconds(45),a.qualification().receipt().receivedAt());
+        var grantedA=fulfill(a,"pa",46);
+        assertEquals("reward-a",grantedA.accountId());
+        assertEquals(T.plusSeconds(10).plus(Duration.ofDays(30)),grantedA.windows().getFirst().intent().expiresAt());
+        assertEquals(new Quantity(10000,2),core().balance("reward-a"));
+        assertEquals(new Quantity(0,2),core().balance("alternate-a"));
+        assertEquals(grantedB,recover(b,"pb",47));
+    }
+    private void incompatiblePaymentPolicy(String currency,int paymentScale,String code){
+        var schema=ReferralMarketingBridge.FIRST_RECHARGE_SCHEMA;
+        var config=new CampaignConfig(schema.eventType(),null,2,T,T.plusSeconds(1000),schema,
+                new Condition.Comparison("role",Condition.Operator.EQ,List.of(INVITER.name())),List.of(),
+                new RewardPolicy.Proportional(currency,paymentScale,2,1,1,0,null),ReferralMarketingBridge.FIRST_RECHARGE_BINDING,
+                new RewardSettings("gift",new SourceRef("marketing","campaign","pa"),UsageScope.ANY,null,Duration.ofDays(30),null,0),10000L);
+        ReferralFirstRechargeScenarios.publish(temp.resolve("marketing.db"),clock(0),"pa",config);
+        publish("pb",schema,INVITEE,3,true,2,200000,1000,0,List.of());
+        rewardAccounts();
+        paid(true);
+        assertEquals(code,assertThrows(EventException.class,()->bridge(40).receiveFirstRecharge("b",INVITER)).code());
+        var fact=new BusinessEvent.FactIdentity("referral.first-recharge","INVITER:b");
+        assertNull(rewards(41).auditFact(fact).original());
+        assertEquals(0,rewards(41).campaignRewardSummary("pa").occupiedUnits());
+        var b=bridge(42).receiveFirstRecharge("b",INVITEE);
+        fulfill(b,"pb",43);
+        assertEquals(new Quantity(0,2),core().balance("reward-a"));
+        assertEquals(new Quantity(200000,3),core().balance("reward-b"));
+    }
+    @Test void incompatibleCurrencyRejectsOnlyAffectedRole(){
+        incompatiblePaymentPolicy("USD",2,"PAYMENT_CURRENCY_MISMATCH");
+    }
+    @Test void incompatiblePaymentPrecisionRejectsOnlyAffectedRole(){
+        incompatiblePaymentPolicy("CNY",3,"PAYMENT_SCALE_MISMATCH");
     }
 }
