@@ -1,0 +1,371 @@
+{
+  "schemaVersion": 1,
+  "id": "CROSS-02-02",
+  "description": "Actual core revocation succeeds while original recharge and marketing result writes fail; audit is read-only and retry preserves receipts on shared accounts",
+  "given": {
+    "steps": [
+      {
+        "op": "campaign",
+        "at": "1970-01-01T00:00:00.000Z",
+        "id": "ra",
+        "trigger": "registration",
+        "role": "INVITER",
+        "scale": 0,
+        "kind": "fixed",
+        "units": 50,
+        "budget": 500,
+        "end": 1000,
+        "min": 0
+      },
+      {
+        "op": "campaign",
+        "at": "1970-01-01T00:00:00.000Z",
+        "id": "rb",
+        "trigger": "registration",
+        "role": "INVITEE",
+        "scale": 0,
+        "kind": "fixed",
+        "units": 100,
+        "budget": 1000,
+        "end": 1000,
+        "min": 0
+      },
+      {
+        "op": "campaign",
+        "at": "1970-01-01T00:00:00.000Z",
+        "id": "pa",
+        "trigger": "first-recharge",
+        "role": "INVITER",
+        "scale": 0,
+        "kind": "fixed",
+        "units": 100,
+        "budget": 1000,
+        "end": 1000,
+        "min": 0
+      },
+      {
+        "op": "campaign",
+        "at": "1970-01-01T00:00:00.000Z",
+        "id": "pb",
+        "trigger": "first-recharge",
+        "role": "INVITEE",
+        "scale": 0,
+        "kind": "fixed",
+        "units": 200,
+        "budget": 2000,
+        "end": 1000,
+        "min": 0
+      },
+      {
+        "op": "package",
+        "at": "1970-01-01T00:00:00.000Z"
+      },
+      {
+        "op": "order",
+        "at": "1970-01-01T00:00:00.000Z",
+        "order": "ob",
+        "ownerType": "user",
+        "ownerId": "b",
+        "account": "wallet-b"
+      },
+      {
+        "op": "rechargeCampaign",
+        "at": "1970-01-01T00:00:00.000Z"
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:30.000Z",
+        "fact": {
+          "registrationId": "a",
+          "ownerType": "user",
+          "ownerId": "a",
+          "account": "wallet-a",
+          "scale": 0,
+          "occurredAt": "1970-01-01T00:00:01.000Z",
+          "inviterType": null,
+          "inviterId": null
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:30.000Z",
+        "fact": {
+          "registrationId": "b",
+          "ownerType": "user",
+          "ownerId": "b",
+          "account": "wallet-b",
+          "scale": 0,
+          "occurredAt": "1970-01-01T00:00:05.000Z",
+          "inviterType": "user",
+          "inviterId": "a"
+        }
+      },
+      {
+        "op": "openReward",
+        "at": "1970-01-01T00:00:30.000Z",
+        "account": "wallet-a",
+        "ownerType": "user",
+        "ownerId": "a",
+        "scale": 0
+      },
+      {
+        "op": "pay",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "b",
+        "order": "ob",
+        "occurred": "1970-01-01T00:00:10.000Z"
+      },
+      {
+        "op": "fulfillPurchase",
+        "at": "1970-01-01T00:00:31.000Z",
+        "payment": "b"
+      },
+      {
+        "op": "qualifyRegistration",
+        "at": "1970-01-01T00:00:40.000Z",
+        "registration": "b"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:40.000Z",
+        "payment": "b"
+      },
+      {
+        "op": "receiveRegistration",
+        "at": "1970-01-01T00:00:40.000Z",
+        "registration": "b",
+        "role": "INVITER"
+      },
+      {
+        "op": "receiveRegistration",
+        "at": "1970-01-01T00:00:40.000Z",
+        "registration": "b",
+        "role": "INVITEE"
+      },
+      {
+        "op": "receiveFirstRecharge",
+        "at": "1970-01-01T00:00:40.000Z",
+        "payment": "b",
+        "role": "INVITER"
+      },
+      {
+        "op": "receiveFirstRecharge",
+        "at": "1970-01-01T00:00:40.000Z",
+        "payment": "b",
+        "role": "INVITEE"
+      },
+      {
+        "op": "fulfillReward",
+        "at": "1970-01-01T00:00:40.000Z",
+        "trigger": "registration",
+        "role": "INVITER",
+        "id": "b",
+        "campaign": "ra"
+      },
+      {
+        "op": "fulfillReward",
+        "at": "1970-01-01T00:00:40.000Z",
+        "trigger": "registration",
+        "role": "INVITEE",
+        "id": "b",
+        "campaign": "rb"
+      },
+      {
+        "op": "fulfillReward",
+        "at": "1970-01-01T00:00:40.000Z",
+        "trigger": "first-recharge",
+        "role": "INVITER",
+        "id": "b",
+        "campaign": "pa"
+      },
+      {
+        "op": "fulfillReward",
+        "at": "1970-01-01T00:00:40.000Z",
+        "trigger": "first-recharge",
+        "role": "INVITEE",
+        "id": "b",
+        "campaign": "pb"
+      },
+      {
+        "op": "receiveRechargeGift",
+        "at": "1970-01-01T00:00:40.000Z",
+        "payment": "b"
+      },
+      {
+        "op": "fulfillRechargeGift",
+        "at": "1970-01-01T00:00:40.000Z",
+        "payment": "b"
+      },
+      {
+        "op": "rewardBalance",
+        "at": "1970-01-01T00:00:41.000Z",
+        "account": "wallet-b"
+      },
+      {
+        "op": "rewardBalance",
+        "at": "1970-01-01T00:00:41.000Z",
+        "account": "wallet-a"
+      },
+      {
+        "op": "refundFenced",
+        "at": "1970-01-01T00:00:50.000Z",
+        "payment": "b",
+        "occurred": "1970-01-01T00:00:50.000Z"
+      },
+      {
+        "op": "refundFenceState",
+        "at": "1970-01-01T00:00:51.000Z",
+        "payment": "b"
+      },
+      {
+        "op": "faultCrossReversal",
+        "at": "1970-01-01T00:00:52.000Z",
+        "payment": "b",
+        "target": "purchase"
+      },
+      {
+        "op": "faultCrossReversal",
+        "at": "1970-01-01T00:00:53.000Z",
+        "payment": "b",
+        "target": "gift"
+      },
+      {
+        "op": "faultCrossReversal",
+        "at": "1970-01-01T00:00:54.000Z",
+        "payment": "b",
+        "target": "inviter"
+      },
+      {
+        "op": "reverseReferralReward",
+        "at": "1970-01-01T00:00:55.000Z",
+        "payment": "b",
+        "role": "INVITEE"
+      },
+      {
+        "op": "auditRefundPair",
+        "at": "1970-01-01T00:00:56.000Z",
+        "payment": "b"
+      },
+      {
+        "op": "rewardBalance",
+        "at": "1970-01-01T00:00:56.000Z",
+        "account": "wallet-b"
+      },
+      {
+        "op": "rewardBalance",
+        "at": "1970-01-01T00:00:56.000Z",
+        "account": "wallet-a"
+      },
+      {
+        "op": "auditRefundPair",
+        "at": "1970-01-01T00:00:57.000Z",
+        "payment": "b"
+      },
+      {
+        "op": "reversePurchase",
+        "at": "1970-01-01T00:00:58.000Z",
+        "payment": "b"
+      },
+      {
+        "op": "reverseRechargeGift",
+        "at": "1970-01-01T00:00:58.000Z",
+        "payment": "b"
+      },
+      {
+        "op": "reverseReferralReward",
+        "at": "1970-01-01T00:00:59.000Z",
+        "payment": "b",
+        "role": "INVITER"
+      },
+      {
+        "op": "auditRefundPair",
+        "at": "1970-01-01T00:00:59.000Z",
+        "payment": "b"
+      },
+      {
+        "op": "auditRechargePayment",
+        "at": "1970-01-01T00:00:59.000Z",
+        "payment": "b"
+      },
+      {
+        "op": "auditReferralPayment",
+        "at": "1970-01-01T00:00:59.000Z",
+        "payment": "b"
+      },
+      {
+        "op": "auditReferralRegistration",
+        "at": "1970-01-01T00:00:59.000Z",
+        "registration": "b"
+      },
+      {
+        "op": "ledgerAudit",
+        "at": "1970-01-01T00:01:00.000Z",
+        "account": "wallet-a"
+      },
+      {
+        "op": "ledgerAudit",
+        "at": "1970-01-01T00:01:00.000Z",
+        "account": "wallet-b"
+      },
+      {
+        "op": "ledgerHistorical",
+        "at": "1970-01-01T00:01:00.000Z",
+        "account": "wallet-b",
+        "observedAt": "1970-01-01T00:00:41.000Z"
+      }
+    ]
+  },
+  "when": {
+    "action": "referral.firstRecharge"
+  },
+  "then": {
+    "results": [
+      "PUBLISHED:ra",
+      "PUBLISHED:rb",
+      "PUBLISHED:pa",
+      "PUBLISHED:pb",
+      "PACKAGE",
+      "ORDER:ob",
+      "PUBLISHED:gift",
+      "UNINVITED",
+      "BOUND",
+      "OPEN:wallet-a",
+      "ACCEPTED:true",
+      "PURCHASE|wallet-b|1000|0",
+      "QUALIFIED_REGISTRATION",
+      "QUALIFIED|b|1970-01-01T00:00:10Z|CNY|10000|2|referral.first-recharge|INVITER:b|wallet-a|INVITEE:b|wallet-b",
+      "RECEIVED|referral.registration|INVITER:b|4:user1:a|wallet-a|1970-01-01T00:00:05Z|INVITER|0|-|1",
+      "RECEIVED|referral.registration|INVITEE:b|4:user1:b|wallet-b|1970-01-01T00:00:05Z|INVITEE|0|-|1",
+      "RECEIVED|referral.first-recharge|INVITER:b|4:user1:a|wallet-a|1970-01-01T00:00:10Z|INVITER|0|10000|1",
+      "RECEIVED|referral.first-recharge|INVITEE:b|4:user1:b|wallet-b|1970-01-01T00:00:10Z|INVITEE|0|10000|1",
+      "GRANTED|wallet-a|50|0|1970-01-31T00:00:05Z",
+      "GRANTED|wallet-b|100|0|1970-01-31T00:00:05Z",
+      "GRANTED|wallet-a|100|0|1970-01-31T00:00:10Z",
+      "GRANTED|wallet-b|200|0|1970-01-31T00:00:10Z",
+      "GIFT_RECEIVED|b|wallet-b|1",
+      "GRANTED|wallet-b|200|0|1970-01-11T00:00:10Z",
+      "BALANCE|1500|0|4",
+      "BALANCE|150|0|2",
+      "MATCHED",
+      "FENCE|MATCHED|true|true|true|true",
+      "CORE_REVOKED_UNRECORDED|purchase|1000",
+      "CORE_REVOKED_UNRECORDED|gift|200",
+      "CORE_REVOKED_UNRECORDED|inviter|100",
+      "pb|REVOKED|0",
+      "PAIR|ANOMALY|false|ANOMALY|false",
+      "BALANCE|100|0|4",
+      "BALANCE|50|0|2",
+      "PAIR|ANOMALY|false|ANOMALY|false",
+      "PURCHASE_REVERSED|REVOKED",
+      "gift|REVOKED|0",
+      "pa|REVOKED|0",
+      "PAIR|MATCHED|true|MATCHED|true",
+      "RCH_AUDIT|MATCHED|true|1000|200",
+      "AUDIT|MATCHED|true|INVITER:SELECTED:MATCHED:pa:0:true|INVITEE:SELECTED:MATCHED:pb:0:true",
+      "AUDIT|MATCHED|INVITER:SELECTED:MATCHED:ra:-:false|INVITEE:SELECTED:MATCHED:rb:-:false",
+      "LEDGER|PASS|2:150|0:0|1:100|50|0",
+      "LEDGER|PASS|4:1500|0:0|3:1400|100|0",
+      "HISTORY|1500|0"
+    ]
+  }
+}
