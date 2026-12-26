@@ -69,7 +69,7 @@ class RechargeMarketingIntegrationTest {
                     clock(0),Set.of(schema.eventType()),List.of(schema),List.of(binding));
             var settings=new RewardSettings("gift",new SourceRef("marketing","campaign","bonus"),UsageScope.ANY,
                     null,Duration.ofDays(30),null,0);
-            var config=new CampaignConfig(schema.eventType(),null,0,T,T.plusSeconds(end),schema,
+            var config=new CampaignConfig(schema.eventType(),null,0,T,T.plusSeconds(end),firstOnly?schema:null,
                     firstOnly?new Condition.Comparison("first",Condition.Operator.EQ,List.of(true)):null,List.of(),
                     new RewardPolicy.Proportional("CNY",2,0,2,1,0,null),binding,settings,budget);
             admin.createDraft("bonus",config,"ops","draft");
