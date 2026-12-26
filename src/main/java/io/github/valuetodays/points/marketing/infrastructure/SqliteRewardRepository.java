@@ -172,6 +172,42 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
     }
 
     @Override
+    public FactAudit auditFact(BusinessEvent.FactIdentity fact) {
+        try (var c=receipts.connect();var transaction=c.createStatement()) {
+            transaction.execute("PRAGMA query_only=ON");
+            transaction.execute("BEGIN");
+            var original=SqliteEventReceiptRepository.findFact(c,fact);
+            boolean frozen;
+            try (var query=c.prepareStatement("SELECT 1 FROM marketing_reward_plan WHERE domain=? AND fact_id=?")) {
+                bind(query,fact);
+                try (var rows=query.executeQuery()) {
+                    frozen=rows.next();
+                }
+            }
+            var campaigns=new ArrayList<String>();
+            try (var query=c.prepareStatement("""
+                    SELECT campaign_id FROM marketing_reward_selection WHERE domain=? AND fact_id=?
+                    UNION SELECT campaign_id FROM marketing_reward_correction WHERE original_domain=? AND original_fact_id=?
+                    ORDER BY campaign_id
+                    """)) {
+                bind(query,fact);
+                query.setString(3,fact.domain());
+                query.setString(4,fact.factId());
+                try (var rows=query.executeQuery()) {
+                    while (rows.next()) {
+                        campaigns.add(rows.getString(1));
+                    }
+                }
+            }
+            var result=new FactAudit(original==null?null:original.event(),frozen,factFenced(c,fact),campaigns);
+            transaction.execute("COMMIT");
+            return result;
+        } catch (SQLException ex) {
+            throw failure(ex);
+        }
+    }
+
+    @Override
     public AuditSnapshot auditSnapshot(BusinessEvent.FactIdentity fact,String campaignId) {
         try (var c=receipts.connect();var transaction=c.createStatement()) {
             transaction.execute("PRAGMA query_only=ON");

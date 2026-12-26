@@ -42,7 +42,7 @@ public final class RechargeMarketingReversal {
         var campaigns=marketing.fenceAndListCampaigns(fact);
         var results=new ArrayList<Result>();
         for (var campaign:campaigns) {
-            var submission=submission(original,fact,campaign);
+            var submission=submission(original.refund(),original.order(),fact,campaign);
             // Only this exact, server-derived event is authorized. The existing
             // marketing protocol validates and persists it independently.
             var validator=new BusinessEventValidator((source,event)->SOURCE.equals(source) && submission.equals(event),
@@ -75,13 +75,13 @@ public final class RechargeMarketingReversal {
         return List.copyOf(results);
     }
 
-    private static EventSubmission submission(Original original,BusinessEvent.FactIdentity fact,String campaign) {
-        var refund=original.refund().fact();
+    static EventSubmission submission(RefundReceipt receipt,RechargeOrder order,BusinessEvent.FactIdentity fact,String campaign) {
+        var refund=receipt.fact();
         var schema=PersistentRewardCorrection.SCHEMA;
         var id="refund:v1:"+part(refund.refundId())+part(campaign);
         return new EventSubmission(id,schema.factDomain(),id,schema.eventType(),schema.version(),
-                refund.occurredAt(),original.order().id(),RechargeMarketingBridge.beneficiaryKey(original.order().beneficiary()),
-                original.order().accountId(),Map.of("originalDomain",fact.domain(),"originalFact",fact.factId(),"campaign",campaign));
+                refund.occurredAt(),order.id(),RechargeMarketingBridge.beneficiaryKey(order.beneficiary()),
+                order.accountId(),Map.of("originalDomain",fact.domain(),"originalFact",fact.factId(),"campaign",campaign));
     }
 
     private static String part(String value) {

@@ -95,7 +95,7 @@ public final class RechargePurchaseReversal {
                 new SourceRef("recharge","refund",refundId));
     }
 
-    private static void verifyShortfall(PurchaseWork work,GrantReceipt grant,Correction.Shortfall shortage) {
+    static void verifyShortfall(PurchaseWork work,GrantReceipt grant,Correction.Shortfall shortage) {
         var batch=grant.batches().getFirst().id();
         var current=shortage.current();
         if (!batch.equals(shortage.batchId()) || !batch.equals(current.batchId()) || !work.points().equals(shortage.requested())) {
@@ -108,7 +108,7 @@ public final class RechargePurchaseReversal {
         }
     }
 
-    private static void verify(Correction.Revoke request,Correction.RevokeReceipt receipt) {
+    static void verify(Correction.Revoke request,Correction.RevokeReceipt receipt) {
         var allocation=request.allocations().getFirst();
         if (!request.equals(receipt.request()) || receipt.effects().size()!=1
                 || !allocation.batchId().equals(receipt.effects().getFirst().batchId())

@@ -28,6 +28,8 @@ public final class RechargeRefundService {
                 .orElseThrow(()->new RechargeException("REFUND_NOT_FOUND")));
     }
 
+    private record Acceptance(RefundReceipt receipt,boolean fenced,RuntimeException fenceFailure) {}
+
     public RefundReceipt confirm(String source,String messageId,RefundFact fact) {
         if (source==null || source.isBlank() || messageId==null || messageId.isBlank()) {
             throw new RechargeException("INVALID_IDENTITY");
@@ -36,32 +38,67 @@ public final class RechargeRefundService {
             throw new RechargeException("REFUND_FORBIDDEN");
         }
         Objects.requireNonNull(fact);
-        return repository.write(tx->{
+        var accepted=repository.write(tx->{
             var byMessage=tx.refundByMessage(source,messageId);
             if (byMessage.isPresent()) {
-                return same(byMessage.orElseThrow(),fact);
+                return new Acceptance(same(byMessage.orElseThrow(),fact),false,null);
             }
             var byId=tx.refundById(fact.refundId());
             if (byId.isPresent()) {
                 var previous=same(byId.orElseThrow(),fact);
                 tx.insertRefundMessage(source,messageId,fact.refundId());
-                return previous;
+                return new Acceptance(previous,false,null);
             }
             var payment=tx.paymentById(fact.paymentId()).orElse(null);
             var receipt=new RefundReceipt(fact,classify(tx,payment,fact),
                     clock.instant().truncatedTo(ChronoUnit.MICROS));
-            // Fence marketing before acknowledging a matched refund. The recharge
-            // writer serializes payment and purchase claims. Marketing uses its own
-            // writer to serialize the fence with intake/claim. A prior claim may
-            // still commit; a fence never constitutes a negative core receipt.
-            // The remote fence is idempotent and deliberately not rolled back on
-            // a subsequent local commit failure; retry the same trusted fact.
-            if (receipt.outcome()==RefundReceipt.Outcome.MATCHED) {
-                marketingFence.accept(new BusinessEvent.FactIdentity(RechargeMarketingBridge.SCHEMA.factDomain(),fact.paymentId()));
-            }
             tx.insertRefund(receipt);
             tx.insertRefundMessage(source,messageId,fact.refundId());
-            return receipt;
+            if (receipt.outcome()==RefundReceipt.Outcome.MATCHED) {
+                // Keep the normal 05A ordering: serialize the marketing fence
+                // before the matched refund becomes visible. A remote failure
+                // must not roll back the trusted monetary fact or message.
+                try {
+                    fence(receipt);
+                    return new Acceptance(receipt,true,null);
+                } catch (RuntimeException failure) {
+                    return new Acceptance(receipt,false,failure);
+                }
+            }
+            return new Acceptance(receipt,false,null);
+        });
+        if (accepted.fenceFailure()!=null) {
+            throw accepted.fenceFailure();
+        }
+        if (accepted.receipt().outcome()!=RefundReceipt.Outcome.MATCHED) {
+            return accepted.receipt();
+        }
+        if (accepted.fenced()) {
+            acknowledge(fact.refundId());
+            return accepted.receipt();
+        }
+        return resumeFence(fact.refundId());
+    }
+
+    /** Retry only the durable matched fact; never execute money or point operations. */
+    public RefundReceipt resumeFence(String refundId) {
+        var receipt=repository.read(tx->RechargePurchaseReversal.matched(tx,refundId));
+        fence(receipt);
+        acknowledge(refundId);
+        return receipt;
+    }
+
+    private void fence(RefundReceipt receipt) {
+        marketingFence.accept(new BusinessEvent.FactIdentity(RechargeMarketingBridge.SCHEMA.factDomain(),receipt.fact().paymentId()));
+    }
+
+    private void acknowledge(String refundId) {
+        repository.write(tx->{
+            RechargePurchaseReversal.matched(tx,refundId);
+            if (!tx.refundFenceAcknowledged(refundId)) {
+                tx.acknowledgeRefundFence(refundId);
+            }
+            return null;
         });
     }
 

@@ -28,5 +28,11 @@ public interface RewardCorrectionRepository extends RewardFulfillmentRepository 
             partials=List.copyOf(partials);
         }
     }
+    record FactAudit(BusinessEvent original,boolean planFrozen,boolean fenced,List<String> campaigns) {
+        public FactAudit {
+            campaigns=List.copyOf(campaigns);
+        }
+    }
+    FactAudit auditFact(BusinessEvent.FactIdentity fact);
     AuditSnapshot auditSnapshot(BusinessEvent.FactIdentity fact,String campaignId);
 }

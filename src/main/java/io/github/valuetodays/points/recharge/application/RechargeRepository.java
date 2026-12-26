@@ -34,6 +34,9 @@ public interface RechargeRepository {
         Optional<RefundReceipt> refundById(String refundId);
         Optional<RefundReceipt> refundByMessage(String source,String messageId);
         boolean hasMatchedRefund(String paymentId);
+        List<RefundReceipt> refundsByPayment(String paymentId);
+        boolean refundFenceAcknowledged(String refundId);
+        void acknowledgeRefundFence(String refundId);
         List<RefundReceipt> waitingRefunds(String paymentId);
         void insertRefund(RefundReceipt receipt);
         void insertRefundMessage(String source,String messageId,String refundId);

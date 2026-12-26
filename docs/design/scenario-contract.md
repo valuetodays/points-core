@@ -220,3 +220,7 @@ given 恰含 currency、moneyUnits、moneyScale、pointUnits、pointScale、step
 ## RCH-05B recharge.marketing 原批次撤销
 
 沿用 RCH-04/05A 三独立 SQLite 夹具及每步重开。新增 reversePurchase（op,at,refund）调用真实购买撤销，结果 PURCHASE_REVERSAL:state:remainingResponsibility:shortage；reverseMarketing（op,at,refund）调用真实营销纠错，结果 GIFT_REVERSAL:按活动 ID 排序逗号连接的 campaign:state:remainingResponsibility:shortage，未有成功赠送责任观察值为 -。state 为 REVOKED/NOT_GRANTED/WAIT_EXECUTION/WAIT_COORDINATION；shortage 为 - 或 原批次可撤:已消费:冻结:过期:已撤 最小单位精确整数，来源为实际核心原子不足拒绝。consume（op,at,units）使用独立 usage caller 真实消费，返回 CONSUMED。场景 RCH-05B-01～04 验证整批撤销、重放、购买不足而赠送独立、未领证明、赠送过期责任；Java 补消费/冻结/过期原批次、多个活动、后续购买、并发、旧 UNKNOWN/迟到提交、明确营销部分授权保持独立。退款事实不表示责任清零；跨库故障恢复与只读对账 RCH-05C。
+
+## RCH-05C recharge.marketing 退款恢复与只读对账
+
+沿用三独立真实 SQLite、每步重开。resumeRefundFence（op,at,refund）只对已持久 MATCHED 退款幂等恢复营销事实屏障及独立确认，返回 FENCE:MATCHED 或稳定错误码；auditRefund（op,at,payment）单笔只读对账，返回 AUDIT:status:responsibilitySettled:fenceAcknowledged:marketingFenced，三个布尔量独立，status 为 MATCHED/WAITING/ANOMALY。MATCHED 不表示不足责任清零。RCH-05C-01～03 覆盖完成前后重复只读、原批次不足一致但未结清、早到退款之后恢复屏障与证明未发。Java 额外以 SQL trigger 制造各独立库写失败、核心成功但回写丢失并重开、孤立屏障及异常/错回执，不把对账作为修复命令。报告不是跨库全局快照。
