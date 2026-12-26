@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-06-02",
+  "description": "Consumption of original gift leaves consistent but unsettled refund and conserved ledger",
+  "given": {
+    "steps": [
+      {
+        "op": "campaign",
+        "at": 0,
+        "firstOnly": true,
+        "budget": 1000,
+        "end": 3600
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "payment": "p1",
+        "message": "m1",
+        "occurred": 10
+      },
+      {
+        "op": "purchase",
+        "at": 21,
+        "payment": "p1"
+      },
+      {
+        "op": "marketing",
+        "at": 22,
+        "payment": "p1",
+        "allowed": true
+      },
+      {
+        "op": "gift",
+        "at": 23,
+        "payment": "p1"
+      },
+      {
+        "op": "consume",
+        "at": 30,
+        "units": 50
+      },
+      {
+        "op": "ledgerAudit",
+        "at": 31
+      },
+      {
+        "op": "refund",
+        "at": 40,
+        "source": "trusted",
+        "message": "rmsg",
+        "refund": "r1",
+        "payment": "p1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 35
+      },
+      {
+        "op": "reversePurchase",
+        "at": 41,
+        "refund": "r1"
+      },
+      {
+        "op": "reverseMarketing",
+        "at": 42,
+        "refund": "r1"
+      },
+      {
+        "op": "balance",
+        "at": 43
+      },
+      {
+        "op": "auditRefund",
+        "at": 44,
+        "payment": "p1"
+      },
+      {
+        "op": "ledgerAudit",
+        "at": 44
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.marketing"
+  },
+  "then": {
+    "results": [
+      "PUBLISHED",
+      "ACCEPTED:true",
+      "PURCHASE:1000",
+      "RECEIVED:PENDING:200",
+      "GIFT:200",
+      "CONSUMED",
+      "LEDGER:PASS:2:1:0",
+      "MATCHED:40",
+      "PURCHASE_REVERSAL:REVOKED:0:-",
+      "GIFT_REVERSAL:bonus:WAIT_COORDINATION:200:150:50:0:0:0",
+      "BALANCE:150:2",
+      "AUDIT:MATCHED:false:true:true",
+      "LEDGER:PASS:2:1:1"
+    ]
+  }
+}
