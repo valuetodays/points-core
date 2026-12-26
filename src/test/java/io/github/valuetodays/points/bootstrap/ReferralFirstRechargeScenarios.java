@@ -3,6 +3,10 @@ package io.github.valuetodays.points.bootstrap;
 import io.github.valuetodays.points.application.*;
 import io.github.valuetodays.points.domain.*;
 import io.github.valuetodays.points.infrastructure.SqliteGrantStore;
+import io.github.valuetodays.points.marketing.application.*;
+import io.github.valuetodays.points.marketing.domain.*;
+import io.github.valuetodays.points.marketing.infrastructure.SqliteRewardRepository;
+import java.util.List;
 import io.github.valuetodays.points.recharge.application.*;
 import io.github.valuetodays.points.recharge.domain.*;
 import io.github.valuetodays.points.recharge.infrastructure.SqliteRechargeRepository;
@@ -78,6 +82,36 @@ final class ReferralFirstRechargeScenarios {
                         fields(step,"op","at","registration");
                         yield registrations.resolve(string(step.get("registration"))).outcome().name();
                     }
+                    case "openReward" -> {
+                        fields(step,"op","at","account","ownerType","ownerId","scale");
+                        var id=string(step.get("account"));
+                        var scale=step.get("scale");
+                        if (!scale.isIntegralNumber() || !scale.canConvertToInt()) {
+                            throw new IllegalArgumentException("Expected integer scale");
+                        }
+                        accounts.open(new AccountLifecycle.Open("fixture","open-"+id,id,
+                                new OwnerRef(string(step.get("ownerType")),string(step.get("ownerId"))),
+                                scale.intValue(),new SourceRef("test","fixture",id)));
+                        yield "OPEN:"+id;
+                    }
+                    case "qualifyRegistration" -> {
+                        fields(step,"op","at","registration");
+                        yield new RegistrationQualificationService(ref).qualify(string(step.get("registration"))).isPresent()
+                                ?"QUALIFIED_REGISTRATION":"NO_QUALIFICATION";
+                    }
+                    case "receiveRegistration","receiveFirstRecharge" -> {
+                        var registration=op.equals("receiveRegistration");
+                        var idField=registration?"registration":"payment";
+                        fields(step,"op","at",idField,"role");
+                        var id=string(step.get(idField));
+                        var role=RegistrationQualification.Role.valueOf(string(step.get("role")));
+                        var intake=new PersistentRewardIntake(new BusinessEventValidator(
+                                ReferralMarketingBridge.authorization(ref,rch,accounts),clock,
+                                List.of(ReferralMarketingBridge.REGISTRATION_SCHEMA,ReferralMarketingBridge.FIRST_RECHARGE_SCHEMA)),
+                                new SqliteRewardRepository(db.resolveSibling(db.getFileName()+".mkt"),clock));
+                        var bridge=new ReferralMarketingBridge(ref,rch,accounts,intake);
+                        yield observe(registration?bridge.receiveRegistration(id,role):bridge.receiveFirstRecharge(id,role));
+                    }
                     case "qualify","find" -> {
                         fields(step,"op","at","payment");
                         var id=string(step.get("payment"));
@@ -91,11 +125,19 @@ final class ReferralFirstRechargeScenarios {
                 actual.add(ex.code());
             } catch(RechargeException ex) {
                 actual.add(ex.code());
+            } catch(EventException ex) {
+                actual.add(ex.code());
             }
         }
         var expected=new ArrayList<String>();
         scenario.then().get("results").forEach(n->expected.add(string(n)));
         assertEquals(expected,actual,scenario.id());
+    }
+    private static String observe(RewardIntakeResult result) {
+        var e=result.qualification().receipt().event();
+        return "RECEIVED|"+e.fact().domain()+"|"+e.fact().factId()+"|"+e.beneficiaryId()+"|"+e.accountId()+"|"+
+                e.occurredAt()+"|"+e.attributes().get("role")+"|"+e.attributes().get("pointScale")+"|"+
+                e.attributes().getOrDefault("paid","-")+"|"+result.selections().size();
     }
     private static String observe(FirstRechargeQualificationService.Result result) {
         if (result==null) {

@@ -248,3 +248,8 @@ given 恰含 steps 数组，每步重开同一独立 referral SQLite，固定时
 ## REF-02C 资格整体验收
 
 复用 referral.firstRecharge，无新增 action 或生产契约。REF-02C-01 先收退款并由付款匹配、资格拒绝且后续非首充；REF-02C-02 自邀终态保持、不以第二笔替代。Java 注入真实 SQLite INSERT/UPDATE trigger、事务尾部异常、双实例并发、显式关系解析竞争、退款 fence 抛错与快照间隙、旧库添加表、原微秒和不透明事实身份。快照间隙仅为历史观察，禁止拿 QUALIFIED 作为当前营销授权，后续真实 fence 留 REF-04。
+
+
+## REF-03A referral.firstRecharge 可信双角色营销受理
+
+四个独立 SQLite（REF/RCH/CORE/MKT），实际服务、每步重开。新增 openReward（op,at,account,ownerType,ownerId,scale；显式真实核心开户夹具，返回 OPEN:account），qualifyRegistration（op,at,registration；QUALIFIED_REGISTRATION/NO_QUALIFICATION），receiveRegistration（op,at,registration,role）及 receiveFirstRecharge（op,at,payment,role）；role=INVITER/INVITEE。调用正式 ReferralMarketingBridge 及 PersistentRewardIntake，营销库无活动配置。返回 RECEIVED|factDomain|factId|beneficiaryId|accountId|occurredAt|role|pointScale|paid 或 -|selectionCount，或稳定业务错误码。REF-03A-01/02 验证双侧不同精度账户、单侧缺失后恢复、原发生时刻、注册和首充相同 ID 隔离、已匹配退款后新首充拒绝及注册独立。Java 补 owner/scale 错误、受限/关闭、可信 envelope 篡改、原付款 binding、无资格拒绝、零余额及幂等。没有实际发放；退款夹具仍不构成真实营销 fence（REF-04）。

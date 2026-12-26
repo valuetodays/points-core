@@ -296,3 +296,8 @@ MKT-07 已完成：PR #55 合并 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`
 ## REF-02C — 注册及首充邀请资格整体验收
 
 基线 [Main #431](https://github.com/valuetodays/points-core/actions/runs/51907851483) 834/834、零失败/错误/跳过（23.084s），main `5a7329f8280538c2b89be1a93bdc5c833a64ff3f`。本批验收已有契约，不新增业务语义或生产代码，直接运行现有功能的故障/并发测试；[PR #434](https://github.com/valuetodays/points-core/actions/runs/51908566326) 846 项，845 通过、1 error（首次故障 trigger 注入前 fixture 尚未初始化 REF 表）；补齐仓储初始化，未改变断言或业务代码。新增 10 Java + 2 JSON，最终实测、合并和 Main 见 [PR #75](https://github.com/valuetodays/points-core/pull/75)。覆盖真实 SQLite INSERT/UPDATE 回滚、事务回调末尾失败、双账户首充与重复资格并发、resolve/qualify 竞争、早到退款、金额不匹配与 fence 故障、已关闭快照后真实退款、旧库升级、无效邀请及微秒不透明身份重开。[REF-02 实施](docs/experiments/REF-02.md)、[阶段验收](docs/acceptance/referral-ref-02.md)。历史资格不代表当前授权，快照窗口保留，不承诺真实营销 fence，下一阶段 REF-03 双角色可信营销联动。
+
+
+## REF-03A — 双角色可信营销受理
+
+基线 PR #75 合并 main `d947f9e16350fcce1d15a24c5361ed5f144c25f7`，Main #437 846/846、零失败/错误/跳过（37.772s）。[RED #440](https://github.com/valuetodays/points-core/actions/runs/51912552161) 预期缺桥接类 testCompile 失败。8 Java + 2 JSON（预期 856 项），最终实测 CI 及 Main 见 [PR #76](https://github.com/valuetodays/points-core/pull/76)。独立 referral bridge from 原持久资格、双角色真实核心账户核查/原精度、可信完整事件 envelope 与明确首充金额 binding；退款已 MATCHED 后拒绝新的首充受理/授权，注册事实独立。无自动开户、发放或撤销，无其他域生产改动。读检查不是持久营销 fence；REF-04 另实现竞态阻断。见 [实施](docs/experiments/REF-03.md)、[验收](docs/acceptance/referral-ref-03a.md)。下一批 REF-03B。
