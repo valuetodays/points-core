@@ -55,6 +55,8 @@ mvn -B -ntp -Dtest=ScenarioRunnerTest test
 
 ## 文档导航
 
+- [points-core 系统介绍](docs/points-core-introduction.md) · [198 项业务场景与自动化测试证据](docs/points-core-business-scenarios.md)
+
 - [开发者接入指南](docs/developer-guide.zh-CN.md) · [English guide](docs/developer-guide.md)
 - [功能清单](docs/features.md)
 - [核心验收](docs/acceptance/core-v0.1.md) · [营销验收](docs/acceptance/marketing-mkt-07.md) · [充值验收](docs/acceptance/recharge-rch-06.md) · [邀请验收](docs/acceptance/referral-ref-05.md)

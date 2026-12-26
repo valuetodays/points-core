@@ -353,3 +353,7 @@ MKT-07 已完成：PR #55 合并 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`
 ## DOC-01 — 首期工程文档收尾
 
 基线 PR #84/main `e74f0d3ab661be8c275bdd21bb98cc9f99522808`、Main #505 913/913。整理 [功能清单](docs/features.md)、[中文开发者接入指南](docs/developer-guide.zh-CN.md)、[英文开发者接入指南](docs/developer-guide.md)、[英文 README](README.md) 与 [中文 README](README.zh-CN.md)；保留各原 DEC/阶段矩阵，更新旧核心指南的充值规划状态及综合验收 CI 实证。只改文档，无业务/生产代码、测试、pom 或工作流变动；不执行真实 LinkBox 接入/正式发布，未指定开源许可证（需所有者决定）。全量 CI 及合并证据见本阶段 PR。
+
+## DOC-02 — 系统介绍及可执行场景索引
+
+基线 `5440b7ed750360b5183c41af3349baf7dfd8c6e2`，[Main CI #509](https://github.com/valuetodays/points-core/actions/runs/51933523911) 913/913、零失败/错误/跳过（58.409s）。按所有者要求新增 [系统介绍](docs/points-core-introduction.md)、[业务场景及测试证据](docs/points-core-business-scenarios.md)，双语 README 增加导航。文章 198 项（CORE 62、MKT 72、RCH 32、REF 28、CROSS 4），每行关联真实 JSON 或基线 Java 测试方法，非一行一测试的承诺；306 JSON 与动态测试一一对应。静态核对相对路径、JSON ID、Java 方法行及表格覆盖，未新增业务决策、生产代码、测试或真实系统接入。全量 CI 及合并结果由本阶段 PR / Main CI 记录。
