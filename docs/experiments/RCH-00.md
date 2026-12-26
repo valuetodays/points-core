@@ -1,6 +1,6 @@
 # RCH-00：充值域范围与研发计划
 
-状态：2026-12-26 所有者确认 DEC-58～67 全部推荐方案，授权开始研发；[正式决策](../decisions/0011-recharge.md)；RCH-01～04 已实现并测试，见 [RCH-01 阶段验收](../acceptance/recharge-rch-01.md)、[RCH-02 阶段验收](../acceptance/recharge-rch-02.md)、[RCH-03 阶段验收](../acceptance/recharge-rch-03.md) 与 [RCH-04 阶段验收](../acceptance/recharge-rch-04.md)，RCH-05A 已实现并测试，见 [阶段验收](../acceptance/recharge-rch-05a.md)；后续 RCH-05B/05C～06 按下列计划推进。RCH 为 RECHARGE 阶段缩写。
+状态：2026-12-26 所有者确认 DEC-58～67 全部推荐方案，授权开始研发；[正式决策](../decisions/0011-recharge.md)；RCH-01～04 已实现并测试，见 [RCH-01 阶段验收](../acceptance/recharge-rch-01.md)、[RCH-02 阶段验收](../acceptance/recharge-rch-02.md)、[RCH-03 阶段验收](../acceptance/recharge-rch-03.md) 与 [RCH-04 阶段验收](../acceptance/recharge-rch-04.md)，RCH-05A/B 已实现并测试，见 [05A 验收](../acceptance/recharge-rch-05a.md)、[05B 验收](../acceptance/recharge-rch-05b.md)；后续 RCH-05C～06 按下列计划推进。RCH 为 RECHARGE 阶段缩写。
 
 基线：MKT-00～07 已完成，[PR #55](https://github.com/valuetodays/points-core/pull/55) 合并至 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`，[Main CI #294](https://github.com/valuetodays/points-core/actions/runs/51818434360) 实测 653/653，零失败、错误及跳过，Maven 24.723s。[营销整体验收](../acceptance/marketing-mkt-07.md)保持原有范围及结论。
 

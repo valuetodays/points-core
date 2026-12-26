@@ -6,6 +6,8 @@ import java.util.List;
 import io.github.valuetodays.points.marketing.domain.EventReceiptResult;
 
 public interface RewardCorrectionRepository extends RewardFulfillmentRepository {
+    /** Fence the original fact and enumerate its already frozen selections. */
+    List<String> fenceAndListCampaigns(BusinessEvent.FactIdentity fact);
     EventReceiptResult recordCorrection(BusinessEvent event,BusinessEvent.FactIdentity original,String campaignId);
     record Check(Termination termination,String cancellationBlocker) {}
     Check fenceCorrection(BusinessEvent.FactIdentity fact,String campaignId);

@@ -572,6 +572,25 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
         });
     }
 
+    @Override
+    public List<String> fenceAndListCampaigns(BusinessEvent.FactIdentity fact) {
+        fenceFact(fact);
+        return fulfillmentWrite(c->{
+            var campaigns=new ArrayList<String>();
+            try (var s=c.prepareStatement("""
+                    SELECT campaign_id FROM marketing_reward_selection WHERE domain=? AND fact_id=? ORDER BY campaign_id
+                    """)) {
+                bind(s,fact);
+                try (var rows=s.executeQuery()) {
+                    while (rows.next()) {
+                        campaigns.add(rows.getString(1));
+                    }
+                }
+            }
+            return List.copyOf(campaigns);
+        });
+    }
+
     private static boolean factFenced(Connection c,BusinessEvent.FactIdentity fact) throws SQLException {
         try (var s=c.prepareStatement("SELECT 1 FROM marketing_reward_fact_fence WHERE domain=? AND fact_id=?")) {
             bind(s,fact);

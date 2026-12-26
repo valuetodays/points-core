@@ -84,6 +84,25 @@ final class RechargeMarketingScenarios {
                         var receipt=f.gift(string(step.get("payment")),at,"recoverGift".equals(string(step.get("op"))));
                         actual.add("GIFT:"+receipt.batches().getFirst().originalQuantity().units());
                     }
+                    case "reversePurchase" -> {
+                        fields(step,"op","at","refund");
+                        var result=RechargeRevocationIntegrationTest.purchases(f,at).reverse(string(step.get("refund")));
+                        actual.add("PURCHASE_REVERSAL:"+result.state()+":"+result.remainingResponsibility().units()
+                                +":"+shortage(result.shortfall()));
+                    }
+                    case "reverseMarketing" -> {
+                        fields(step,"op","at","refund");
+                        var results=RechargeRevocationIntegrationTest.marketing(f,at).reverse(string(step.get("refund")));
+                        actual.add("GIFT_REVERSAL:"+String.join(",",results.stream().map(result->
+                                result.campaignId()+":"+result.state()+":"+
+                                (result.responsibility()==null?"-":result.responsibility().remaining().units())+":"
+                                +shortage(result.revocation()==null?null:result.revocation().shortfall())).toList()));
+                    }
+                    case "consume" -> {
+                        fields(step,"op","at","units");
+                        RechargeRevocationIntegrationTest.consume(f,integer(step.get("units")),at);
+                        actual.add("CONSUMED");
+                    }
                     case "balance" -> {
                         fields(step,"op","at");
                         actual.add("BALANCE:"+f.core(at).balance("a").units()+":"+f.core(at).assets("a").size());
@@ -107,6 +126,15 @@ final class RechargeMarketingScenarios {
             }
         }
         assertEquals(expected,actual,scenario.id());
+    }
+
+    private static String shortage(io.github.valuetodays.points.application.Correction.Shortfall shortfall) {
+        if (shortfall==null) {
+            return "-";
+        }
+        var current=shortfall.current();
+        return current.remaining().units()+":"+current.consumed().units()+":"+current.frozen().units()+":"
+                +current.expired().units()+":"+current.revoked().units();
     }
 
     private static void fields(JsonNode node,String... names) {
