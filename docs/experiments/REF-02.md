@@ -20,8 +20,17 @@
 - 已匹配退款新 qualify 返回 REFUNDED（没有正向角色事实），不删除/修改历史资格，find 历史不是授权；后续支付仍非首充。未匹配退款不等同已退款。充值只读快照在 REF 写事务前关闭，故与并发退款之间存在观察窗口：不承诺跨库全局原子门禁，真实营销受理仍需当前权威退款校验及 REF-04 组合 fence；本阶段无任何营销授权、到账或撤销。测试退款 fixture 仅无操作 fence，不声称营销屏障已验收。
 - 基线 [Main #421](https://github.com/valuetodays/points-core/actions/runs/51899874511) 823/823；[RED #424](https://github.com/valuetodays/points-core/actions/runs/51907314641) 预期 testCompile；[GREEN #426](https://github.com/valuetodays/points-core/actions/runs/51907415677) 831/831、零失败、错误、跳过（33.306s）。最终 8 Java + 3 JSON，实际回归见 [PR #74](https://github.com/valuetodays/points-core/pull/74)，[验收](../acceptance/referral-ref-02b.md)。
 
-## REF-02C 后续（未实施）
+## REF-02C 资格阶段整体验收
 
-真实跨独立 SQLite 乱序、幂等、重开、故障、并发（含退款读取竞争的快照边界）及阶段整体验收；营销桥接/真实核心到账及退款屏障分别留 REF-03/04。
+仅增加自动化测试、场景和文档，无生产代码变化或新增 DEC。基线 Main #431 834/834。10 Java + 2 JSON 在真实独立 SQLite 上验证：
+- SQL trigger 故障（首条 INSERT 与待匹配 UPDATE）、REF 写事务回调末尾抛错回滚，付款仍为真实首充，显式重放恢复原身份；旧库缺观察表时重开补建，不自动生成资格。
+- 两个真实充值订单跨账户同时成功付款，只有一个 first；重复 qualification 双实例收敛到一行，非 first 无资格。原关系 resolve 与 qualification 竞争，观察只能为 WAIT_INVITER 或 QUALIFIED，显式重放收敛。
+- 退款先到由 RCH 原合约匹配；金额错退款不阻断资格；真实 MATCHED 已提交即使 fence 抛错、ack 缺失仍阻断当前资格。历史资格和注册资格各自保留。
+- 在 RCH 只读快照结束、REF 写事务开始之前确定性提交真实退款，旧快照可以记录历史 QUALIFIED（不是营销授权），新的 qualify 返回 REFUNDED，历史 find 不篡改。这是已声明的跨库观察窗口，不能声称已完成 REF-04 的屏障。
+- 自邀终态不能被后续付款替代；原付款/受邀注册微秒边界和含冒号 ID 的两个角色键在重开后完全一致。
+
+[PR #434](https://github.com/valuetodays/points-core/actions/runs/51908566326) 846 项中 845 通过、1 error（首次 trigger fixture 初始化遗漏），补齐实际仓储初始化，不修改生产逻辑或弱化断言。最终实测见 [PR #75](https://github.com/valuetodays/points-core/pull/75)，[阶段验收](../acceptance/referral-ref-02.md)。
+
+REF-03 负责账户验证、可信营销双角色受理及真实积分到账；REF-04 负责组合退款 fence、旧授权竞争及真实撤销。资格结果永不作为独立营销授权；本阶段未实现退款纠错/营销履约、后台调度或跨库全局事务。
 
 回归补充：[Push #427](https://github.com/valuetodays/points-core/actions/runs/51907603747) / [PR #428](https://github.com/valuetodays/points-core/actions/runs/51907608003) 834 项中 833 通过、1 失败、0 错误/跳过，REF-02B-02 的 expected 遗漏 inviter 自身 register 返回 UNINVITED（步骤 8），导致序列错位；补齐该独立断言，未修改生产逻辑或删减场景。最终实测见 PR #74。
