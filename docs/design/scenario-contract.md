@@ -208,3 +208,7 @@ given 恰含 currency、moneyUnits、moneyScale、pointUnits、pointScale、step
 ## RCH-03 recharge.persistedOrder 购买积分履约
 
 沿用 RCH-02 真实独立充值/core SQLite、每步重开仓储、固定时钟及付款夹具。新增 purchase/fulfill/recover（op,at,payment），payment 为权威支付事实 ID；purchase 返回 state:积分最小单位（PENDING/UNKNOWN/SUCCEEDED），fulfill/recover 返回 GRANT:account:units:nature:source.domain:source.reference:PERMANENT 或 EXPIRING，或稳定错误码。新增 transition（op,at,action,revision），固定目标 a，调用实际核心 AccountService 状态变更，仅测试夹具，返回 ACTIVE/RESTRICTED/CLOSED；balance 继续通过实际核心公开读取。支付被确认时冻结购买计划，核心实际发放之前余额为 0；重复、恢复、套餐修改不影响原请求。JSON RCH-03-01～03 验证正常购买、受限恢复、关闭/异常；Java 验证实际回执完全一致、并发、故障回写、升级及冲突。未引入真实支付或营销赠送。
+
+## RCH-04 recharge.marketing
+
+独立充值/营销/core SQLite，每步重开真实仓储，可信时钟 at 为 Epoch 后绝对秒；夹具明确开户 a（user/u，积分 scale=0），原固定套餐 10000 CNY/2 与 1000 积分并创建 o1。given.steps 支持 campaign（op,at=0,firstOnly,budget,end；2 积分/元、30 天赠送有效期、预算 long 最小单位、截止绝对秒，活动 bonus）；payment（op,at,message,payment,occurred；真实模拟成功事实固定原实付金额）；marketing（op,at,payment,allowed；调用正式桥接，allowed 是测试授权故障开关）；purchase/gift/recoverGift（op,at,payment；实际公开核心发放与恢复）；transition（op,at,action,revision；实际核心账户状态操作）；balance（op,at）。then.results 顺序为 PUBLISHED、支付 outcome:first、营销 disposition:state:units 或 disposition:EMPTY、PURCHASE:units、GIFT:units、BALANCE:units:真实资产批次数、状态变更 action 或稳定异常码。JSON RCH-04-01～04 验证独立发放/重放、预算不足、受限恢复及首次受理窗口；Java 验证真实原回执、期限、并发首充、跨 owner 类型、异常及写入故障。固定测试配置非产品定价或统一营销策略。
