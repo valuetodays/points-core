@@ -1,6 +1,6 @@
 # 通用营销活动体系详细设计规范 V0.1
 
-日期：2026-12-25。状态：2026-12-25 所有者已统一确认 L1/L2；见 [DEC-43～54 正式决策](../decisions/0010-marketing-proposal.md)。本设计用于分阶段研发，不代表已实现。关联 [Issue #20](https://github.com/valuetodays/points-core/issues/20)。
+日期：2026-12-25。状态：2026-12-25 所有者已统一确认 L1/L2；见 [DEC-43～54 正式决策](../decisions/0010-marketing-proposal.md)。本设计用于分阶段研发，不代表已实现。关联 [Issue #20](https://github.com/valuetodays/pointgrain/issues/20)。
 
 ## 1. 目标与边界
 
@@ -13,7 +13,7 @@
 | 用户/支付/会员/邀请/团队域 | 真实身份、登录、实付及退款、权益、邀请关系、归属权限 | 不绕过营销规则或积分核心写入 |
 | 运营管理 | 授权发布配置、查询进度、核对与例外审批 | 不直接改已发生奖励、交易或计数 |
 
-积分接入仅使用[现有公开应用契约](core-integration-v0.1.md)，不调用 FoundationStore/GrantStore 底层写接口。同一 points-core 仓库内独立营销领域及数据所有权，采用 Java 25 + SQLite 参考实现；首期独立 Java 包，不迁移现有 Maven 工程，后续可独立模块化和部署。不依赖 HTTP、消息中间件或核心出站事件，核心目前无可靠事件投递。
+积分接入仅使用[现有公开应用契约](core-integration-v0.1.md)，不调用 FoundationStore/GrantStore 底层写接口。同一 PointGrain 仓库内独立营销领域及数据所有权，采用 Java 25 + SQLite 参考实现；首期独立 Java 包，不迁移现有 Maven 工程，后续可独立模块化和部署。不依赖 HTTP、消息中间件或核心出站事件，核心目前无可靠事件投递。
 
 ## 2. 核心业务对象与问题
 

@@ -1,6 +1,6 @@
 # EXP-06：积分退款与发放撤销（DEC-25～30 已确认）
 
-**状态：所有者于 2026-12-25 统一确认 DEC-25～30，进入研发。** 继承 DEC-06～24；细化 core-domain-v0.1 REF-01～04、REV-01～03、TX-06～07、LOG-04～05、SAFE-01～04。前置 PR #10 已合并（main `aae5f85fc8bba6fa88fc2ee70743e5ad4e3c323e`），[Main CI #40](https://github.com/valuetodays/points-core/actions/runs/51710505985) 实测 159/159，零失败、错误及跳过。
+**状态：所有者于 2026-12-25 统一确认 DEC-25～30，进入研发。** 继承 DEC-06～24；细化 core-domain-v0.1 REF-01～04、REV-01～03、TX-06～07、LOG-04～05、SAFE-01～04。前置 PR #10 已合并（main `aae5f85fc8bba6fa88fc2ee70743e5ad4e3c323e`），[Main CI #40](https://github.com/valuetodays/pointgrain/actions/runs/51710505985) 实测 159/159，零失败、错误及跳过。
 
 ## 目标与非目标
 
@@ -50,18 +50,18 @@
 3. EXP-06C：原发放撤销及原子多明细，RED/GREEN。
 4. EXP-06D：回读、并发、故障注入、旧库迁移兼容、集成回归，实际 CI 证据。按 TDD 执行。
 
-> 决策来源：[Issue #11](https://github.com/valuetodays/points-core/issues/11)。决策已确认；测试与实现进度以实际 CI 为准。
+> 决策来源：[Issue #11](https://github.com/valuetodays/pointgrain/issues/11)。决策已确认；测试与实现进度以实际 CI 为准。
 
 
 ## 研发与验收记录
 
-- [RED #44](https://github.com/valuetodays/points-core/actions/runs/51713565001)：167 项，新增 8 项均命中未实现，原 159 通过，无跳过。
-- [GREEN #45](https://github.com/valuetodays/points-core/actions/runs/51713786766)：167/167，零失败、错误及跳过。
-- [扩充 #46](https://github.com/valuetodays/points-core/actions/runs/51714027031)：188/188，零失败、错误及跳过。13 个 JSON 组合场景、16 个 Java 集成测试。
+- [RED #44](https://github.com/valuetodays/pointgrain/actions/runs/51713565001)：167 项，新增 8 项均命中未实现，原 159 通过，无跳过。
+- [GREEN #45](https://github.com/valuetodays/pointgrain/actions/runs/51713786766)：167/167，零失败、错误及跳过。
+- [扩充 #46](https://github.com/valuetodays/pointgrain/actions/runs/51714027031)：188/188，零失败、错误及跳过。13 个 JSON 组合场景、16 个 Java 集成测试。
 - 最终边界：2 个原消费争抢返还容量、撤销与即时消费竞态、查询及拒绝不写账本、非法撤销与原发放变更冲突；4 个新增 Java 集成测试通过。
 - 技术实现：`Correction.Refund`/`Revoke` 独立契约，`CorrectionPlanner` 纯计划器；SQLite `refund_tx`/`refund_entry`、`revocation_tx`/`revocation_entry` 追加事实；净消费先逐原交易分配减退款再累加，避免累计溢出。过期退款登记独立失效事实。撤销拒绝包含逐批次请求与当前可撤量及状态分量。现有回执不改写。候选编号范围为组合场景，不代表 90 项独立测试。生产迁移/部署及压力测试未实施。
 
 
 ## 最终验收与合并
-- [Push CI #47](https://github.com/valuetodays/points-core/actions/runs/51714195902)、[PR CI #48](https://github.com/valuetodays/points-core/actions/runs/51714200983) 实测 192/192，0 失败、错误、跳过。
-- PR #12 已合并，main `90cd8f84a43897411a748e3f1eaea767829aae1f`；[Main CI #49](https://github.com/valuetodays/points-core/actions/runs/51714787523) 实测 192/192，0 失败、错误、跳过，15 秒。13 个 JSON 组合场景、20 项 Java SQLite 集成测试。Issue #11 已关闭。
+- [Push CI #47](https://github.com/valuetodays/pointgrain/actions/runs/51714195902)、[PR CI #48](https://github.com/valuetodays/pointgrain/actions/runs/51714200983) 实测 192/192，0 失败、错误、跳过。
+- PR #12 已合并，main `90cd8f84a43897411a748e3f1eaea767829aae1f`；[Main CI #49](https://github.com/valuetodays/pointgrain/actions/runs/51714787523) 实测 192/192，0 失败、错误、跳过，15 秒。13 个 JSON 组合场景、20 项 Java SQLite 集成测试。Issue #11 已关闭。

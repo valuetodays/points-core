@@ -1,6 +1,6 @@
 # DEC-19～24 — 冻结、结算、释放（已确认）
 
-详见 [Issue #9](https://github.com/valuetodays/points-core/issues/9) 的完整确认规则。
+详见 [Issue #9](https://github.com/valuetodays/pointgrain/issues/9) 的完整确认规则。
 冻结使用已有消费选择策略，固定批次及数量。结算正序、释放逆序。FINAL 原子结算指定量并释放余量。
 冻结资产即使到期仍可结算，释放时按资产有效期决定返还可用或直接登记过期。
 账户容量包含冻结、待生效和可用；预约处理期限仅提供查询提示。

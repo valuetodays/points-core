@@ -1,6 +1,8 @@
-# points-core
+# PointGrain
 
 [简体中文](README.zh-CN.md) | English
+
+Formerly `points-core`. Maven coordinates: `io.github.valuetodays:pointgrain:0.0.1-SNAPSHOT` (not published). Existing Java packages remain unchanged.
 
 A business-oriented points ledger and cross-language behavioral specification, with a Java 25 / Maven / SQLite reference implementation.
 
@@ -22,8 +24,8 @@ See the [complete feature inventory and boundaries](docs/features.md) and [four-
 Prerequisites: JDK 25, Maven 3.9.x or compatible later version, Git.
 
 ```bash
-git clone https://github.com/valuetodays/points-core.git
-cd points-core
+git clone https://github.com/valuetodays/pointgrain.git
+cd pointgrain
 mvn -B -ntp clean verify
 ```
 
@@ -49,13 +51,13 @@ Business adapters own authentication, trusted facts, eligibility, payment and re
 
 ## Project status
 
-The initial functional acceptance (DEC-01–77) includes 913 passing tests, zero failures/errors/skips at [Main CI #505](https://github.com/valuetodays/points-core/actions/runs/51932207494) on commit `e74f0d3ab661be8c275bdd21bb98cc9f99522808`. The Maven version is `0.0.1-SNAPSHOT`. This is a historical tested baseline, not a live badge or a release.
+The initial functional acceptance (DEC-01–77) includes 913 passing tests, zero failures/errors/skips at [Main CI #505](https://github.com/valuetodays/pointgrain/actions/runs/51932207494) on commit `e74f0d3ab661be8c275bdd21bb98cc9f99522808`. The Maven version is `0.0.1-SNAPSHOT`. This is a historical tested baseline, not a live badge or a release.
 
 No actual payment/refund execution, withdrawable money, freely transferable points, debt, cross-database atomic transactions, reliable event delivery or production scheduling is provided. Membership, organization accounts and usage billing are demonstrated through core contract fixtures, not delivered as independent business modules.
 
 ## Documentation
 
-- [What is points-core?](docs/points-core-introduction.md) · [198 business scenarios with executable test evidence](docs/points-core-business-scenarios.md) (Chinese)
+- [What is PointGrain?](docs/pointgrain-introduction.md) · [198 business scenarios with executable test evidence](docs/pointgrain-business-scenarios.md) (Chinese)
 
 - [Developer integration guide](docs/developer-guide.md) · [Chinese guide](docs/developer-guide.zh-CN.md)
 - [Feature inventory](docs/features.md) (Chinese)

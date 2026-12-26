@@ -18,6 +18,6 @@
 | A 最终实际账本 | 2笔授予150、1笔撤销100、余额50 | 同左 |
 | 历史余额、独立核心 ledger audit | 1500、PASS | 1500、PASS |
 
-仅测试与文档变更；真实四库、原公开应用契约。对账不是跨库原子快照；MATCHED 不等于责任已结清。无真实支付渠道、自动补扣、负债、跨批次撤销或生产发布。CI 证据在 [PR #83](https://github.com/valuetodays/points-core/pull/83)，最终四域整体验收留 CROSS-02。
+仅测试与文档变更；真实四库、原公开应用契约。对账不是跨库原子快照；MATCHED 不等于责任已结清。无真实支付渠道、自动补扣、负债、跨批次撤销或生产发布。CI 证据在 [PR #83](https://github.com/valuetodays/pointgrain/pull/83)，最终四域整体验收留 CROSS-02。
 
-[RED Push #495](https://github.com/valuetodays/points-core/actions/runs/51930315940)：911 项、原909通过、2新场景预期缺 rechargeCampaign 动作（0失败、2错误、0跳过；48.997s）。
+[RED Push #495](https://github.com/valuetodays/pointgrain/actions/runs/51930315940)：911 项、原909通过、2新场景预期缺 rechargeCampaign 动作（0失败、2错误、0跳过；48.997s）。

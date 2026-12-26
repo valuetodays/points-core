@@ -1,6 +1,6 @@
-# points-core 首期四领域功能验收
+# PointGrain 首期四领域功能验收
 
-性质：Java 25 / Maven / SQLite 通用积分参考实现的功能验收；非生产发布或 Maven 版本/API 稳定承诺。基线 [Main #499](https://github.com/valuetodays/points-core/actions/runs/51930675548) 911/911，DEC-01～77。验收证据以各原矩阵和本轮实际 CI 为准，原业务场景编号不等同测试数量。
+性质：Java 25 / Maven / SQLite 通用积分参考实现的功能验收；非生产发布或 Maven 版本/API 稳定承诺。基线 [Main #499](https://github.com/valuetodays/pointgrain/actions/runs/51930675548) 911/911，DEC-01～77。验收证据以各原矩阵和本轮实际 CI 为准，原业务场景编号不等同测试数量。
 
 ## 原领域覆盖索引
 
@@ -39,9 +39,9 @@
 
 实际支付/退款、货币账户、提现/交易/透支、自动跨批次扣减或负债、跨库原子快照、可靠消息投递和生产后台调度、人工审批/协调、全量对账、生产安全与容量 SLA、会员/组织等其他新领域。未承诺生产上线或计划中的业务功能已经实现。下一阶段如需生产接入或新业务范围，由所有者确认。
 
-[RED Push #501](https://github.com/valuetodays/points-core/actions/runs/51931663438)：913 项，原 911 通过，2 新 JSON 预期缺 raceCrossClaims/faultCrossReversal 动作（0失败、2错误、0跳过，49.440s）。
+[RED Push #501](https://github.com/valuetodays/pointgrain/actions/runs/51931663438)：913 项，原 911 通过，2 新 JSON 预期缺 raceCrossClaims/faultCrossReversal 动作（0失败、2错误、0跳过，49.440s）。
 
-[实施记录](../experiments/CROSS-02.md)；最终 GREEN、合并和 Main CI 证据见 [PR #84](https://github.com/valuetodays/points-core/pull/84)。
+[实施记录](../experiments/CROSS-02.md)；最终 GREEN、合并和 Main CI 证据见 [PR #84](https://github.com/valuetodays/pointgrain/pull/84)。
 
 
-最终 [GREEN Push #503](https://github.com/valuetodays/points-core/actions/runs/51932012144) / [PR #504](https://github.com/valuetodays/points-core/actions/runs/51932017504) / [Main #505](https://github.com/valuetodays/points-core/actions/runs/51932207494)：913/913、0 失败/错误/跳过（45.991s / 44.050s / 50.491s），main `e74f0d3ab661be8c275bdd21bb98cc9f99522808`。首期四领域功能验收通过，非生产发布。
+最终 [GREEN Push #503](https://github.com/valuetodays/pointgrain/actions/runs/51932012144) / [PR #504](https://github.com/valuetodays/pointgrain/actions/runs/51932017504) / [Main #505](https://github.com/valuetodays/pointgrain/actions/runs/51932207494)：913/913、0 失败/错误/跳过（45.991s / 44.050s / 50.491s），main `e74f0d3ab661be8c275bdd21bb98cc9f99522808`。首期四领域功能验收通过，非生产发布。

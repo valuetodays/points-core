@@ -21,4 +21,4 @@
 - 仅可信确定终止输入将占用状态置为 FAILED_FINAL；UNKNOWN 保留占用、SUCCEEDED 保留占用；相同结果幂等、矛盾结果拒绝。无新的业务规则、无独立释放计数、无核心生产代码改动。
 - 不把状态记录方法当作未到账证据、外部授权或实际发放；实际证明/调度、稳定请求、核心交易与恢复、撤销及对账后续实施，不宣称通过吞吐验收。并发测试验证合法串行结果，不要求某一请求固定获胜。
 
-基线 [Main #238](https://github.com/valuetodays/points-core/actions/runs/51798574074) 562/562。C [RED #240](https://github.com/valuetodays/points-core/actions/runs/51799231231) 新增 9 项预期失败；随后追加 1 项跨选择回归。最终 GREEN/合并/Main CI 证据见 [Issue #20](https://github.com/valuetodays/points-core/issues/20) 与对应 PR。
+基线 [Main #238](https://github.com/valuetodays/pointgrain/actions/runs/51798574074) 562/562。C [RED #240](https://github.com/valuetodays/pointgrain/actions/runs/51799231231) 新增 9 项预期失败；随后追加 1 项跨选择回归。最终 GREEN/合并/Main CI 证据见 [Issue #20](https://github.com/valuetodays/pointgrain/issues/20) 与对应 PR。

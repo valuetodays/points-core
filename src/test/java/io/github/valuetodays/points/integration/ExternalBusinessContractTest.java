@@ -126,7 +126,7 @@ class ExternalBusinessContractTest {
         healthy("subscriber",T.plusSeconds(120),0);
     }
 
-    // Authorization is deliberately outside points-core; callers choose one account.
+    // Authorization is deliberately outside PointGrain; callers choose one account.
     private ConsumptionReceipt teamSpend(Set<String> authorizedMembers,String member,String account,long units,String key) {
         if (!authorizedMembers.contains(member)) {
             throw new IllegalArgumentException("EXTERNAL_MEMBER_DENIED");

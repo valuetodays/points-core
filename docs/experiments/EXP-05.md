@@ -2,8 +2,8 @@
 
 ## 基线与决策
 
-main `f30c64bc738d0e3ed60c9a081cda95f90c1a3d1d`，[Main CI #33](https://github.com/valuetodays/points-core/actions/runs/51705457628) 123/123。
-规则与 72 个候选场景见 [Issue #9](https://github.com/valuetodays/points-core/issues/9)，DEC-19～24 已确认。
+main `f30c64bc738d0e3ed60c9a081cda95f90c1a3d1d`，[Main CI #33](https://github.com/valuetodays/pointgrain/actions/runs/51705457628) 123/123。
+规则与 72 个候选场景见 [Issue #9](https://github.com/valuetodays/pointgrain/issues/9)，DEC-19～24 已确认。
 
 ## 实现契约
 
@@ -20,9 +20,9 @@ main `f30c64bc738d0e3ed60c9a081cda95f90c1a3d1d`，[Main CI #33](https://github.c
 
 | CI | 结果 |
 |---|---|
-| [RED #35](https://github.com/valuetodays/points-core/actions/runs/51708178447) | 132 项，123 旧测试通过，9 项新增测试因未实现接口预期失败；0 跳过 |
-| [GREEN #36](https://github.com/valuetodays/points-core/actions/runs/51708360186) | 132/132 通过，0 失败、错误、跳过 |
-| [扩充回归 #37](https://github.com/valuetodays/points-core/actions/runs/51708630884) | 155/155，0 失败、错误、跳过；19 个 JSON 场景、4 个 SQLite 集成测试 |
+| [RED #35](https://github.com/valuetodays/pointgrain/actions/runs/51708178447) | 132 项，123 旧测试通过，9 项新增测试因未实现接口预期失败；0 跳过 |
+| [GREEN #36](https://github.com/valuetodays/pointgrain/actions/runs/51708360186) | 132/132 通过，0 失败、错误、跳过 |
+| [扩充回归 #37](https://github.com/valuetodays/pointgrain/actions/runs/51708630884) | 155/155，0 失败、错误、跳过；19 个 JSON 场景、4 个 SQLite 集成测试 |
 | 最终边界补测 | 4 个 SQLite 集成测试已提交，待 CI |
 
 ## 验收映射（首轮，组合场景）

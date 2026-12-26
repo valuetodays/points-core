@@ -1,7 +1,7 @@
 # RCH-04 — 充值与营销赠送联动
 
-状态：实现及 GREEN 测试完成；最终合并/Main CI 见 [PR #64](https://github.com/valuetodays/points-core/pull/64)。
-依据 [DEC-64/65](../decisions/0011-recharge.md)、[RCH-00](RCH-00.md)、[RCH-03](RCH-03.md)。基线 main `31590603ce9224e47d8f744cb75d7c80022255b7`，[Main #347](https://github.com/valuetodays/points-core/actions/runs/51836439614) 实测 716/716。
+状态：实现及 GREEN 测试完成；最终合并/Main CI 见 [PR #64](https://github.com/valuetodays/pointgrain/pull/64)。
+依据 [DEC-64/65](../decisions/0011-recharge.md)、[RCH-00](RCH-00.md)、[RCH-03](RCH-03.md)。基线 main `31590603ce9224e47d8f744cb75d7c80022255b7`，[Main #347](https://github.com/valuetodays/pointgrain/actions/runs/51836439614) 实测 716/716。
 
 ## 实现契约
 
@@ -14,4 +14,4 @@
 
 ## 实际 CI
 
-[RED #349](https://github.com/valuetodays/points-core/actions/runs/51886940292) 预期缺少桥接类型导致 testCompile 失败；首次 [Push #350](https://github.com/valuetodays/points-core/actions/runs/51887052331) / [PR #351](https://github.com/valuetodays/points-core/actions/runs/51887061353) 执行 730 项，729 通过、1 error、零失败/跳过：无条件活动夹具错误携带 ruleSchema，现有校验报 INVALID_CONFIG。仅修正夹具无条件时不传 ruleSchema，未修改营销生产校验或弱化断言。[GREEN #352](https://github.com/valuetodays/points-core/actions/runs/51887166912) / [PR #353](https://github.com/valuetodays/points-core/actions/runs/51887170845) 实测 730/730、零失败、错误、跳过（21.801s / 32.854s）。新增 10 Java 三库集成测试、4 独立 JSON；原 716 项回归保留。见 [验收矩阵](../acceptance/recharge-rch-04.md)。
+[RED #349](https://github.com/valuetodays/pointgrain/actions/runs/51886940292) 预期缺少桥接类型导致 testCompile 失败；首次 [Push #350](https://github.com/valuetodays/pointgrain/actions/runs/51887052331) / [PR #351](https://github.com/valuetodays/pointgrain/actions/runs/51887061353) 执行 730 项，729 通过、1 error、零失败/跳过：无条件活动夹具错误携带 ruleSchema，现有校验报 INVALID_CONFIG。仅修正夹具无条件时不传 ruleSchema，未修改营销生产校验或弱化断言。[GREEN #352](https://github.com/valuetodays/pointgrain/actions/runs/51887166912) / [PR #353](https://github.com/valuetodays/pointgrain/actions/runs/51887170845) 实测 730/730、零失败、错误、跳过（21.801s / 32.854s）。新增 10 Java 三库集成测试、4 独立 JSON；原 716 项回归保留。见 [验收矩阵](../acceptance/recharge-rch-04.md)。

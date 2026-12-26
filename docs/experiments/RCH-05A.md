@@ -1,7 +1,7 @@
 # RCH-05A — 可信退款事实与正向履约阻断
 
-状态：实现及测试完成；最终合并/Main CI 见 [PR #65](https://github.com/valuetodays/points-core/pull/65)。
-依据 [DEC-66/67](../decisions/0011-recharge.md)、[RCH-00](RCH-00.md)、[RCH-03](RCH-03.md)、[RCH-04](RCH-04.md)。基线 main `9ee0e65b1da1292f231daf9b7e52139733e5dbd0`，[Main #356](https://github.com/valuetodays/points-core/actions/runs/51887515646) 实测 730/730。
+状态：实现及测试完成；最终合并/Main CI 见 [PR #65](https://github.com/valuetodays/pointgrain/pull/65)。
+依据 [DEC-66/67](../decisions/0011-recharge.md)、[RCH-00](RCH-00.md)、[RCH-03](RCH-03.md)、[RCH-04](RCH-04.md)。基线 main `9ee0e65b1da1292f231daf9b7e52139733e5dbd0`，[Main #356](https://github.com/valuetodays/pointgrain/actions/runs/51887515646) 实测 730/730。
 
 ## 05A 实现边界
 
@@ -15,4 +15,4 @@
 
 ## 实际 CI
 
-[RED #358](https://github.com/valuetodays/points-core/actions/runs/51888053874) 因缺少新退款类型、服务及 fact fence API 产生预期 testCompile 失败，未执行新增测试。[GREEN #359](https://github.com/valuetodays/points-core/actions/runs/51888234595) 实测 737/737、零失败、错误、跳过，Maven 30.338s。[Push #360](https://github.com/valuetodays/points-core/actions/runs/51888383654) 追加并发及独立 JSON 后 744/744、零失败、错误、跳过，20.061s。[Push #362](https://github.com/valuetodays/points-core/actions/runs/51888526914) / [PR #363](https://github.com/valuetodays/points-core/actions/runs/51888532872) 最终代码实测 746/746、零失败、错误、跳过（48.419s / 19.137s）；新增 12 Java（11 三库退款集成、1 购买竞争）及 4 独立 JSON，730 原测试完整保留。见 [05A 验收矩阵](../acceptance/recharge-rch-05a.md)。
+[RED #358](https://github.com/valuetodays/pointgrain/actions/runs/51888053874) 因缺少新退款类型、服务及 fact fence API 产生预期 testCompile 失败，未执行新增测试。[GREEN #359](https://github.com/valuetodays/pointgrain/actions/runs/51888234595) 实测 737/737、零失败、错误、跳过，Maven 30.338s。[Push #360](https://github.com/valuetodays/pointgrain/actions/runs/51888383654) 追加并发及独立 JSON 后 744/744、零失败、错误、跳过，20.061s。[Push #362](https://github.com/valuetodays/pointgrain/actions/runs/51888526914) / [PR #363](https://github.com/valuetodays/pointgrain/actions/runs/51888532872) 最终代码实测 746/746、零失败、错误、跳过（48.419s / 19.137s）；新增 12 Java（11 三库退款集成、1 购买竞争）及 4 独立 JSON，730 原测试完整保留。见 [05A 验收矩阵](../acceptance/recharge-rch-05a.md)。

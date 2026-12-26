@@ -1,6 +1,6 @@
 # REF-00：邀请推广域首期范围与分阶段计划
 
-**状态：2026-12-26 所有者已确认 [DEC-68～77](../decisions/0012-referral-proposal.md) 全部 A。** 完成确认归档及 Main CI 后进入 REF-01A。基线 PR #68 已合并 main `69c504e33f4060bf163f5c66279f8c97264d6304`，[Main CI #390](https://github.com/valuetodays/points-core/actions/runs/51894658199) 日志实测 783/783、零失败、错误及跳过（23.473s）。[核心验收](../acceptance/core-v0.1.md)、[营销验收](../acceptance/marketing-mkt-07.md)、[充值验收](../acceptance/recharge-rch-06.md) 既有结论和限制保持不变。
+**状态：2026-12-26 所有者已确认 [DEC-68～77](../decisions/0012-referral-proposal.md) 全部 A。** 完成确认归档及 Main CI 后进入 REF-01A。基线 PR #68 已合并 main `69c504e33f4060bf163f5c66279f8c97264d6304`，[Main CI #390](https://github.com/valuetodays/pointgrain/actions/runs/51894658199) 日志实测 783/783、零失败、错误及跳过（23.473s）。[核心验收](../acceptance/core-v0.1.md)、[营销验收](../acceptance/marketing-mkt-07.md)、[充值验收](../acceptance/recharge-rch-06.md) 既有结论和限制保持不变。
 
 ## 1. 目标与职责
 
@@ -79,4 +79,4 @@
 
 ## 6. 本轮门槛
 
-草案 PR #69 已合并 main `ed91ddfa19b84d1d163f52594868ce958a5f7188`，[Main #394](https://github.com/valuetodays/points-core/actions/runs/51895647113) 783/783、零失败、错误、跳过。确认文档先归档，原 783 项完整回归，无可执行场景改变，不制造 RED；确认文档 Main CI 通过再进入 REF-01A RED。
+草案 PR #69 已合并 main `ed91ddfa19b84d1d163f52594868ce958a5f7188`，[Main #394](https://github.com/valuetodays/pointgrain/actions/runs/51895647113) 783/783、零失败、错误、跳过。确认文档先归档，原 783 项完整回归，无可执行场景改变，不制造 RED；确认文档 Main CI 通过再进入 REF-01A RED。

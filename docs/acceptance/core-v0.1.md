@@ -60,7 +60,7 @@
 
 ## 4. 实际验收证据
 
-[Push CI #78](https://github.com/valuetodays/points-core/actions/runs/51730164909)、[PR CI #79](https://github.com/valuetodays/points-core/actions/runs/51730168718)、[Main CI #80](https://github.com/valuetodays/points-core/actions/runs/51730277227) 均实测 260/260，0 失败、错误、跳过。Main #80 日志确认 JDK 25.0.5.1、Maven 3.9.15、Maven 14.784 秒，CI verify 阶段 19 秒。133 项 ScenarioRunnerTest（127 JSON 动态场景 + 6 运行器负对照），其余 127 项其他测试（包括 jqwik 性质测试、服务、SQLite 集成及 8 项外部模拟、3 项旧库集成）。测试项数不是业务决策/断言数。没有覆盖率百分比、生产压测或 Python 一致性实测证据。
+[Push CI #78](https://github.com/valuetodays/pointgrain/actions/runs/51730164909)、[PR CI #79](https://github.com/valuetodays/pointgrain/actions/runs/51730168718)、[Main CI #80](https://github.com/valuetodays/pointgrain/actions/runs/51730277227) 均实测 260/260，0 失败、错误、跳过。Main #80 日志确认 JDK 25.0.5.1、Maven 3.9.15、Maven 14.784 秒，CI verify 阶段 19 秒。133 项 ScenarioRunnerTest（127 JSON 动态场景 + 6 运行器负对照），其余 127 项其他测试（包括 jqwik 性质测试、服务、SQLite 集成及 8 项外部模拟、3 项旧库集成）。测试项数不是业务决策/断言数。没有覆盖率百分比、生产压测或 Python 一致性实测证据。
 
 ## 5. 剩余工作与建议顺序（非新增决策）
 

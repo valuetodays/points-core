@@ -1,6 +1,6 @@
 # DEC-37～42：积分账户生命周期
 
-2026-12-25 所有者统一确认；[Issue #17](https://github.com/valuetodays/points-core/issues/17)。
+2026-12-25 所有者统一确认；[Issue #17](https://github.com/valuetodays/pointgrain/issues/17)。
 
 ## DEC-37：明确开户对象及查找契约
 

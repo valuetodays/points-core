@@ -1,7 +1,7 @@
 # EXP-08：积分核心域完整性与外部接入契约验收
 
 状态：用户于 2026-12-25 同意继续合并并推进接入验收；本阶段是既有 DEC-01～36 的测试验证，不增加 L2 业务决策。
-基线：main `eba77bdb4da2a4cbe2f8c5f203da4aba49244829`，PR #14 已合并，[Main CI #57](https://github.com/valuetodays/points-core/actions/runs/51722468253) 216/216。
+基线：main `eba77bdb4da2a4cbe2f8c5f203da4aba49244829`，PR #14 已合并，[Main CI #57](https://github.com/valuetodays/pointgrain/actions/runs/51722468253) 216/216。
 
 ## 目标
 
@@ -44,16 +44,16 @@
 3. 记录 CI 真实日志；不因测试失败弱化业务断言。发现不满足已确认规则的缺陷先定位，再修正或记录；任何新增业务语义必须由所有者确认。
 4. 保留缺口与后续优先级，不能据此宣称任意未知业务均可接入。
 
-关联 [Issue #15](https://github.com/valuetodays/points-core/issues/15)。
+关联 [Issue #15](https://github.com/valuetodays/pointgrain/issues/15)。
 
 
 ## 实际验证结果
 
-- [Push CI #59](https://github.com/valuetodays/points-core/actions/runs/51722749233) 和 [PR CI #60](https://github.com/valuetodays/points-core/actions/runs/51722772446) 均实测 224/224；8 个 ExternalBusinessContractTest 全部通过，零失败、错误及跳过，BUILD SUCCESS。代码基线 `854ad0c5bcf766bad5d01835fbe7a697124ceb3e`。
+- [Push CI #59](https://github.com/valuetodays/pointgrain/actions/runs/51722749233) 和 [PR CI #60](https://github.com/valuetodays/pointgrain/actions/runs/51722772446) 均实测 224/224；8 个 ExternalBusinessContractTest 全部通过，零失败、错误及跳过，BUILD SUCCESS。代码基线 `854ad0c5bcf766bad5d01835fbe7a697124ceb3e`。
 - Git compare 核实仅测试及 3 份文档变更，src/main、schema 无改动。未做生产环境验收；未实现项仍是后续规划，不计入通过项。
-- 最终 [Push CI #61](https://github.com/valuetodays/points-core/actions/runs/51722889151) 和 [PR CI #62](https://github.com/valuetodays/points-core/actions/runs/51722896254) 实测均 224/224。PR #16 已合并至 `a2b842aca79cef8db4cbdcf78daed50addefb712`；[Main CI #63](https://github.com/valuetodays/points-core/actions/runs/51726708371) 实测 224/224、零失败/错误/跳过，18 秒，Issue #15 已关闭。
+- 最终 [Push CI #61](https://github.com/valuetodays/pointgrain/actions/runs/51722889151) 和 [PR CI #62](https://github.com/valuetodays/pointgrain/actions/runs/51722896254) 实测均 224/224。PR #16 已合并至 `a2b842aca79cef8db4cbdcf78daed50addefb712`；[Main CI #63](https://github.com/valuetodays/pointgrain/actions/runs/51726708371) 实测 224/224、零失败/错误/跳过，18 秒，Issue #15 已关闭。
 
 
 ## EXP-09 后续复验
 
-以上是 EXP-08 原始验收基线。EXP-09 已补充正式幂等开户及账户生命周期（见 [EXP-09](EXP-09.md)）。EXP-09E 将八项外部契约测试统一改用 AccountService.open，复验开户回执、查询及不产生积分流水；不再依赖 FoundationStore 开户。[CI #77](https://github.com/valuetodays/points-core/actions/runs/51730008570) 实测八项全部通过，全量 260/260。其余外部领域、可靠事件、生产迁移及容量限制未改变。
+以上是 EXP-08 原始验收基线。EXP-09 已补充正式幂等开户及账户生命周期（见 [EXP-09](EXP-09.md)）。EXP-09E 将八项外部契约测试统一改用 AccountService.open，复验开户回执、查询及不产生积分流水；不再依赖 FoundationStore 开户。[CI #77](https://github.com/valuetodays/pointgrain/actions/runs/51730008570) 实测八项全部通过，全量 260/260。其余外部领域、可靠事件、生产迁移及容量限制未改变。

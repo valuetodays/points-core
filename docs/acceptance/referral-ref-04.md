@@ -12,4 +12,4 @@
 
 独立 JSON REF-04B-01/02 与 Java 测试覆盖上述后四项。既有 RCH/MKT/CORE 生产契约未修改；不自动执行部分撤销、不产生负债、不重置首充资格、不取消邀请关系。不承诺跨库事务，未建立全库自动对账或后台补偿。REF-05 才统一只读追溯和邀请域整体验收。
 
-基线 [PR #79](https://github.com/valuetodays/points-core/pull/79) Main #469：890/890。RED [#472](https://github.com/valuetodays/points-core/actions/runs/51923532984) 必需类型缺失预期失败。最终 CI、Main 及测试实测统计以 [PR #80](https://github.com/valuetodays/points-core/pull/80) 证据为准。
+基线 [PR #79](https://github.com/valuetodays/pointgrain/pull/79) Main #469：890/890。RED [#472](https://github.com/valuetodays/pointgrain/actions/runs/51923532984) 必需类型缺失预期失败。最终 CI、Main 及测试实测统计以 [PR #80](https://github.com/valuetodays/pointgrain/pull/80) 证据为准。

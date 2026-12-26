@@ -1,6 +1,8 @@
-# points-core
+# PointGrain
 
 简体中文 | [English](README.md)
+
+原名 `points-core`。Maven 坐标：`io.github.valuetodays:pointgrain:0.0.1-SNAPSHOT`（未发布）。原 Java 包名保持不变。
 
 面向业务场景的通用积分领域核心库及跨语言业务规范，提供 Java 25 / Maven / SQLite 参考实现。
 
@@ -22,8 +24,8 @@
 环境：JDK 25、Maven 3.9.x 或兼容后续版本、Git。
 
 ```bash
-git clone https://github.com/valuetodays/points-core.git
-cd points-core
+git clone https://github.com/valuetodays/pointgrain.git
+cd pointgrain
 mvn -B -ntp clean verify
 ```
 
@@ -49,13 +51,13 @@ mvn -B -ntp -Dtest=ScenarioRunnerTest test
 
 ## 当前状态
 
-首期 DEC-01～77 已完成对应功能验收。基线提交 `e74f0d3ab661be8c275bdd21bb98cc9f99522808` 的 [Main CI #505](https://github.com/valuetodays/points-core/actions/runs/51932207494) 实测 913/913，零失败、错误及跳过。Maven 版本为 `0.0.1-SNAPSHOT`；这是历史验收基线，不是实时徽章或正式发布。
+首期 DEC-01～77 已完成对应功能验收。基线提交 `e74f0d3ab661be8c275bdd21bb98cc9f99522808` 的 [Main CI #505](https://github.com/valuetodays/pointgrain/actions/runs/51932207494) 实测 913/913，零失败、错误及跳过。Maven 版本为 `0.0.1-SNAPSHOT`；这是历史验收基线，不是实时徽章或正式发布。
 
 未实现真实货币支付/退款、提现、积分自由转让、负债、跨库原子事务、可靠事件投递及生产后台调度。会员、组织账户、按量计费已有核心契约模拟场景，尚不是独立业务模块。
 
 ## 文档导航
 
-- [points-core 系统介绍](docs/points-core-introduction.md) · [198 项业务场景与自动化测试证据](docs/points-core-business-scenarios.md)
+- [PointGrain 系统介绍](docs/pointgrain-introduction.md) · [198 项业务场景与自动化测试证据](docs/pointgrain-business-scenarios.md)
 
 - [开发者接入指南](docs/developer-guide.zh-CN.md) · [English guide](docs/developer-guide.md)
 - [功能清单](docs/features.md)

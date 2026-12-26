@@ -1,6 +1,6 @@
 # MKT-00：营销业务场景及实施计划（已确认业务基线）
 
-基线：points-core main `9b8a7a965077fa280538b532df69e34dfd30d157`，[Main CI #84](https://github.com/valuetodays/points-core/actions/runs/51731139568) 实际 260/260，零失败、错误、跳过，Maven 16.730 秒。关联 [Issue #20](https://github.com/valuetodays/points-core/issues/20)。2026-12-25 所有者已确认 [DEC-43～54](../decisions/0010-marketing-proposal.md)，可按阶段开始研发。MKT-00 仅完成设计和业务确认，尚未执行营销 RED/GREEN。场景编号可稳定追踪，不代表独立测试数量或已通过。
+基线：PointGrain main `9b8a7a965077fa280538b532df69e34dfd30d157`，[Main CI #84](https://github.com/valuetodays/pointgrain/actions/runs/51731139568) 实际 260/260，零失败、错误、跳过，Maven 16.730 秒。关联 [Issue #20](https://github.com/valuetodays/pointgrain/issues/20)。2026-12-25 所有者已确认 [DEC-43～54](../decisions/0010-marketing-proposal.md)，可按阶段开始研发。MKT-00 仅完成设计和业务确认，尚未执行营销 RED/GREEN。场景编号可稳定追踪，不代表独立测试数量或已通过。
 
 ## 1. 场景清单（72 项候选）
 
@@ -96,4 +96,4 @@
 
 ## 3. 确认证据
 
-2026-12-25 所有者明确回复“DEC-43～54 全部确认，开始研发。” 文档 PR #21 已合并 main `cc5f2213656a8475f08c63c1de2d2d3d91ebc6db`；[Push CI #86](https://github.com/valuetodays/points-core/actions/runs/51732195251)、[PR CI #87](https://github.com/valuetodays/points-core/actions/runs/51732198653)、[Main CI #88](https://github.com/valuetodays/points-core/actions/runs/51732307403) 均实际 260/260、零失败/错误/跳过。此证据仅为原核心回归，72 项营销场景尚未实现。所有者补充确认不使用新仓库，可以添加 Maven 模块或分包。本轮采用独立营销包，原核心代码及 Maven 坐标不变。
+2026-12-25 所有者明确回复“DEC-43～54 全部确认，开始研发。” 文档 PR #21 已合并 main `cc5f2213656a8475f08c63c1de2d2d3d91ebc6db`；[Push CI #86](https://github.com/valuetodays/pointgrain/actions/runs/51732195251)、[PR CI #87](https://github.com/valuetodays/pointgrain/actions/runs/51732198653)、[Main CI #88](https://github.com/valuetodays/pointgrain/actions/runs/51732307403) 均实际 260/260、零失败/错误/跳过。此证据仅为原核心回归，72 项营销场景尚未实现。所有者补充确认不使用新仓库，可以添加 Maven 模块或分包。本轮采用独立营销包，原核心代码及 Maven 坐标不变。

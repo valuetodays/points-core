@@ -1,6 +1,6 @@
 # EXP-04 — 积分使用范围与即时扣减
 
-[DEC-14～18 已确认](../decisions/0005-consumption.md) · [Issue #7](https://github.com/valuetodays/points-core/issues/7)
+[DEC-14～18 已确认](../decisions/0005-consumption.md) · [Issue #7](https://github.com/valuetodays/pointgrain/issues/7)
 
 ## 场景矩阵（JSON/Java 实施）
 
@@ -56,8 +56,8 @@
 说明：场景编号为候选验收问题，不等于已编写或已运行测试数量；实际覆盖通过 JSON 场景、Java 单元/SQLite 集成测试、并发、事务故障注入及先 RED 再 GREEN 的 CI 验证。按现有仓库工作约定，DEC-14～18 已确认，按范围开展研发。
 
 ## 验收证据
-- [RED CI #28](https://github.com/valuetodays/points-core/actions/runs/51703719021)：123 项，0 断言失败、49 错误、0 跳过；原有 74 项通过，新增 49 项均因未实现消费功能或相应表而失败，编译成功，12 秒。
-- GREEN：实现提交 `e7858231323767f44973620a026e2ef378f4ad66` 的 [Push CI #29](https://github.com/valuetodays/points-core/actions/runs/51703924660) 与 [PR CI #30](https://github.com/valuetodays/points-core/actions/runs/51703937062) 均成功；实际 Maven 日志均为 123/123、0 失败、0 错误、0 跳过，各耗时 9 秒。新增 41 个 JSON 场景及 8 个 Java SQLite 集成测试，覆盖 46 个约定问题，原 74 项保留。
+- [RED CI #28](https://github.com/valuetodays/pointgrain/actions/runs/51703719021)：123 项，0 断言失败、49 错误、0 跳过；原有 74 项通过，新增 49 项均因未实现消费功能或相应表而失败，编译成功，12 秒。
+- GREEN：实现提交 `e7858231323767f44973620a026e2ef378f4ad66` 的 [Push CI #29](https://github.com/valuetodays/pointgrain/actions/runs/51703924660) 与 [PR CI #30](https://github.com/valuetodays/pointgrain/actions/runs/51703937062) 均成功；实际 Maven 日志均为 123/123、0 失败、0 错误、0 跳过，各耗时 9 秒。新增 41 个 JSON 场景及 8 个 Java SQLite 集成测试，覆盖 46 个约定问题，原 74 项保留。
 
 ## 实现说明
 - 发放批次范围为不可变值对象；历史无 scope 行即不限用途。精确用途集合存储，可重新构建原请求用于幂等。旧发放与过期记录不改写。

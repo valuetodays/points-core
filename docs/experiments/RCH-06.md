@@ -1,6 +1,6 @@
 # RCH-06 — 充值域首期整体功能验收
 
-依据 [RCH-00](RCH-00.md) 32 项场景及 [DEC-58～67](../decisions/0011-recharge.md)。基线 main `f82d961df7dbdeb268191582f0f2a9ed3c78b597`，[Main #383](https://github.com/valuetodays/points-core/actions/runs/51892321110) 日志 778/778，零失败/错误/跳过；原 MKT-07 的 653 项完整回归。RCH-06 不新增业务功能或决策，只补组合验收及证据索引。
+依据 [RCH-00](RCH-00.md) 32 项场景及 [DEC-58～67](../decisions/0011-recharge.md)。基线 main `f82d961df7dbdeb268191582f0f2a9ed3c78b597`，[Main #383](https://github.com/valuetodays/pointgrain/actions/runs/51892321110) 日志 778/778，零失败/错误/跳过；原 MKT-07 的 653 项完整回归。RCH-06 不新增业务功能或决策，只补组合验收及证据索引。
 
 ## 验收方法
 
@@ -14,7 +14,7 @@
 
 1. [整体矩阵](../acceptance/recharge-rch-06.md) 全 32 项有明确对应自动化证据且基线 778 项无回归。
 2. 新增真实三库 Java 与独立 JSON 全通过；核心历史审计 PASS 与原请求/回执关系一致。
-3. 最终 Push/PR CI 均成功才合并，随后 Main CI 实际日志证据归档至[PR #68](https://github.com/valuetodays/points-core/pull/68)；阶段验收不等于生产发布。
+3. 最终 Push/PR CI 均成功才合并，随后 Main CI 实际日志证据归档至[PR #68](https://github.com/valuetodays/pointgrain/pull/68)；阶段验收不等于生产发布。
 
 ## 已知边界
 
@@ -22,4 +22,4 @@
 
 ## CI
 
-RED [#385](https://github.com/valuetodays/points-core/actions/runs/51894150883) 执行 780 项（778 通过，2 新场景因尚无 ledgerAudit 测试动作预期 error，零失败/跳过）；[GREEN #386](https://github.com/valuetodays/points-core/actions/runs/51894287418) 782/782、零失败/错误/跳过（22.445s）；最终合并、Main CI 实际日志见[PR #68](https://github.com/valuetodays/points-core/pull/68)。
+RED [#385](https://github.com/valuetodays/pointgrain/actions/runs/51894150883) 执行 780 项（778 通过，2 新场景因尚无 ledgerAudit 测试动作预期 error，零失败/跳过）；[GREEN #386](https://github.com/valuetodays/pointgrain/actions/runs/51894287418) 782/782、零失败/错误/跳过（22.445s）；最终合并、Main CI 实际日志见[PR #68](https://github.com/valuetodays/pointgrain/pull/68)。

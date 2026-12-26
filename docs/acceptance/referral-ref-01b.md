@@ -16,6 +16,6 @@
 
 真实 SQLite 双实例 BEGIN IMMEDIATE 串行化竞争，唯一索引最终保护消息与 owner；SQL trigger 注入原事实/别名和 proof 回写异常，验证重开后没有半提交、新请求可重试。时间精度保留微秒。原证明只从可信已持久事实读取。夹具不替代生产身份认证，source 必须由可信内部适配器提供。
 
-基线 [Main #405](https://github.com/valuetodays/points-core/actions/runs/51896759641) 797/797；[RED #408](https://github.com/valuetodays/points-core/actions/runs/51897301490) 预期 testCompile 缺新接口，不声称新测试已执行；[GREEN #410](https://github.com/valuetodays/points-core/actions/runs/51897399262) 806/806、零失败、错误、跳过（37.238s）。最终新增 10 Java + 3 JSON，最终实际 CI 与合并证据见 [PR #72](https://github.com/valuetodays/points-core/pull/72)。
+基线 [Main #405](https://github.com/valuetodays/pointgrain/actions/runs/51896759641) 797/797；[RED #408](https://github.com/valuetodays/pointgrain/actions/runs/51897301490) 预期 testCompile 缺新接口，不声称新测试已执行；[GREEN #410](https://github.com/valuetodays/pointgrain/actions/runs/51897399262) 806/806、零失败、错误、跳过（37.238s）。最终新增 10 Java + 3 JSON，最终实际 CI 与合并证据见 [PR #72](https://github.com/valuetodays/pointgrain/pull/72)。
 
 本轮不验证账户身份与 scale 实际有效、有效注册/首充资格发出、营销受理、奖励到账、退款纠错、生产可靠投递；这些保留 REF-02～05。无其他领域生产代码变更或新增业务 DEC。

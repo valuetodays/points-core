@@ -1,6 +1,6 @@
 # REF-05 — 邀请推广域首期整体验收
 
-依据 [DEC-68～77](../decisions/0012-referral-proposal.md)、[REF-00](../experiments/REF-00.md) 原矩阵，[REF-05](../experiments/REF-05.md)。基线 PR #81/main `6abe5ad2f8307300f58c93538262151851fe4409`，[Main #485](https://github.com/valuetodays/points-core/actions/runs/51925224355) 905/905。验收用真实独立 REF/RCH/MKT/CORE SQLite，各步骤重开，通过现有公开应用契约；不实际执行货币退款。
+依据 [DEC-68～77](../decisions/0012-referral-proposal.md)、[REF-00](../experiments/REF-00.md) 原矩阵，[REF-05](../experiments/REF-05.md)。基线 PR #81/main `6abe5ad2f8307300f58c93538262151851fe4409`，[Main #485](https://github.com/valuetodays/pointgrain/actions/runs/51925224355) 905/905。验收用真实独立 REF/RCH/MKT/CORE SQLite，各步骤重开，通过现有公开应用契约；不实际执行货币退款。
 
 ## 业务验收矩阵
 
@@ -43,6 +43,6 @@
 
 ## 质量及范围
 
-[RED #487](https://github.com/valuetodays/points-core/actions/runs/51927151933) 原 905 通过、2 新场景预期缺动作。新增 2 Java + 2 JSON；实际最终 Push/PR/Main CI、总测试数及耗时见 [PR #82](https://github.com/valuetodays/points-core/pull/82)。原 783 项基础全量回归保留。不承诺跨库原子快照或生产自动补偿、支付渠道、账户系统、现金、层级返佣、运行 SLA 或生产发布。后续跨领域综合业务场景另行验收。
+[RED #487](https://github.com/valuetodays/pointgrain/actions/runs/51927151933) 原 905 通过、2 新场景预期缺动作。新增 2 Java + 2 JSON；实际最终 Push/PR/Main CI、总测试数及耗时见 [PR #82](https://github.com/valuetodays/pointgrain/pull/82)。原 783 项基础全量回归保留。不承诺跨库原子快照或生产自动补偿、支付渠道、账户系统、现金、层级返佣、运行 SLA 或生产发布。后续跨领域综合业务场景另行验收。
 
-[GREEN Push #489](https://github.com/valuetodays/points-core/actions/runs/51927361844) / [PR #490](https://github.com/valuetodays/points-core/actions/runs/51927368584)：909/909、零失败/错误/跳过（45.630s / 48.298s）。
+[GREEN Push #489](https://github.com/valuetodays/pointgrain/actions/runs/51927361844) / [PR #490](https://github.com/valuetodays/pointgrain/actions/runs/51927368584)：909/909、零失败/错误/跳过（45.630s / 48.298s）。

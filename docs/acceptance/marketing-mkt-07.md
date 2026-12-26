@@ -32,6 +32,6 @@ S072 新增组合回归：真实领取/发放/未知、预算拒绝、终止释�
 ## 3. 证明边界与核心回归
 
 - 对比 MKT-00 基线 `9b8a7a965077fa280538b532df69e34dfd30d157` 和本次 GREEN `7e626658e192351df5212870448dde5400c0ad0e`：243 个差异文件中，没有积分核心域生产 Java 文件变化；原核心 JSON 文件无变化；原 Java 测试文件未删改，仅公共 ScenarioRunner 增加营销场景分发及新增夹具。原 260 项纳入全量回归，不将 653 项误称为新增营销测试。
-- [GREEN #291](https://github.com/valuetodays/points-core/actions/runs/51818003473) 实际 653/653，零失败、错误、跳过；其中 ScenarioRunnerTest 244 项；最终 PR/Main CI 见对应 PR 与 Issue #20。
+- [GREEN #291](https://github.com/valuetodays/pointgrain/actions/runs/51818003473) 实际 653/653，零失败、错误、跳过；其中 ScenarioRunnerTest 244 项；最终 PR/Main CI 见对应 PR 与 Issue #20。
 - 只验证本库确定性的业务规则及真实 SQLite/Core 调用。没有生产部署、真实外部身份/事件系统、统一运营 UI/HTTP、审批、可靠消息、定时自动恢复、跨库原子快照、全库扫描、容量 SLA、完整邀请关系或其他营销产品。仍在 Maven 开发快照，不自动发布。
 - MKT-07 为已确认营销阶段的收口；后续 UI、邀请关系等设计属于下一阶段，待所有者确认范围及新业务决策。

@@ -1,8 +1,8 @@
 # EXP-09：积分账户完整生命周期管理（DEC-37～42 已确认）
 
 状态：2026-12-25 所有者统一确认 DEC-37～42。2026-12-25，EXP-08 PR #16 已合并。
-基线 main `a2b842aca79cef8db4cbdcf78daed50addefb712`，[Main CI #63](https://github.com/valuetodays/points-core/actions/runs/51726708371) 实测 224/224，零失败、错误、跳过，18 秒。
-继承既有 DEC-01～36；细化 ACC-01～06、SAFE-01～04、EXT-01、V12。关联 [Issue #17](https://github.com/valuetodays/points-core/issues/17)。
+基线 main `a2b842aca79cef8db4cbdcf78daed50addefb712`，[Main CI #63](https://github.com/valuetodays/pointgrain/actions/runs/51726708371) 实测 224/224，零失败、错误、跳过，18 秒。
+继承既有 DEC-01～36；细化 ACC-01～06、SAFE-01～04、EXT-01、V12。关联 [Issue #17](https://github.com/valuetodays/pointgrain/issues/17)。
 
 ## 目标与非目标
 
@@ -89,24 +89,24 @@
 ## EXP-09A 实现及验证
 
 - 实现独立 `AccountLifecycle`/`AccountService` 开户和查询契约，使用原写事务保存账户及原始开户回执；旧账户保持 ACTIVE/修订号 0 和未知开户时间。不产生积分交易。
-- 新增 `AccountServiceTest` 首批 8 项；[RED #66](https://github.com/valuetodays/points-core/actions/runs/51727669892) 224 旧测试通过、8 项预期未实现失败（1 failure、7 errors）；[GREEN #67](https://github.com/valuetodays/points-core/actions/runs/51727758155) 232/232，零失败、错误及跳过。
-- 补测真实 SQLite 事务回滚（注入回执写入失败）与并发相同身份重放，[CI #68](https://github.com/valuetodays/points-core/actions/runs/51727907823) 实际 234/234（新增 10 项），零失败、错误及跳过；代码提交 `ddb21094841854c3100181266783f14216f24cdc`。EXP-09A 已完成。状态转换、状态门禁、关闭条件及旧库完整验收留待 EXP-09B～E，不把开户成功误称完整生命周期完成。
+- 新增 `AccountServiceTest` 首批 8 项；[RED #66](https://github.com/valuetodays/pointgrain/actions/runs/51727669892) 224 旧测试通过、8 项预期未实现失败（1 failure、7 errors）；[GREEN #67](https://github.com/valuetodays/pointgrain/actions/runs/51727758155) 232/232，零失败、错误及跳过。
+- 补测真实 SQLite 事务回滚（注入回执写入失败）与并发相同身份重放，[CI #68](https://github.com/valuetodays/pointgrain/actions/runs/51727907823) 实际 234/234（新增 10 项），零失败、错误及跳过；代码提交 `ddb21094841854c3100181266783f14216f24cdc`。EXP-09A 已完成。状态转换、状态门禁、关闭条件及旧库完整验收留待 EXP-09B～E，不把开户成功误称完整生命周期完成。
 
 
 ## EXP-09B/C 实施及验证
 
 - 状态机采用独立状态投影与按修订号追加的状态历史；保留原账户表、既有外键及积分流水。每次读取有效状态时核对投影与有序历史的前置修订号/状态和合法变更；不一致明确拒绝，包括阻断新积分写入。此为一致性检查，不是防篡改签名或全库取证，同时删除完整投影及历史无法据此证明原事实。
 - RESTRICT/RESTORE 命令与开户共享生命周期幂等域；积分请求原幂等域不变。原回执在新状态后仍可重放，不生成交易。状态变更原子写入历史、状态投影；新积分操作在原 BEGIN IMMEDIATE 写事务内检查状态。继承既有账户身份、余额、用途、有效期和交易收尾规则。
-- [RED CI #70](https://github.com/valuetodays/points-core/actions/runs/51728333624)：234 旧测试通过，9 新增预期失败（2 failure、7 error）；[GREEN CI #71](https://github.com/valuetodays/points-core/actions/runs/51728542455)：243/243，零失败、错误、跳过。
-- 追加四项：状态更新失败回滚、真实 SQLite 受限/消费竞争、同请求并发重放、当前投影不一致拒绝，均通过。[CI #72](https://github.com/valuetodays/points-core/actions/runs/51728688719) 实测 247/247（新增 13 项），零失败、错误、跳过，17 秒。代码提交 `9fcfa3075881e718e5604602f434f7fba9cf159b`。关闭责任校验及 CLOSED 的完整端到端验收在 EXP-09D；目前 CLOSE 显式拒绝，未合并主分支。
+- [RED CI #70](https://github.com/valuetodays/pointgrain/actions/runs/51728333624)：234 旧测试通过，9 新增预期失败（2 failure、7 error）；[GREEN CI #71](https://github.com/valuetodays/pointgrain/actions/runs/51728542455)：243/243，零失败、错误、跳过。
+- 追加四项：状态更新失败回滚、真实 SQLite 受限/消费竞争、同请求并发重放、当前投影不一致拒绝，均通过。[CI #72](https://github.com/valuetodays/pointgrain/actions/runs/51728688719) 实测 247/247（新增 13 项），零失败、错误、跳过，17 秒。代码提交 `9fcfa3075881e718e5604602f434f7fba9cf159b`。关闭责任校验及 CLOSED 的完整端到端验收在 EXP-09D；目前 CLOSE 显式拒绝，未合并主分支。
 
 
 ## EXP-09D 实施及验证
 
 - `AccountClosure` 在状态写事务中使用同一观察时刻复用独立账本核对；只有账本核对 PASS 才检查每批次的可用、待生效、冻结、未登记到期数量及每原交易退款责任。退款责任从原始消费/结算及退款事实采用 BigInteger 逐笔聚合，并与现有退款查询契约核对，零结算仅释放的 FINAL 无退款责任。
 - 关闭拒绝返回 `ACCOUNT_CLOSE_BLOCKED`（`AccountLifecycle.CloseRejected`），包含不可变的 `CloseBlocker` 列表，按情况提供批次、原交易、数量、异常诊断代码。存储异常仍明确失败。拒绝不落状态历史、积分交易或成功身份；不自动执行过期登记、退款、撤销或释放。CLOSED 终态仍允许所有读取及原成功命令重放；新积分写请求在幂等查找后先判定账户状态，包括结算、退款、撤销。
-- [RED CI #74](https://github.com/valuetodays/points-core/actions/runs/51729134188) 实测 256 项：247 旧测试通过，9 项因 CLOSE 未实现预期失败（6 failures、3 errors），提交 `bc2398db3724dc67ab9d852851d441232492d4f5`。
-- [GREEN CI #75](https://github.com/valuetodays/points-core/actions/runs/51729256687) 实测 257/257，零失败、错误、跳过，Maven 13.346 秒，代码提交 `b6f70f2b8414a7af404104e3158d227dba8b106b`。10 项关闭测试覆盖 ACTIVE/RESTRICTED、终态及重复调用、可用/待生效/冻结、显式到期登记、到期后可退款及部分退款、结算及零结算、历史累计超过 long、关闭与发放/退款并发、损坏账本拒绝及原业务回执重放。
+- [RED CI #74](https://github.com/valuetodays/pointgrain/actions/runs/51729134188) 实测 256 项：247 旧测试通过，9 项因 CLOSE 未实现预期失败（6 failures、3 errors），提交 `bc2398db3724dc67ab9d852851d441232492d4f5`。
+- [GREEN CI #75](https://github.com/valuetodays/pointgrain/actions/runs/51729256687) 实测 257/257，零失败、错误、跳过，Maven 13.346 秒，代码提交 `b6f70f2b8414a7af404104e3158d227dba8b106b`。10 项关闭测试覆盖 ACTIVE/RESTRICTED、终态及重复调用、可用/待生效/冻结、显式到期登记、到期后可退款及部分退款、结算及零结算、历史累计超过 long、关闭与发放/退款并发、损坏账本拒绝及原业务回执重放。
 - 保守关闭规则不变：若存在未全额退款的消费/结算，原业务责任尚未结束，账户不能关闭（可长期 RESTRICTED）；没有实现最终性替代方案。当前采用完整账本核对及逐原交易查询，未验证大历史量账户的关闭耗时；不宣称生产性能达标。
 - EXP-09D 完成；EXP-09E 继续核查旧库升级、正式开户接入、状态审计、全量回归及合并手续，当前不合并。
 
@@ -116,9 +116,9 @@
 - 使用基线 main `a2b842aca79cef8db4cbdcf78daed50addefb712` 的真实旧版 foundation/grant store DDL，冻结于 `src/test/resources/legacy/exp08-ledger.sql`；合成原有两类账户、基础元数据、限定用途资产及八类完整历史交易。不是生产库导出，也不是先以新版创建再删除生命周期表模拟升级。
 - `AccountLifecycleUpgradeTest` 三项实际 SQLite 集成测试：旧表及索引 SQL、所有旧表行逐项比较保持不变，三个新增生命周期表无虚构记录；旧账户 ACTIVE/修订号 0/未知开户时间，旧账户 ID 不复用；八类旧原请求重放、历史余额、到期登记、对账保持，受限时退款收尾后可关闭并重开数据库重放；注入关闭投影失败验证同事务回滚及原身份重试；旧账户受限与冻结并发串行化、无孤立冻结，核查 SQLite foreign_key_check 和 integrity_check。
 - EXP-08 的八项业务接入用例全部改为 `AccountService.open` 正式开户，并验证原请求重放、当前账户及无积分流水，不再由外部调用基础设施夹具开户。业务测试仍仅模拟活动、邀请、会员、团队、充值、计费用法，不实现外部业务规则或权限。
-- [CI #77](https://github.com/valuetodays/points-core/actions/runs/51730008570) 实测 260/260（新增 3 项、原外部 8 项均通过），零失败、错误、跳过，Maven 16.717 秒；提交 `e50dd7e0b0a11c692de7bf9a6b2a79174e719774`。此前文档 [CI #76](https://github.com/valuetodays/points-core/actions/runs/51729371469) 257/257。
+- [CI #77](https://github.com/valuetodays/pointgrain/actions/runs/51730008570) 实测 260/260（新增 3 项、原外部 8 项均通过），零失败、错误、跳过，Maven 16.717 秒；提交 `e50dd7e0b0a11c692de7bf9a6b2a79174e719774`。此前文档 [CI #76](https://github.com/valuetodays/pointgrain/actions/runs/51729371469) 257/257。
 - 仍未覆盖生产数据迁移、旧版程序回滚后对新生命周期状态的理解、跨进程/跨节点压力及长期容量、可靠事件投递、外部权限与退款最终性；旧版兼容是指新版读取旧库，不允许旧程序绕过已产生的新账户状态。EXP-09E 通过功能验收，待 PR 与 main CI。
 
 ## 最终合并与验收
 
-[Push CI #78](https://github.com/valuetodays/points-core/actions/runs/51730164909)、[PR CI #79](https://github.com/valuetodays/points-core/actions/runs/51730168718) 均 260/260。PR #18 已合并 main `17d34e549c218dbb93e4587865bcdf3799ad936d`；[Main CI #80](https://github.com/valuetodays/points-core/actions/runs/51730277227) 实测 260/260，零失败、错误、跳过，Maven 14.784 秒；Issue #17 已关闭。EXP-09A～E 完成；未覆盖边界不变。
+[Push CI #78](https://github.com/valuetodays/pointgrain/actions/runs/51730164909)、[PR CI #79](https://github.com/valuetodays/pointgrain/actions/runs/51730168718) 均 260/260。PR #18 已合并 main `17d34e549c218dbb93e4587865bcdf3799ad936d`；[Main CI #80](https://github.com/valuetodays/pointgrain/actions/runs/51730277227) 实测 260/260，零失败、错误、跳过，Maven 14.784 秒；Issue #17 已关闭。EXP-09A～E 完成；未覆盖边界不变。

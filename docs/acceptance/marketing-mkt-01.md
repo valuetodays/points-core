@@ -18,10 +18,10 @@
 | S012 | 重开查询草稿/版本/状态/审计；损坏日志拒绝 | 事件、奖励及核对 MKT-02～06 |
 
 验收证据：
-- A：[Main #102](https://github.com/valuetodays/points-core/actions/runs/51733928134) 271/271。
-- B1：[Main #109](https://github.com/valuetodays/points-core/actions/runs/51740153105) 282/282。
-- B2：[Main #117](https://github.com/valuetodays/points-core/actions/runs/51746055747) 298/298。
-- C1：[Main #124](https://github.com/valuetodays/points-core/actions/runs/51748896499) 308/308。
-- C2：[RED #127](https://github.com/valuetodays/points-core/actions/runs/51752213032) 308 旧测试通过，9 个预期失败。[GREEN Push #128](https://github.com/valuetodays/points-core/actions/runs/51752449478)、[GREEN PR #129](https://github.com/valuetodays/points-core/actions/runs/51752454425) 均实测 317/317，零失败、错误、跳过（Maven 18.582s / 10.630s）。
+- A：[Main #102](https://github.com/valuetodays/pointgrain/actions/runs/51733928134) 271/271。
+- B1：[Main #109](https://github.com/valuetodays/pointgrain/actions/runs/51740153105) 282/282。
+- B2：[Main #117](https://github.com/valuetodays/pointgrain/actions/runs/51746055747) 298/298。
+- C1：[Main #124](https://github.com/valuetodays/pointgrain/actions/runs/51748896499) 308/308。
+- C2：[RED #127](https://github.com/valuetodays/pointgrain/actions/runs/51752213032) 308 旧测试通过，9 个预期失败。[GREEN Push #128](https://github.com/valuetodays/pointgrain/actions/runs/51752449478)、[GREEN PR #129](https://github.com/valuetodays/pointgrain/actions/runs/51752454425) 均实测 317/317，零失败、错误、跳过（Maven 18.582s / 10.630s）。
 
 参考实现保留独立 SQLite 全量日志重放，未做容量/延迟基线或历史快照压缩；首期无运营 UI/HTTP、真实身份认证、可靠事件、积分发放。下一阶段 MKT-02，按已确认业务语义实施可信事件、双层去重、时效及资格规则；若有新 L2 规则需另行决策。
