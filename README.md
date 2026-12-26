@@ -49,7 +49,7 @@ Business adapters own authentication, trusted facts, eligibility, payment and re
 
 ## Project status
 
-The initial functional acceptance (DEC-01–77) includes 913 passing tests, zero failures/errors/skips at [Main CI #505](https://github.com/valuetodays/pointgrain/actions/runs/51932207494) on commit `e74f0d3ab661be8c275bdd21bb98cc9f99522808`. The Maven version is `0.0.1-SNAPSHOT`. This is a historical tested baseline, not a live badge or a release.
+The initial functional acceptance is complete across all four domains, with 913 automated tests passing at acceptance (no failures, errors or skips). The tests cover business rules, exception handling, data consistency and cross-domain collaboration. See the [business scenarios](docs/pointgrain-business-scenarios.md) and [acceptance report](docs/acceptance/cross-domain.md) for verification.
 
 No actual payment/refund execution, withdrawable money, freely transferable points, debt, cross-database atomic transactions, reliable event delivery or production scheduling is provided. Membership, organization accounts and usage billing are demonstrated through core contract fixtures, not delivered as independent business modules.
 
