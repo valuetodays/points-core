@@ -236,3 +236,7 @@ given 恰含 fact、receivedAt、inviterAtAcceptance（原可信邀请人注册�
 ## REF-01B referral.persistedRegistration 独立注册库
 
 given 恰含 steps 数组，每步重开同一独立 referral SQLite，固定时钟 at 为 ISO UTC 时刻。register（op,at,source,message,fact），fact 沿用 REF-01A；仅 trusted/other 为测试授权来源，模拟内部可信适配器，不模拟真实账号注册。resolve/read（op,at,registration）按持久权威注册 ID 核对/读取；resolve 不接受替代 proof。then.results 为 outcome:registrationId:原 inviterRegistrationId 或 -:首次接收 epoch 秒，或稳定错误码（REGISTRATION_FORBIDDEN、REGISTRATION_NOT_FOUND、IDEMPOTENCY_CONFLICT、OWNER_ALREADY_REGISTERED 等）。重复消息及原事实返回当前持久关系，原注册/首次接收不变，晚到证据不经显式 resolve 不改变待核对关系。REF-01B-01～03 验证可信来源及两级幂等、owner 类型+ID、乱序重开、无效关系；Java 单独验证微秒、完整 payload 冲突、事务故障、双实例并发和直接关系。没有开户、首充资格、积分或营销调用。
+
+## REF-02A referral.persistedRegistration 注册资格
+
+复用 REF-01B 真实独立 SQLite 和每步重开夹具。新增 qualify/findQualification（op,at,registration）：显式受理/只读查询原受邀 registrationId。未知注册返回 REGISTRATION_NOT_FOUND；已存在但无正向资格为 NO_QUALIFICATION（关系状态用 read 独立观察）；仅 BOUND 可 qualify 并持久化一次。find 不触发 resolve 或 qualify。正向结果为 QUALIFIED|registrationId|inviter 角色观察|invitee 角色观察。每个角色观察为 factDomain|factId|beneficiaryRegistrationId|ownerType|ownerId|account|scale|原受邀 occurredAt（Instant.toString UTC）；factDomain 固定 referral.registration，factId 分别 INVITER:原受邀 registrationId 和 INVITEE:原受邀 registrationId，ID 不作 trim/拆分，两个角色只映射各自原注册事实。观察字符串仅测试格式，生产角色保留结构化字段。REF-02A-01～04 验证原时间/重放、乱序、无效/非可信、多受邀和直接链；Java 验证微秒、SQLite 原子失败、双实例竞争、显式 resolve 与 qualify 竞争、旧库拓展。无首充、营销、积分账户验证或发放。
