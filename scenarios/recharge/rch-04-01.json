@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-04-01",
+  "description": "Independent gift before purchase with stable payment replay",
+  "given": {
+    "steps": [
+      {
+        "op": "campaign",
+        "at": 0,
+        "firstOnly": true,
+        "budget": 1000,
+        "end": 3600
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "message": "m1",
+        "payment": "p1",
+        "occurred": 10
+      },
+      {
+        "op": "marketing",
+        "at": 30,
+        "payment": "p1",
+        "allowed": true
+      },
+      {
+        "op": "gift",
+        "at": 31,
+        "payment": "p1"
+      },
+      {
+        "op": "balance",
+        "at": 31
+      },
+      {
+        "op": "purchase",
+        "at": 32,
+        "payment": "p1"
+      },
+      {
+        "op": "payment",
+        "at": 33,
+        "message": "m2",
+        "payment": "p1",
+        "occurred": 10
+      },
+      {
+        "op": "marketing",
+        "at": 34,
+        "payment": "p1",
+        "allowed": true
+      },
+      {
+        "op": "recoverGift",
+        "at": 35,
+        "payment": "p1"
+      },
+      {
+        "op": "balance",
+        "at": 35
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.marketing"
+  },
+  "then": {
+    "results": [
+      "PUBLISHED",
+      "ACCEPTED:true",
+      "RECEIVED:PENDING:200",
+      "GIFT:200",
+      "BALANCE:200:1",
+      "PURCHASE:1000",
+      "ACCEPTED:true",
+      "MESSAGE_REPLAY:SUCCEEDED:200",
+      "GIFT:200",
+      "BALANCE:1200:2"
+    ]
+  }
+}
