@@ -604,4 +604,293 @@ class ReferralMarketingBridgeTest {
     @Test void incompatiblePaymentPrecisionRejectsOnlyAffectedRole(){
         incompatiblePaymentPolicy("CNY",3,"PAYMENT_SCALE_MISMATCH");
     }
+
+    private ReferralRefundFence refundFence(long at){
+        return new ReferralRefundFence(rewards(at));
+    }
+    private RechargeRefundService refunds(long at){
+        return new RechargeRefundService(recharge(),clock(at),"trusted"::equals,refundFence(at));
+    }
+    private RefundFact refundFact(){
+        return new RefundFact("r","b",PRICE,T.plusSeconds(20));
+    }
+    private boolean ack(){
+        return recharge().read(tx->tx.refundFenceAcknowledged("r"));
+    }
+    private void assertFences(boolean payment,boolean inviter,boolean invitee){
+        var status=refundFence(100).status("b");
+        assertEquals(payment,status.payment());
+        assertEquals(inviter,status.inviter());
+        assertEquals(invitee,status.invitee());
+        assertEquals(payment&&inviter&&invitee,status.complete());
+    }
+    private void blocked(RewardIntakeResult result,String campaign){
+        assertEquals("REWARD_CORRECTED",assertThrows(EventException.class,()->fulfill(result,campaign,80)).code());
+    }
+    private RewardIntakeResult rechargeGift(){
+        var schema=RechargeMarketingBridge.SCHEMA;
+        var db=temp.resolve("marketing.db");
+        var admin=new PersistentCampaignAdministration(new SqliteCampaignRepository(db),(s,i,a)->true,
+                clock(0),Set.of(schema.eventType()),List.of(schema),List.of(RechargeMarketingBridge.BINDING));
+        var settings=new RewardSettings("gift",new SourceRef("marketing","campaign","rch"),UsageScope.ANY,
+                null,Duration.ofDays(30),null,0);
+        admin.createDraft("rch",new CampaignConfig(schema.eventType(),200L,0,T,T.plusSeconds(1000),null,null,
+                List.of(),null,null,settings,200L),"ops","draft");
+        admin.publish("rch",1,"ops","publish");
+        var intake=new PersistentRewardIntake(new BusinessEventValidator(RechargeMarketingBridge.authorization(recharge()),
+                clock(40),List.of(schema)),rewards(40));
+        return new RechargeMarketingBridge(recharge(),intake).receive("b");
+    }
+    @Test void refundFenceIdentityIsStableBeforeAnyReferralOrPaymentExists(){
+        var facts=ReferralRefundFence.facts("x:INVITER:y");
+        assertEquals(List.of(new BusinessEvent.FactIdentity("payments","x:INVITER:y"),
+                new BusinessEvent.FactIdentity("referral.first-recharge","INVITER:x:INVITER:y"),
+                new BusinessEvent.FactIdentity("referral.first-recharge","INVITEE:x:INVITER:y")),facts);
+        assertThrows(ReferralException.class,()->refundFence(0).accept(new BusinessEvent.FactIdentity("referral.registration","x")));
+        assertFalse(refundFence(0).status("x").complete());
+    }
+    @Test void matchedRefundFencesAllThreeFactsAndKeepsSuccessfulRoleAndRegistration(){
+        firstRewardFixture();
+        publish("ra",ReferralMarketingBridge.REGISTRATION_SCHEMA,INVITER,2,false,5000,5000,1000,0,List.of());
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        var g=rechargeGift();
+        var original=fulfill(b,"pb",42);
+        var reg=bridge(43).receiveRegistration("b",INVITER);
+        var accepted=refunds(50).confirm("trusted","m",refundFact());
+        assertEquals(RefundReceipt.Outcome.MATCHED,accepted.outcome());
+        assertFences(true,true,true);
+        assertTrue(ack());
+        assertEquals(accepted,refunds(51).confirm("trusted","m",refundFact()));
+        assertEquals(accepted,refunds(52).confirm("trusted","other",refundFact()));
+        blocked(a,"pa");
+        blocked(g,"rch");
+        assertEquals("PAYMENT_REFUNDED",assertThrows(RechargeException.class,
+                ()->new RechargePurchaseService(recharge(),core()).fulfill("b")).code());
+        assertEquals(original,fulfill(b,"pb",53));
+        error("REFERRAL_PAYMENT_REFUNDED",()->bridge(54).receiveFirstRecharge("b",INVITER));
+        assertFalse(authorization().allowed("referral",submission(event(b))));
+        assertFalse(rewards(55).auditFact(event(reg).fact()).fenced());
+        fulfill(reg,"ra",56);
+        assertEquals(new Quantity(5000,2),core().balance("reward-a"));
+        assertEquals(new Quantity(200000,3),core().balance("reward-b"));
+        assertEquals(new Quantity(0,0),core().balance("purchase-b"));
+    }
+    @Test void earlyRefundMatchesWithPaymentAndExplicitResumeFencesEvenAbsentRoleFacts(){
+        rewardAccounts();
+        var waiting=refunds(25).confirm("trusted","m",refundFact());
+        assertEquals(RefundReceipt.Outcome.WAITING_PAYMENT,waiting.outcome());
+        assertFences(false,false,false);
+        paid(false);
+        assertEquals(RefundReceipt.Outcome.MATCHED,refunds(31).refund("r").outcome());
+        assertFalse(ack());
+        assertFences(false,false,false);
+        assertEquals(FirstRechargeObservation.Outcome.REFUNDED,
+                new FirstRechargeQualificationService(referral(),recharge()).qualify("b").outcome());
+        assertEquals(RefundReceipt.Outcome.MATCHED,refunds(32).resumeFence("r").outcome());
+        assertFences(true,true,true);
+        assertTrue(ack());
+        for (var roleFact:ReferralRefundFence.facts("b")) {
+            assertNull(rewards(33).auditFact(roleFact).original());
+        }
+        assertEquals("PAYMENT_REFUNDED",assertThrows(RechargeException.class,
+                ()->new RechargePurchaseService(recharge(),core()).fulfill("b")).code());
+        assertEquals("reward-a",event(bridge(34).receiveRegistration("b",INVITER)).accountId());
+    }
+    @Test void unauthorizedOrNonmatchingRefundNeverEstablishesFence(){
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        assertEquals("REFUND_FORBIDDEN",assertThrows(RechargeException.class,
+                ()->refunds(50).confirm("client","m",refundFact())).code());
+        var mismatch=refunds(51).confirm("trusted","wrong",new RefundFact("wrong","b",new Money("CNY",9999,2),T.plusSeconds(20)));
+        assertEquals(RefundReceipt.Outcome.AMOUNT_MISMATCH,mismatch.outcome());
+        assertFences(false,false,false);
+        fulfill(a,"pa",52);
+        assertEquals(new Quantity(10000,2),core().balance("reward-a"));
+        assertEquals(RefundReceipt.Outcome.MATCHED,refunds(53).confirm("trusted","m",refundFact()).outcome());
+        assertFences(true,true,true);
+    }
+    @Test void partialFenceFailurePersistsRefundAndExplicitResumeDoesNotEraseLateGrant() throws Exception {
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        sql("marketing.db","CREATE TRIGGER fail_invitee_fence BEFORE INSERT ON marketing_reward_fact_fence "+
+                "WHEN NEW.domain='referral.first-recharge' AND NEW.fact_id='INVITEE:b' "+
+                "BEGIN SELECT RAISE(ABORT,'referral test'); END");
+        assertEquals("EVENT_STORAGE_FAILURE",assertThrows(EventException.class,
+                ()->refunds(50).confirm("trusted","m",refundFact())).code());
+        assertEquals(RefundReceipt.Outcome.MATCHED,refunds(51).refund("r").outcome());
+        assertFalse(ack());
+        assertFences(true,true,false);
+        blocked(a,"pa");
+        error("REFERRAL_PAYMENT_REFUNDED",()->bridge(52).receiveFirstRecharge("b",INVITEE));
+        var late=fulfill(b,"pb",53);
+        sql("marketing.db","DROP TRIGGER fail_invitee_fence");
+        var recovered=refunds(54).resumeFence("r");
+        assertEquals(T.plusSeconds(50),recovered.receivedAt());
+        assertFences(true,true,true);
+        assertTrue(ack());
+        assertEquals(late,fulfill(b,"pb",55));
+        assertEquals(new Quantity(200000,3),core().balance("reward-b"));
+        assertEquals(RewardIntakeResult.State.PENDING,audit(a,"pa").selection().state());
+        assertTrue(actualGrant(a).isEmpty());
+    }
+    @Test void historicalRechargeOnlyAcknowledgmentDoesNotProveReferralFences(){
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        new RechargeRefundService(recharge(),clock(50),"trusted"::equals,rewards(50)::fenceFact)
+                .confirm("trusted","m",refundFact());
+        assertTrue(ack());
+        assertFences(true,false,false);
+        refunds(51).confirm("trusted","m",refundFact());
+        assertFences(true,true,true);
+        blocked(a,"pa");
+        assertEquals(RefundReceipt.Outcome.MATCHED,refunds(52).confirm("trusted","m",refundFact()).outcome());
+    }
+    @Test void rechargeAcknowledgmentFailureDoesNotRemoveThreeCommittedFences() throws Exception {
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        sql("rch.db","CREATE TRIGGER fail_refund_ack BEFORE INSERT ON recharge_refund_fence "+
+                "BEGIN SELECT RAISE(ABORT,'referral test'); END");
+        assertThrows(IllegalStateException.class,()->refunds(50).confirm("trusted","m",refundFact()));
+        assertEquals(RefundReceipt.Outcome.MATCHED,refunds(51).refund("r").outcome());
+        assertFalse(ack());
+        assertFences(true,true,true);
+        blocked(a,"pa");
+        sql("rch.db","DROP TRIGGER fail_refund_ack");
+        refunds(52).resumeFence("r");
+        assertTrue(ack());
+        assertFences(true,true,true);
+    }
+    @Test void alreadyAuthorizedRoleEventCannotCreateExecutableRewardAfterFence() throws Exception {
+        firstRewardFixture();
+        rewards(39);
+        var authorized=new CountDownLatch(1);
+        var proceed=new CountDownLatch(1);
+        var realPolicy=authorization();
+        var validator=new BusinessEventValidator((source,submission)->{
+            boolean allowed=realPolicy.allowed(source,submission);
+            if (allowed) {
+                authorized.countDown();
+                try {
+                    if (!proceed.await(15,TimeUnit.SECONDS)) {
+                        throw new AssertionError("Timed out waiting for fence");
+                    }
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError(ex);
+                }
+            }
+            return allowed;
+        },clock(40),List.of(ReferralMarketingBridge.FIRST_RECHARGE_SCHEMA));
+        var delayed=new ReferralMarketingBridge(referral(),recharge(),accounts(),
+                new PersistentRewardIntake(validator,rewards(40)));
+        try (var pool=Executors.newSingleThreadExecutor()) {
+            var pending=pool.submit(()->delayed.receiveFirstRecharge("b",INVITEE));
+            try {
+                assertTrue(authorized.await(15,TimeUnit.SECONDS));
+                refunds(50).confirm("trusted","m",refundFact());
+                assertFences(true,true,true);
+            } finally {
+                proceed.countDown();
+            }
+            var old=pending.get(15,TimeUnit.SECONDS);
+            assertEquals(RewardIntakeResult.State.FAILED_FINAL,old.selections().getFirst().state());
+            blocked(old,"pb");
+            assertTrue(actualGrant(old).isEmpty());
+        }
+        assertEquals(new Quantity(0,3),core().balance("reward-b"));
+    }
+    @Test void originalInFlightClaimMayCommitLateButFenceBlocksNewSubmissions() throws Exception {
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        var claimed=new CountDownLatch(1);
+        var proceed=new CountDownLatch(1);
+        try (var pool=Executors.newSingleThreadExecutor()) {
+            var delayed=pool.submit(()->{
+                var repository=rewards(42);
+                var work=repository.begin(event(a).fact(),"pa");
+                claimed.countDown();
+                try {
+                    if (!proceed.await(15,TimeUnit.SECONDS)) {
+                        throw new AssertionError("Timed out waiting for refund");
+                    }
+                    var grant=core().grant(PersistentRewardFulfillment.requestFor(work.plan()));
+                    repository.complete(event(a).fact(),"pa",grant);
+                    return grant;
+                } finally {
+                    repository.endAttempt(event(a).fact(),"pa",work.attemptId());
+                }
+            });
+            try {
+                assertTrue(claimed.await(15,TimeUnit.SECONDS));
+                refunds(50).confirm("trusted","m",refundFact());
+                assertFences(true,true,true);
+                assertEquals(RewardIntakeResult.State.UNKNOWN,audit(a,"pa").selection().state());
+                assertTrue(actualGrant(a).isEmpty());
+                assertNull(audit(a,"pa").completion());
+                blocked(a,"pa");
+                blocked(b,"pb");
+                assertEquals("REWARD_CORRECTED",assertThrows(EventException.class,()->recover(a,"pa",51)).code());
+            } finally {
+                proceed.countDown();
+            }
+            var late=delayed.get(15,TimeUnit.SECONDS);
+            assertEquals(late,actualGrant(a).orElseThrow());
+            assertEquals(late,fulfill(a,"pa",52));
+            assertEquals(RewardIntakeResult.State.SUCCEEDED,audit(a,"pa").selection().state());
+        }
+        assertEquals(new Quantity(10000,2),core().balance("reward-a"));
+        assertEquals(new Quantity(0,3),core().balance("reward-b"));
+    }
+
+    @Test void refundOfLaterPaymentDoesNotFenceOriginalFirstPayment(){
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        var orders=new RechargeService(recharge(),"CNY",2,Duration.ofMinutes(30),clock(0),accounts(),new RechargeAuthorization(){
+            public boolean managePackage(String caller,String id){return true;}
+            public boolean order(String caller,String id,OwnerRef owner,String account,OrderAction action){return true;}
+        });
+        orders.createOrder("app","o2","o2","p",B,"purchase-b");
+        var later=new RechargePaymentService(recharge(),clock(45),"trusted"::equals).confirm("trusted","m2",
+                new PaymentFact("later","o2",PRICE,T.plusSeconds(15)));
+        assertEquals(PaymentReceipt.Outcome.ACCEPTED,later.outcome());
+        assertFalse(later.first());
+        assertEquals(RefundReceipt.Outcome.MATCHED,refunds(50).confirm("trusted","r2",
+                new RefundFact("r2","later",PRICE,T.plusSeconds(20))).outcome());
+        assertTrue(refundFence(51).status("later").complete());
+        assertFences(false,false,false);
+        fulfill(a,"pa",52);
+        fulfill(b,"pb",53);
+        assertEquals(new Quantity(10000,2),core().balance("reward-a"));
+        assertEquals(new Quantity(200000,3),core().balance("reward-b"));
+    }
+    @Test void concurrentRefundMessagesConvergeOnOriginalReceiptAndAllFences() throws Exception {
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        rewards(42);
+        var start=new CountDownLatch(1);
+        RefundReceipt original;
+        try (var pool=Executors.newFixedThreadPool(3)) {
+            var one=pool.submit(()->{start.await();return refunds(50).confirm("trusted","m",refundFact());});
+            var two=pool.submit(()->{start.await();return refunds(51).confirm("trusted","m",refundFact());});
+            var three=pool.submit(()->{start.await();return refunds(52).confirm("trusted","other",refundFact());});
+            start.countDown();
+            original=one.get(15,TimeUnit.SECONDS);
+            assertEquals(original,two.get(15,TimeUnit.SECONDS));
+            assertEquals(original,three.get(15,TimeUnit.SECONDS));
+        }
+        assertEquals(original,refunds(53).refund("r"));
+        assertEquals(RefundReceipt.Outcome.MATCHED,original.outcome());
+        assertTrue(ack());
+        assertFences(true,true,true);
+        blocked(a,"pa");
+        blocked(b,"pb");
+        assertEquals(1,recharge().read(tx->tx.refundsByPayment("b")).size());
+        assertEquals(new Quantity(0,2),core().balance("reward-a"));
+        assertEquals(new Quantity(0,3),core().balance("reward-b"));
+    }
 }
