@@ -69,6 +69,45 @@ final class ReferralFirstRechargeScenarios {
                         var receipt=new RechargePaymentService(rch,clock,"trusted"::equals).confirm("trusted","m-"+id,payment);
                         yield receipt.outcome()+":"+receipt.first();
                     }
+                    case "fulfillPurchase" -> {
+                        fields(step,"op","at","payment");
+                        var receipt=new RechargePurchaseService(rch,new GrantService(core,clock)).fulfill(string(step.get("payment")));
+                        var q=receipt.batches().getFirst().originalQuantity();
+                        assertEquals(1,receipt.batches().size());
+                        yield "PURCHASE|"+receipt.accountId()+"|"+q.units()+"|"+q.scale();
+                    }
+                    case "reversePurchase" -> {
+                        fields(step,"op","at","payment");
+                        var id=string(step.get("payment"));
+                        var result=new RechargePurchaseReversal(rch,new GrantService(core,clock)).reverse("r-"+id);
+                        assertEquals(id,result.paymentId());
+                        yield "PURCHASE_REVERSED|"+result.state();
+                    }
+                    case "ledgerAudit" -> {
+                        fields(step,"op","at","account");
+                        var id=string(step.get("account"));
+                        var ledger=new LedgerService(core,clock);
+                        var audit=ledger.audit(id);
+                        var page=ledger.page(new Ledger.Filter(id));
+                        if (page.hasMore()) {
+                            throw new IllegalArgumentException("Acceptance fixture exceeds single ledger page");
+                        }
+                        // Independent replay must include exactly the simple fixture's grant/consume/revoke facts.
+                        if (page.transactions().stream().anyMatch(t->!Set.of(Ledger.Type.GRANT,Ledger.Type.CONSUME,
+                                Ledger.Type.REVOKE).contains(t.ref().type()))) {
+                            throw new IllegalArgumentException("Unexpected ledger transaction in acceptance fixture");
+                        }
+                        var q=ledger.historical(id,at).available();
+                        assertEquals(q,new GrantService(core,clock).balance(id));
+                        yield "LEDGER|"+audit.status()+"|"+ledgerCount(page,Ledger.Type.GRANT)+"|"+
+                                ledgerCount(page,Ledger.Type.CONSUME)+"|"+ledgerCount(page,Ledger.Type.REVOKE)+"|"+q.units()+"|"+q.scale();
+                    }
+                    case "ledgerHistorical" -> {
+                        fields(step,"op","at","account","observedAt");
+                        var q=new LedgerService(core,clock).historical(string(step.get("account")),
+                                Instant.parse(string(step.get("observedAt")))).available();
+                        yield "HISTORY|"+q.units()+"|"+q.scale();
+                    }
                     case "refund" -> {
                         fields(step,"op","at","payment","occurred");
                         var id=string(step.get("payment"));
@@ -266,6 +305,12 @@ final class ReferralFirstRechargeScenarios {
         var expected=new ArrayList<String>();
         scenario.then().get("results").forEach(n->expected.add(string(n)));
         assertEquals(expected,actual,scenario.id());
+    }
+    private static String ledgerCount(Ledger.Page page,Ledger.Type type) {
+        var transactions=page.transactions().stream().filter(t->t.ref().type()==type).toList();
+        var total=transactions.stream().map(Ledger.Transaction::effectUnits)
+                .reduce(java.math.BigInteger.ZERO,java.math.BigInteger::add);
+        return transactions.size()+":"+total;
     }
     private static String auditRoles(List<ReferralRewardAudit.RoleReport> roles) {
         return String.join("|",roles.stream().map(role->role.role()+":"+role.intake()+":"+role.status()+":"+
