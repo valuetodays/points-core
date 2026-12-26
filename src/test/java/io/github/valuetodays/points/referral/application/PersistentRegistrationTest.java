@@ -46,6 +46,21 @@ class PersistentRegistrationTest {
         error("IDEMPOTENCY_CONFLICT",()->s.confirm("other","new",fact("a",B,null,10)));
         assertEquals(b,s.confirm("other","m",b).fact());
     }
+    @Test void conflictingOriginalFieldsAndInvalidTimeDoNotReserveMessage() {
+        var s=service(); var a=fact("a",A,null,10);
+        var original=s.confirm("trusted","m",a);
+        for (var altered:List.of(
+                new RegistrationFact("a",A,"other-account",2,a.occurredAt(),null),
+                new RegistrationFact("a",A,a.accountId(),3,a.occurredAt(),null),
+                new RegistrationFact("a",A,a.accountId(),2,a.occurredAt().plusNanos(1000),null),
+                new RegistrationFact("a",A,a.accountId(),2,a.occurredAt(),B))) {
+            error("IDEMPOTENCY_CONFLICT",()->s.confirm("other","alias",altered));
+        }
+        assertEquals(original,s.confirm("other","alias",a));
+        var future=fact("future",B,A,-1);
+        error("INVALID_TIME",()->s.confirm("trusted","future",future));
+        assertEquals(BOUND,s.confirm("trusted","future",fact("b",B,A,9)).outcome());
+    }
     @Test void ownerUniquenessIsCompositeAndCannotRetroBind() {
         var s=service(); var a=fact("a",A,null,10);
         s.confirm("trusted","1",a);

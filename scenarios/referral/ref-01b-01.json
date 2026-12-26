@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "id": "REF-01B-01",
+  "description": "Trusted source, two idempotency keys and composite owner uniqueness",
+  "given": {
+    "steps": [
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:10.000Z",
+        "source": "bad",
+        "message": "m",
+        "fact": {
+          "registrationId": "a",
+          "ownerType": "user",
+          "ownerId": "a",
+          "account": "account:a",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:01.000Z",
+          "inviterType": null,
+          "inviterId": null
+        }
+      },
+      {
+        "op": "read",
+        "at": "1970-01-01T00:00:11.000Z",
+        "registration": "a"
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:12.000Z",
+        "source": "trusted",
+        "message": "m",
+        "fact": {
+          "registrationId": "a",
+          "ownerType": "user",
+          "ownerId": "a",
+          "account": "account:a",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:01.000Z",
+          "inviterType": null,
+          "inviterId": null
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:13.000Z",
+        "source": "trusted",
+        "message": "m",
+        "fact": {
+          "registrationId": "a",
+          "ownerType": "user",
+          "ownerId": "a",
+          "account": "account:a",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:01.000Z",
+          "inviterType": null,
+          "inviterId": null
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:14.000Z",
+        "source": "other",
+        "message": "alias",
+        "fact": {
+          "registrationId": "a",
+          "ownerType": "user",
+          "ownerId": "a",
+          "account": "account:a",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:01.000Z",
+          "inviterType": null,
+          "inviterId": null
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:15.000Z",
+        "source": "trusted",
+        "message": "m",
+        "fact": {
+          "registrationId": "b",
+          "ownerType": "user",
+          "ownerId": "b",
+          "account": "account:b",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:05.000Z",
+          "inviterType": "user",
+          "inviterId": "a"
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:16.000Z",
+        "source": "other",
+        "message": "x",
+        "fact": {
+          "registrationId": "a",
+          "ownerType": "user",
+          "ownerId": "a",
+          "account": "account:a",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:01.000Z",
+          "inviterType": "user",
+          "inviterId": "b"
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:17.000Z",
+        "source": "trusted",
+        "message": "x",
+        "fact": {
+          "registrationId": "new",
+          "ownerType": "user",
+          "ownerId": "a",
+          "account": "account:new",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:02.000Z",
+          "inviterType": "user",
+          "inviterId": "b"
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:18.000Z",
+        "source": "trusted",
+        "message": "x",
+        "fact": {
+          "registrationId": "org-a",
+          "ownerType": "org",
+          "ownerId": "a",
+          "account": "account:org-a",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:03.000Z",
+          "inviterType": null,
+          "inviterId": null
+        }
+      },
+      {
+        "op": "resolve",
+        "at": "1970-01-01T00:00:19.000Z",
+        "registration": "a"
+      }
+    ]
+  },
+  "when": {
+    "action": "referral.persistedRegistration"
+  },
+  "then": {
+    "results": [
+      "REGISTRATION_FORBIDDEN",
+      "REGISTRATION_NOT_FOUND",
+      "UNINVITED:a:-:12",
+      "UNINVITED:a:-:12",
+      "UNINVITED:a:-:12",
+      "IDEMPOTENCY_CONFLICT",
+      "IDEMPOTENCY_CONFLICT",
+      "OWNER_ALREADY_REGISTERED",
+      "UNINVITED:org-a:-:18",
+      "UNINVITED:a:-:12"
+    ]
+  }
+}

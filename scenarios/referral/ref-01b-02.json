@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "REF-01B-02",
+  "description": "Late inviter proof resolves explicitly, preserves original receipt and survives reopen",
+  "given": {
+    "steps": [
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:10.000Z",
+        "source": "trusted",
+        "message": "b",
+        "fact": {
+          "registrationId": "b",
+          "ownerType": "user",
+          "ownerId": "b",
+          "account": "account:b",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:05.000Z",
+          "inviterType": "user",
+          "inviterId": "a"
+        }
+      },
+      {
+        "op": "resolve",
+        "at": "1970-01-01T00:00:11.000Z",
+        "registration": "b"
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:12.000Z",
+        "source": "trusted",
+        "message": "a",
+        "fact": {
+          "registrationId": "a",
+          "ownerType": "user",
+          "ownerId": "a",
+          "account": "account:a",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:01.000Z",
+          "inviterType": null,
+          "inviterId": null
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:13.000Z",
+        "source": "trusted",
+        "message": "b",
+        "fact": {
+          "registrationId": "b",
+          "ownerType": "user",
+          "ownerId": "b",
+          "account": "account:b",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:05.000Z",
+          "inviterType": "user",
+          "inviterId": "a"
+        }
+      },
+      {
+        "op": "resolve",
+        "at": "1970-01-01T00:00:14.000Z",
+        "registration": "b"
+      },
+      {
+        "op": "read",
+        "at": "1970-01-01T00:00:15.000Z",
+        "registration": "b"
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:16.000Z",
+        "source": "other",
+        "message": "b2",
+        "fact": {
+          "registrationId": "b",
+          "ownerType": "user",
+          "ownerId": "b",
+          "account": "account:b",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:05.000Z",
+          "inviterType": "user",
+          "inviterId": "a"
+        }
+      },
+      {
+        "op": "resolve",
+        "at": "1970-01-01T00:00:17.000Z",
+        "registration": "b"
+      }
+    ]
+  },
+  "when": {
+    "action": "referral.persistedRegistration"
+  },
+  "then": {
+    "results": [
+      "WAIT_INVITER:b:-:10",
+      "WAIT_INVITER:b:-:10",
+      "UNINVITED:a:-:12",
+      "WAIT_INVITER:b:-:10",
+      "BOUND:b:a:10",
+      "BOUND:b:a:10",
+      "BOUND:b:a:10",
+      "BOUND:b:a:10"
+    ]
+  }
+}
