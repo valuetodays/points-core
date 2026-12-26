@@ -48,6 +48,21 @@ final class ReferralFirstRechargeScenarios {
             var qualification=new FirstRechargeQualificationService(ref,rch);
             try {
                 String value=switch(op) {
+                    case "raceCrossClaims" -> {
+                        fields(step,"op","at","payment");
+                        yield CrossRefundScenarios.race(ref,rch,db.resolveSibling(db.getFileName()+".rch"),
+                                marketingDb,core,clock,string(step.get("payment")),PRICE);
+                    }
+                    case "faultCrossReversal" -> {
+                        fields(step,"op","at","payment","target");
+                        yield CrossRefundScenarios.fault(rch,db.resolveSibling(db.getFileName()+".rch"),
+                                marketingDb,new GrantService(core,clock),clock,string(step.get("payment")),string(step.get("target")));
+                    }
+                    case "auditRefundPair" -> {
+                        fields(step,"op","at","payment");
+                        yield CrossRefundScenarios.auditPair(ref,rch,new SqliteRewardRepository(marketingDb,clock),
+                                new GrantService(core,clock),string(step.get("payment")));
+                    }
                     case "rechargeCampaign" -> {
                         fields(step,"op","at");
                         var schema=RechargeMarketingBridge.SCHEMA;
