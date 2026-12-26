@@ -91,6 +91,15 @@ final class ReferralFirstRechargeScenarios {
                                 new ReferralRefundFence(new SqliteRewardRepository(marketingDb,clock)))
                                 .resumeFence("r-"+id).outcome().name();
                     }
+                    case "reverseReferralReward" -> {
+                        fields(step,"op","at","payment","role");
+                        var role=RegistrationQualification.Role.valueOf(string(step.get("role")));
+                        var results=new ReferralRefundReversal(rch,new SqliteRewardRepository(marketingDb,clock),
+                                new GrantService(core,clock),clock).reverse("r-"+string(step.get("payment")),role);
+                        yield results.isEmpty()?"NO_SELECTION":String.join(",",results.stream().map(result->
+                                result.campaignId()+"|"+result.state()+"|"+
+                                (result.responsibility()==null?"-":result.responsibility().remaining().units())).toList());
+                    }
                     case "refundFenceState" -> {
                         fields(step,"op","at","payment");
                         var id=string(step.get("payment"));
