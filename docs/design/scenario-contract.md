@@ -290,3 +290,8 @@ given 恰含 steps 数组，每步重开同一独立 referral SQLite，固定时
 ## CROSS-01 同账户四域综合场景
 
 沿用 referral.firstRecharge 真实四独立 SQLite 夹具，追加 rechargeCampaign（op,at）通过真实营销管理发布固定200、10天有效、预算400的充值活动；receiveRechargeGift（op,at,payment）真实桥接受理，GIFT_RECEIVED|payment|account|selectionCount；fulfillRechargeGift（op,at,payment）按 payments 原事实领取，沿用 GRANTED 格式；reverseRechargeGift（op,at,payment）按 r-payment 原退款调用 RechargeMarketingReversal，返回 campaign|state|remainingUnits（无责任用 '-'）；auditRechargePayment（op,at,payment）只读调用 RechargeRefundAudit，RCH_AUDIT|status|responsibilitySettled|purchaseCoreRevokedUnits|giftCoreRevokedUnits，独立核对营销已撤单位等于核心已撤单位。两场景的 B 所有积分共用真实 wallet-b，A 共用 wallet-a，均 scale=0；正常全部撤销、原赠送消费短缺整笔待协调、两域独立责任、后续同账户充值及重放、历史和账本数量审计。仅测试夹具，不是生产 API，无新 schemaVersion。
+
+
+## CROSS-02 四库竞态及异常恢复组合
+
+沿用 referral.firstRecharge 路由及原真实四 SQLite。raceCrossClaims（op,at,payment）仅测试代理使三个真实 fulfillment 调用各自持久领取提交后暂停（有界 latch、没有跨库事务）；可信退款、三屏障和原逆向状态观察后释放，真实核心提交、SQL trigger 拒绝业务完成写回；实际 attempts 收尾后查询原核心回执。返回 RACE|refund|purchaseState|giftState|inviterState|inviteeState|rechargeAudit|referralAudit。faultCrossReversal（op,at,payment,target）target 仅 purchase/gift/inviter，通过真实 SQLite trigger 拒绝原撤销业务回写，必须查询实际原核心撤销回执且业务未记录，返回 CORE_REVOKED_UNRECORDED|target|revokedUnits；恢复 trigger 不意味着自动修复。auditRefundPair（op,at,payment）真实两域只读复查，PAIR|rechargeStatus|rechargeSettled|referralStatus|referralSettled，连续相同观察不修改历史。其余逆向、账本、历史动作沿用 CROSS-01/REF-05；无新生产 API/schemaVersion。

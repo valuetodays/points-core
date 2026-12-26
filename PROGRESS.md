@@ -339,3 +339,10 @@ MKT-07 已完成：PR #55 合并 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`
 基线 PR #82/main `11a82b2b6b60c9db8f554448663ee780372134d5`，Main #493 实测 909/909、零失败/错误/跳过。新增 2 个独立 JSON 与仅测试夹具动作，真实四库、同一 B 账户购买/充值赠送/邀请注册/首充赠送，原全额退款各原批次独立撤销；原赠送消费短缺时不扣其他可用余额，原责任全保留且购买/邀请可独立结清，后续同账户充值非首充且旧退款重放不扣新批次。A/B 实际账本及历史余额。无生产代码或 DEC 变更。[实施](docs/experiments/CROSS-01.md)、[验收](docs/acceptance/cross-domain-01.md)、[PR #83](https://github.com/valuetodays/points-core/pull/83) CI 证据。CROSS-02 补综合竞争/恢复及总验收。
 
 [RED Push #495](https://github.com/valuetodays/points-core/actions/runs/51930315940)：911 项、原909通过、2新场景预期缺 rechargeCampaign 动作（0失败、2错误、0跳过；48.997s）。
+
+
+## CROSS-02 — 跨领域退款竞态、恢复与首期整体验收
+
+基线 PR #83/main `a4b49192a1ee6d3fdd3526af1f3cc34a3d3a1dcc`，[Main #499](https://github.com/valuetodays/points-core/actions/runs/51930675548) 911/911、零失败/错误/跳过。新增两个独立 JSON、测试夹具，不改生产代码和 DEC。三真实旧领取线程、退款空查 WAIT_EXECUTION、未领取角色可证未发、新领取阻断、真实迟到核心授予及业务写回异常；三原撤销真实提交后各业务库回写故障，两域独立只读对账与显式原回执恢复，独立账本及历史余额，注册原批次保留。汇总 CORE/MKT/RCH/REF 原验收矩阵及 CROSS-01/02；非生产发布，不扩大范围。[实施](docs/experiments/CROSS-02.md)、[首期整体验收](docs/acceptance/cross-domain.md)、[PR #84](https://github.com/valuetodays/points-core/pull/84) 最终 CI 证据。
+
+[RED Push #501](https://github.com/valuetodays/points-core/actions/runs/51931663438)：913 项，原 911 通过，2 新 JSON 预期缺 raceCrossClaims/faultCrossReversal 动作（0失败、2错误、0跳过，49.440s）。
