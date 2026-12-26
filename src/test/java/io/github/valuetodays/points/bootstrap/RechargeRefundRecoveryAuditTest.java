@@ -42,7 +42,7 @@ class RechargeRefundRecoveryAuditTest {
         assertThrows(RuntimeException.class,()->service.confirm("trusted","m",fact()));
         assertEquals(RefundReceipt.Outcome.MATCHED,service.refund("r1").outcome());
         var waiting=audit(f).audit("p1");
-        assertEquals(RechargeRefundAudit.Status.WAITING,waiting.status());
+        assertEquals(RechargeRefundAudit.Status.WAITING,waiting.status(),waiting.findings().toString());
         assertFalse(waiting.marketingFenced());
         assertFalse(waiting.responsibilitySettled());
         repair(f.marketingDb);
@@ -51,9 +51,29 @@ class RechargeRefundRecoveryAuditTest {
         purchases(f,41).reverse("r1");
         marketing(f,42).reverse("r1");
         var done=audit(f).audit("p1");
-        assertEquals(RechargeRefundAudit.Status.MATCHED,done.status());
+        assertEquals(RechargeRefundAudit.Status.MATCHED,done.status(),done.findings().toString());
         assertTrue(done.responsibilitySettled());
         assertEquals(new Quantity(0,0),f.core(45).balance("a"));
+    }
+    @Test void pendingFenceDoesNotProveOldMarketingPlanUngrant() throws Exception {
+        var f=fixture();
+        f.campaign(false,1000,3600);
+        f.paid();
+        f.marketing("p1",22);
+        var service=refunds(f);
+        failInsert(f.marketingDb,"marketing_reward_fact_fence");
+        assertThrows(RuntimeException.class,()->service.confirm("trusted","m",fact()));
+        assertEquals("PAYMENT_REFUNDED",assertThrows(RechargeException.class,()->f.purchases(41).fulfill("p1")).code());
+        assertEquals("PAYMENT_REFUNDED",assertThrows(RechargeException.class,()->f.marketing("p1",41)).code());
+        assertFalse(audit(f).audit("p1").responsibilitySettled());
+        // An independent marketing writer can still claim while its durable fence
+        // cannot be installed. Preserve that genuine receipt; do not infer absence.
+        f.gift("p1",42,false);
+        repair(f.marketingDb);
+        service.resumeFence("r1");
+        assertEquals(PurchaseReversal.State.NOT_GRANTED,purchases(f,43).reverse("r1").state());
+        assertEquals(RechargeMarketingReversal.State.REVOKED,marketing(f,44).reverse("r1").getFirst().state());
+        assertTrue(audit(f).audit("p1").responsibilitySettled());
     }
     @Test void fenceAckFailureReplaysWithoutChangingFact() throws Exception {
         var f=fixture();
@@ -116,6 +136,21 @@ class RechargeRefundRecoveryAuditTest {
         marketing(f,42).reverse("r1");
         assertTrue(audit(f).audit("p1").responsibilitySettled());
     }
+    @Test void mismatchedRecordedReceiptIsReportedWithoutRepair() throws Exception {
+        var f=fixture();
+        both(f);
+        refund(f);
+        purchases(f,41).reverse("r1");
+        marketing(f,42).reverse("r1");
+        assertTrue(audit(f).audit("p1").responsibilitySettled());
+        sql(f.rechargeDb,"UPDATE recharge_purchase_reversal SET receipt_id='wrong' WHERE refund_id='r1'");
+        var report=audit(f).audit("p1");
+        assertEquals(RechargeRefundAudit.Status.ANOMALY,report.status());
+        assertFalse(report.responsibilitySettled());
+        assertTrue(report.findings().stream().anyMatch(x->x.code().equals("PURCHASE_REVOCATION_MISMATCH")));
+        assertEquals("wrong",purchases(f,45).result("r1").orElseThrow().receiptId());
+        assertEquals(new Quantity(0,0),f.core(45).balance("a"));
+    }
     @Test void shortageIsConsistentButNotSettled() {
         var f=fixture();
         f.paid();
@@ -125,7 +160,7 @@ class RechargeRefundRecoveryAuditTest {
         purchases(f,41).reverse("r1");
         marketing(f,42).reverse("r1");
         var report=audit(f).audit("p1");
-        assertEquals(RechargeRefundAudit.Status.MATCHED,report.status());
+        assertEquals(RechargeRefundAudit.Status.MATCHED,report.status(),report.findings().toString());
         assertFalse(report.responsibilitySettled());
         assertEquals(new Quantity(900,0),f.core(45).balance("a"));
     }

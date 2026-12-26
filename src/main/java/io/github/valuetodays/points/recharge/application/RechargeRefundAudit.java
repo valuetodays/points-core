@@ -62,7 +62,10 @@ public final class RechargeRefundAudit {
                 anomaly(findings,"PAYMENT_NOT_ACCEPTED",paymentId);
             }
         } else if (order==null || !order.price().equals(payment.fact().amount())
-                || !Objects.equals(order.paidAt(),payment.fact().occurredAt())
+                || !Objects.equals(order.paidAt(),payment.receivedAt())
+                || payment.fact().occurredAt().isBefore(order.createdAt())
+                || !payment.fact().occurredAt().isBefore(order.expiresAt())
+                || (order.cancelledAt()!=null && !payment.fact().occurredAt().isBefore(order.cancelledAt()))
                 || local.work()==null || !order.accountId().equals(local.work().accountId())
                 || !order.points().equals(local.work().points())
                 || !("purchase:v1:"+paymentId).equals(local.work().requestId())) {
