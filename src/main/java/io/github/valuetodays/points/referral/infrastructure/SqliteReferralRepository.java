@@ -41,6 +41,11 @@ public final class SqliteReferralRepository implements RegistrationRepository {
                         PRIMARY KEY(source,message_id)
                     ) STRICT
                     """);
+                s.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS referral_registration_qualification (
+                        registration_id TEXT PRIMARY KEY NOT NULL REFERENCES referral_registration(registration_id)
+                    ) STRICT
+                    """);
             } catch(SQLException ex) {
                 throw storage(ex);
             }
@@ -156,6 +161,28 @@ public final class SqliteReferralRepository implements RegistrationRepository {
         public void insertMessage(String source,String message,String registrationId) {
             try(var p=c.prepareStatement("INSERT INTO referral_registration_message(source,message_id,registration_id) VALUES(?,?,?)")) {
                 p.setString(1,source);p.setString(2,message);p.setString(3,registrationId);
+                p.executeUpdate();
+            } catch(SQLException ex) {
+                throw storage(ex);
+            }
+        }
+        public boolean hasRegistrationQualification(String registrationId) {
+            try(var p=c.prepareStatement("SELECT 1 FROM referral_registration_qualification WHERE registration_id=?")) {
+                p.setString(1,registrationId);
+                try(var rows=p.executeQuery()) {
+                    return rows.next();
+                }
+            } catch(SQLException ex) {
+                throw storage(ex);
+            }
+        }
+        public void insertRegistrationQualification(String registrationId) {
+            var receipt=byId(registrationId);
+            if (receipt==null || receipt.outcome()!=RegistrationReceipt.Outcome.BOUND) {
+                throw new ReferralException("REGISTRATION_NOT_QUALIFIED");
+            }
+            try(var p=c.prepareStatement("INSERT INTO referral_registration_qualification(registration_id) VALUES(?)")) {
+                p.setString(1,registrationId);
                 p.executeUpdate();
             } catch(SQLException ex) {
                 throw storage(ex);

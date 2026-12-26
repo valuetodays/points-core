@@ -15,5 +15,7 @@ public interface RegistrationRepository {
         void insert(RegistrationReceipt receipt);
         void insertMessage(String source,String message,String registrationId);
         void attachProof(String registrationId,String inviterRegistrationId);
+        boolean hasRegistrationQualification(String registrationId);
+        void insertRegistrationQualification(String registrationId);
     }
 }
