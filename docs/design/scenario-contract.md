@@ -268,3 +268,8 @@ given 恰含 steps 数组，每步重开同一独立 referral SQLite，固定时
 ## REF-04A referral.firstRecharge 三事实退款屏障
 
 真实四独立 SQLite；新增 refundFenced（op,at,payment,occurred），按原固定 CNY 10000/2 可信全额退款事实，通过真实 RechargeRefundService 注入 ReferralRefundFence，返回实际退款 outcome；退款 ID 为 r-原 paymentId。既有 refund 动作仍为旧无操作 fence 夹具，不能替代新动作。resumeRefundFence（op,at,payment）显式重放原匹配退款并补齐真实 fence 与 recharge ack，返回 outcome 或稳定错误码；refundFenceState（op,at,payment）独立查询退款、充值 ack 及三个实际营销 fence，返回 FENCE|outcome|ack|paymentFence|inviterFence|inviteeFence，布尔小写；旧 ack 不证明三屏障，状态亦非全局原子快照或责任结清证明。沿用 fulfill/recover/receive 动作，匹配正常后已有未完成计划阻断、新受理拒绝，原成功回执保留；注册计划不受影响。REF-04A-01/02 正常和早到；Java 补旧验证/在途领取竞争、sqlite 触发器局部 fence 与 ack 失败、旧 ack、非可信/异常退款及不同原 ID 隔离。无真实撤销，空核心查询非未发证明。
+
+
+## REF-04B referral.firstRecharge 原角色奖励纠错
+
+延续真实四独立 SQLite。reverseReferralReward（op,at,payment,role）通过可信 refundId=r-payment 调用 ReferralRefundReversal.reverse；不指定活动或目标账户、批次/金额，按原选择确定；返回按 campaignId 的 campaign|state|remainingUnits（无责任对象用 '-'），多个以逗号连接；空选择返回 NO_SELECTION（非全局无责任证明）。state=NOT_GRANTED/WAIT_EXECUTION/WAIT_COORDINATION/REVOKED。consumeReward（op,at,account,units,scale）夹具用真实核心消费，返回 CONSUMED|units|scale。REF-04B-01 原一侧已授予另一侧未领、双注册保留、重复撤销；REF-04B-02 原一侧消费导致全额责任保留，后有其他积分也不能跨批次扣减，另一角色独立撤销。Java 补匹配/旧 ack、原在途迟到回执及核心撤销提交后营销回写故障。

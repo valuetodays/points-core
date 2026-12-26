@@ -861,6 +861,8 @@ class ReferralMarketingBridgeTest {
         assertEquals(RefundReceipt.Outcome.MATCHED,refunds(50).confirm("trusted","r2",
                 new RefundFact("r2","later",PRICE,T.plusSeconds(20))).outcome());
         assertTrue(refundFence(51).status("later").complete());
+        assertTrue(reversal(51).reverse("r2",INVITER).isEmpty());
+        assertTrue(reversal(51).reverse("r2",INVITEE).isEmpty());
         assertFences(false,false,false);
         fulfill(a,"pa",52);
         fulfill(b,"pb",53);
@@ -907,6 +909,9 @@ class ReferralMarketingBridgeTest {
         var b=bridge(42).receiveFirstRecharge("b",INVITEE);
         var ga=fulfill(a,"pa",43);
         var gb=fulfill(b,"pb",44);
+        var purchase=new RechargePurchaseService(recharge(),core()).fulfill("b");
+        var gift=rechargeGift();
+        fulfill(gift,"rch",45);
         refunds(50).confirm("trusted","m",refundFact());
         var ra=reversal(51).reverse("r",INVITER).getFirst();
         assertEquals(ReferralRefundReversal.State.REVOKED,ra.state());
@@ -923,6 +928,10 @@ class ReferralMarketingBridgeTest {
         assertEquals(1,audit(a,"pa").corrections().size());
         assertEquals(1,audit(b,"pb").corrections().size());
         assertFalse(rewards(55).auditFact(event(reg).fact()).fenced());
+        assertEquals(new Quantity(1200,0),core().balance("purchase-b"));
+        assertEquals(purchase.id(),new RechargePurchaseService(recharge(),core()).recover("b").id());
+        assertTrue(rewards(55).auditFact(event(gift).fact()).fenced());
+        assertNull(rewards(55).readFullRevocation(event(gift).fact(),"rch"));
     }
 
     @Test void refundCorrectionWaitsForOriginalInFlightReceiptAndCancelsNeverClaimedRole(){
