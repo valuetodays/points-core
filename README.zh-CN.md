@@ -2,8 +2,6 @@
 
 简体中文 | [English](README.md)
 
-原名 `points-core`。Maven 坐标：`io.github.valuetodays:pointgrain:0.0.1-SNAPSHOT`（未发布）。原 Java 包名保持不变。
-
 面向业务场景的通用积分领域核心库及跨语言业务规范，提供 Java 25 / Maven / SQLite 参考实现。
 
 本项目验证独立业务领域如何复用通用积分核心，而不让核心依赖具体的充值、营销或邀请业务。**积分核心、营销活动、充值、邀请推广** 四领域已完成首期功能验收。本项目不是支付网关、生产服务或已正式发布的稳定 SDK。

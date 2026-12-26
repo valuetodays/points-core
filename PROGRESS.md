@@ -358,6 +358,11 @@ MKT-07 已完成：PR #55 合并 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`
 
 基线 `5440b7ed750360b5183c41af3349baf7dfd8c6e2`，[Main CI #509](https://github.com/valuetodays/pointgrain/actions/runs/51933523911) 913/913、零失败/错误/跳过（58.409s）。按所有者要求新增 [系统介绍](docs/pointgrain-introduction.md)、[业务场景及测试证据](docs/pointgrain-business-scenarios.md)，双语 README 增加导航。文章 198 项（CORE 62、MKT 72、RCH 32、REF 28、CROSS 4），每行关联真实 JSON 或基线 Java 测试方法，非一行一测试的承诺；306 JSON 与动态测试一一对应。静态核对相对路径、JSON ID、Java 方法行及表格覆盖，未新增业务决策、生产代码、测试或真实系统接入。全量 CI 及合并结果由本阶段 PR / Main CI 记录。
 
-## DOC-03 — PointGrain 项目更名
+## DOC-03 — PointGrain 项目标识统一
 
-所有者确认新品牌 PointGrain，目标 GitHub 仓库名 `pointgrain`，Maven artifactId `pointgrain`、name `PointGrain`，groupId、版本、Java 包名及已验收业务规则不变。同步双语 README、两篇文章、开发者指南、历史文档中的仓库链接及测试注释；历史 CI/PR/提交 SHA 和实际测试证据不改。新文章路径为 [系统介绍](docs/pointgrain-introduction.md)、[业务场景](docs/pointgrain-business-scenarios.md)，旧路径保留迁移提示，保证原文章入口继续有效。基线 `73ecc547f72652f91b984ce10be9a114362bcbfe`，Main #513 913/913；更名后的回归验收见本阶段 PR 与 Main CI。仓库设置中的实际更名以 GitHub 返回的仓库元数据为准。
+统一项目品牌 PointGrain、GitHub 仓库名 `pointgrain`，Maven artifactId `pointgrain`、name `PointGrain`，groupId、版本、Java 包名及已验收业务规则不变。同步双语 README、两篇文章、开发者指南、历史文档中的仓库链接及测试注释；历史 CI/PR/提交 SHA 和实际测试证据不改。正式文章路径为 [系统介绍](docs/pointgrain-introduction.md)、[业务场景](docs/pointgrain-business-scenarios.md)。基线 `73ecc547f72652f91b984ce10be9a114362bcbfe`，Main #513 913/913；项目标识统一后的回归验收见本阶段 PR 与 Main CI。
+
+
+## DOC-04 — 项目文档标识清理
+
+按所有者要求，移除双语 README 中不必要的历史名称及兼容说明，删除已被两篇正式文章替代的迁移提示文件。正式文档、Maven 坐标、Java 包名、业务实现、测试和已有 CI 证据不变；静态检查当前树的名称及内部链接，全量 CI 由本阶段 PR 与 main 记录。

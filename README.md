@@ -2,8 +2,6 @@
 
 [简体中文](README.zh-CN.md) | English
 
-Formerly `points-core`. Maven coordinates: `io.github.valuetodays:pointgrain:0.0.1-SNAPSHOT` (not published). Existing Java packages remain unchanged.
-
 A business-oriented points ledger and cross-language behavioral specification, with a Java 25 / Maven / SQLite reference implementation.
 
 This repository explores how independent business domains can use a common points engine without adding business-specific branches to the core ledger. The initial functional acceptance covers **Core, Marketing, Recharge and Referral**. It is not a payment gateway, a production service or a published/stable SDK.
