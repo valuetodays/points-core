@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "id": "REF-02C-02",
+  "description": "Invalid original invitation is terminal and a later payment does not replace the first",
+  "given": {
+    "steps": [
+      {
+        "op": "package",
+        "at": "1970-01-01T00:00:00.000Z"
+      },
+      {
+        "op": "order",
+        "at": "1970-01-01T00:00:00.000Z",
+        "order": "o",
+        "ownerType": "user",
+        "ownerId": "b",
+        "account": "purchase"
+      },
+      {
+        "op": "order",
+        "at": "1970-01-01T00:00:00.000Z",
+        "order": "o2",
+        "ownerType": "user",
+        "ownerId": "b",
+        "account": "purchase2"
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:30.000Z",
+        "fact": {
+          "registrationId": "b",
+          "ownerType": "user",
+          "ownerId": "b",
+          "account": "reward-b",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:02.000Z",
+          "inviterType": "user",
+          "inviterId": "b"
+        }
+      },
+      {
+        "op": "pay",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p",
+        "order": "o",
+        "occurred": "1970-01-01T00:00:10.000Z"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p"
+      },
+      {
+        "op": "find",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p"
+      },
+      {
+        "op": "pay",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p2",
+        "order": "o2",
+        "occurred": "1970-01-01T00:00:20.000Z"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p2"
+      },
+      {
+        "op": "find",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p2"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p"
+      }
+    ]
+  },
+  "when": {
+    "action": "referral.firstRecharge"
+  },
+  "then": {
+    "results": [
+      "PACKAGE",
+      "ORDER:o",
+      "ORDER:o2",
+      "SELF_INVITE",
+      "ACCEPTED:true",
+      "INVALID_INVITATION",
+      "INVALID_INVITATION",
+      "ACCEPTED:false",
+      "NOT_FIRST",
+      "NONE",
+      "INVALID_INVITATION"
+    ]
+  }
+}

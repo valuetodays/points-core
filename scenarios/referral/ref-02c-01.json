@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "id": "REF-02C-01",
+  "description": "Early refund matches authoritative first payment without granting a new qualification",
+  "given": {
+    "steps": [
+      {
+        "op": "package",
+        "at": "1970-01-01T00:00:00.000Z"
+      },
+      {
+        "op": "order",
+        "at": "1970-01-01T00:00:00.000Z",
+        "order": "o",
+        "ownerType": "user",
+        "ownerId": "b",
+        "account": "purchase"
+      },
+      {
+        "op": "order",
+        "at": "1970-01-01T00:00:00.000Z",
+        "order": "o2",
+        "ownerType": "user",
+        "ownerId": "b",
+        "account": "purchase2"
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:30.000Z",
+        "fact": {
+          "registrationId": "a",
+          "ownerType": "user",
+          "ownerId": "a",
+          "account": "reward-a",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:01.000Z",
+          "inviterType": null,
+          "inviterId": null
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:30.000Z",
+        "fact": {
+          "registrationId": "b",
+          "ownerType": "user",
+          "ownerId": "b",
+          "account": "reward-b",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:02.000Z",
+          "inviterType": "user",
+          "inviterId": "a"
+        }
+      },
+      {
+        "op": "refund",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p",
+        "occurred": "1970-01-01T00:00:25.000Z"
+      },
+      {
+        "op": "pay",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p",
+        "order": "o",
+        "occurred": "1970-01-01T00:00:10.000Z"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p"
+      },
+      {
+        "op": "find",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p"
+      },
+      {
+        "op": "refund",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p",
+        "occurred": "1970-01-01T00:00:25.000Z"
+      },
+      {
+        "op": "pay",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p2",
+        "order": "o2",
+        "occurred": "1970-01-01T00:00:28.000Z"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p2"
+      }
+    ]
+  },
+  "when": {
+    "action": "referral.firstRecharge"
+  },
+  "then": {
+    "results": [
+      "PACKAGE",
+      "ORDER:o",
+      "ORDER:o2",
+      "UNINVITED",
+      "BOUND",
+      "WAITING_PAYMENT",
+      "ACCEPTED:true",
+      "REFUNDED",
+      "NONE",
+      "MATCHED",
+      "ACCEPTED:false",
+      "NOT_FIRST"
+    ]
+  }
+}
