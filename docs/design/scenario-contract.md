@@ -244,3 +244,7 @@ given 恰含 steps 数组，每步重开同一独立 referral SQLite，固定时
 ## REF-02B referral.firstRecharge
 
 真实独立 referral/recharge/core SQLite，每步重开。given.steps：package（op,at）、order（op,at,order,ownerType,ownerId,account；夹具通过真实 AccountService 开户及 RechargeService 下单，固定 CNY 10000/2、1000 积分/0）、pay/refund（op,at,payment,occurred；pay 另有 order），调用真实可信回执服务，退款测试 fence 为无操作，非真实营销屏障；register（op,at,fact，沿 REF-01A）、resolve（op,at,registration）、qualify/find（op,at,payment）。at 与 occurred 为 UTC ISO 时刻。then.results：PACKAGE、ORDER:id、支付 outcome:first、退款/注册 outcome、资格 outcome 或 NONE/错误码；正向为 QUALIFIED|paymentId|occurredAt|currency|units|scale|referral.first-recharge|INVITER:paymentId|原 inviter account|INVITEE:paymentId|原 invitee account。find 只读历史观察，不代表当前允许正向履约；qualify 在实际已 MATCHED 退款时返回 REFUNDED。无购买履约、营销或实际货币交易。REF-02B-01～03 覆盖真实首充/跨账户第二笔、早到显式匹配、退款历史和新正向阻断；Java 补错误金额/owner、严格时间、独立注册资格、退款先于资格。跨库竞态/回滚和阶段整体验收留 REF-02C；真实营销 fence 留 REF-04。
+
+## REF-02C 资格整体验收
+
+复用 referral.firstRecharge，无新增 action 或生产契约。REF-02C-01 先收退款并由付款匹配、资格拒绝且后续非首充；REF-02C-02 自邀终态保持、不以第二笔替代。Java 注入真实 SQLite INSERT/UPDATE trigger、事务尾部异常、双实例并发、显式关系解析竞争、退款 fence 抛错与快照间隙、旧库添加表、原微秒和不透明事实身份。快照间隙仅为历史观察，禁止拿 QUALIFIED 作为当前营销授权，后续真实 fence 留 REF-04。

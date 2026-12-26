@@ -160,6 +160,7 @@ class FirstRechargeQualificationTest {
     }
     @Test void failedInitialObservationAndPendingPromotionRollBackOnReopen() throws Exception {
         setup();order("o",B,"purchase");pay("p","o",10,PRICE);
+        referral(); // Initialize the independent REF schema before installing the fault trigger.
         sql("CREATE TRIGGER fail_observation AFTER INSERT ON referral_first_recharge_observation BEGIN SELECT RAISE(ABORT,'injected'); END");
         assertEquals("REFERRAL_STORAGE_FAILURE",assertThrows(ReferralException.class,()->service().qualify("p")).code());
         assertTrue(service().find("p").isEmpty());
