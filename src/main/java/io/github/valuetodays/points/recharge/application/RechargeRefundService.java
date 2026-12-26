@@ -36,7 +36,7 @@ public final class RechargeRefundService {
             throw new RechargeException("REFUND_FORBIDDEN");
         }
         Objects.requireNonNull(fact);
-        return repository.write(tx->{
+        var accepted=repository.write(tx->{
             var byMessage=tx.refundByMessage(source,messageId);
             if (byMessage.isPresent()) {
                 return same(byMessage.orElseThrow(),fact);
@@ -50,19 +50,25 @@ public final class RechargeRefundService {
             var payment=tx.paymentById(fact.paymentId()).orElse(null);
             var receipt=new RefundReceipt(fact,classify(tx,payment,fact),
                     clock.instant().truncatedTo(ChronoUnit.MICROS));
-            // Fence marketing before acknowledging a matched refund. The recharge
-            // writer serializes payment and purchase claims. Marketing uses its own
-            // writer to serialize the fence with intake/claim. A prior claim may
-            // still commit; a fence never constitutes a negative core receipt.
-            // The remote fence is idempotent and deliberately not rolled back on
-            // a subsequent local commit failure; retry the same trusted fact.
-            if (receipt.outcome()==RefundReceipt.Outcome.MATCHED) {
-                marketingFence.accept(new BusinessEvent.FactIdentity(RechargeMarketingBridge.SCHEMA.factDomain(),fact.paymentId()));
-            }
             tx.insertRefund(receipt);
             tx.insertRefundMessage(source,messageId,fact.refundId());
             return receipt;
         });
+        return accepted.outcome()==RefundReceipt.Outcome.MATCHED?resumeFence(fact.refundId()):accepted;
+    }
+
+    /** Retry only the durable matched fact; never execute money or point operations. */
+    public RefundReceipt resumeFence(String refundId) {
+        var receipt=repository.read(tx->RechargePurchaseReversal.matched(tx,refundId));
+        marketingFence.accept(new BusinessEvent.FactIdentity(RechargeMarketingBridge.SCHEMA.factDomain(),receipt.fact().paymentId()));
+        repository.write(tx->{
+            RechargePurchaseReversal.matched(tx,refundId);
+            if (!tx.refundFenceAcknowledged(refundId)) {
+                tx.acknowledgeRefundFence(refundId);
+            }
+            return null;
+        });
+        return receipt;
     }
 
     static RefundReceipt.Outcome classify(RechargeRepository.Session tx,PaymentReceipt payment,RefundFact refund) {

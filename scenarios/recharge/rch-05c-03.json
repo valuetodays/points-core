@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-05C-03",
+  "description": "Early refund persists before payment, explicit fence resume and negative proof",
+  "given": {
+    "steps": [
+      {
+        "op": "refund",
+        "at": 40,
+        "source": "trusted",
+        "message": "rmsg",
+        "refund": "r1",
+        "payment": "p1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 35
+      },
+      {
+        "op": "auditRefund",
+        "at": 41,
+        "payment": "p1"
+      },
+      {
+        "op": "payment",
+        "at": 42,
+        "message": "m1",
+        "payment": "p1",
+        "occurred": 10
+      },
+      {
+        "op": "auditRefund",
+        "at": 43,
+        "payment": "p1"
+      },
+      {
+        "op": "resumeRefundFence",
+        "at": 44,
+        "refund": "r1"
+      },
+      {
+        "op": "reversePurchase",
+        "at": 45,
+        "refund": "r1"
+      },
+      {
+        "op": "auditRefund",
+        "at": 46,
+        "payment": "p1"
+      },
+      {
+        "op": "balance",
+        "at": 47
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.marketing"
+  },
+  "then": {
+    "results": [
+      "WAITING_PAYMENT:40",
+      "AUDIT:WAITING:false:false:false",
+      "ACCEPTED:true",
+      "AUDIT:WAITING:false:false:false",
+      "FENCE:MATCHED",
+      "PURCHASE_REVERSAL:NOT_GRANTED:0:-",
+      "AUDIT:MATCHED:true:true:true",
+      "BALANCE:0:0"
+    ]
+  }
+}

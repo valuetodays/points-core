@@ -86,6 +86,36 @@ class RechargeRefundRecoveryAuditTest {
         marketing(f,44).reverse("r1");
         assertTrue(audit(f).audit("p1").responsibilitySettled());
     }
+    @Test void marketingCoreCommitWithoutLocalReceiptRecoversExactlyOnce() throws Exception {
+        var f=fixture();
+        both(f);
+        refund(f);
+        purchases(f,41).reverse("r1");
+        failInsert(f.marketingDb,"marketing_reward_revocation");
+        assertThrows(RuntimeException.class,()->marketing(f,42).reverse("r1"));
+        assertEquals(new Quantity(0,0),f.core(43).balance("a"));
+        var report=audit(f).audit("p1");
+        assertEquals(RechargeRefundAudit.Status.ANOMALY,report.status());
+        assertTrue(report.findings().stream().anyMatch(x->x.code().equals("MARKETING_REVOCATION_UNRECORDED")));
+        assertEquals(report,audit(f).audit("p1"));
+        repair(f.marketingDb);
+        assertEquals(RechargeMarketingReversal.State.REVOKED,marketing(f,44).reverse("r1").getFirst().state());
+        assertTrue(audit(f).audit("p1").responsibilitySettled());
+    }
+    @Test void orphanFenceIsNotMonetaryRefundEvidence() {
+        var f=fixture();
+        both(f);
+        new SqliteRewardRepository(f.marketingDb,f.clock(40)).fenceFact(
+                new io.github.valuetodays.points.marketing.domain.BusinessEvent.FactIdentity("payments","p1"));
+        var report=audit(f).audit("p1");
+        assertEquals(RechargeRefundAudit.Status.ANOMALY,report.status());
+        assertFalse(report.responsibilitySettled());
+        assertTrue(report.findings().stream().anyMatch(x->x.code().equals("ORPHAN_MARKETING_FENCE")));
+        refund(f);
+        purchases(f,41).reverse("r1");
+        marketing(f,42).reverse("r1");
+        assertTrue(audit(f).audit("p1").responsibilitySettled());
+    }
     @Test void shortageIsConsistentButNotSettled() {
         var f=fixture();
         f.paid();

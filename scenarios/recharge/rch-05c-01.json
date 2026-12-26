@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-05C-01",
+  "description": "Read-only refund audit before and after both independent reversals",
+  "given": {
+    "steps": [
+      {
+        "op": "campaign",
+        "at": 0,
+        "firstOnly": false,
+        "budget": 1000,
+        "end": 3600
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "message": "m1",
+        "payment": "p1",
+        "occurred": 10
+      },
+      {
+        "op": "purchase",
+        "at": 21,
+        "payment": "p1"
+      },
+      {
+        "op": "marketing",
+        "at": 22,
+        "payment": "p1",
+        "allowed": true
+      },
+      {
+        "op": "gift",
+        "at": 23,
+        "payment": "p1"
+      },
+      {
+        "op": "refund",
+        "at": 40,
+        "source": "trusted",
+        "message": "rmsg",
+        "refund": "r1",
+        "payment": "p1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 35
+      },
+      {
+        "op": "auditRefund",
+        "at": 40,
+        "payment": "p1"
+      },
+      {
+        "op": "reversePurchase",
+        "at": 41,
+        "refund": "r1"
+      },
+      {
+        "op": "balance",
+        "at": 41
+      },
+      {
+        "op": "reverseMarketing",
+        "at": 42,
+        "refund": "r1"
+      },
+      {
+        "op": "balance",
+        "at": 42
+      },
+      {
+        "op": "reversePurchase",
+        "at": 43,
+        "refund": "r1"
+      },
+      {
+        "op": "reverseMarketing",
+        "at": 44,
+        "refund": "r1"
+      },
+      {
+        "op": "auditRefund",
+        "at": 45,
+        "payment": "p1"
+      },
+      {
+        "op": "auditRefund",
+        "at": 46,
+        "payment": "p1"
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.marketing"
+  },
+  "then": {
+    "results": [
+      "PUBLISHED",
+      "ACCEPTED:true",
+      "PURCHASE:1000",
+      "RECEIVED:PENDING:200",
+      "GIFT:200",
+      "MATCHED:40",
+      "AUDIT:WAITING:false:true:true",
+      "PURCHASE_REVERSAL:REVOKED:0:-",
+      "BALANCE:200:2",
+      "GIFT_REVERSAL:bonus:REVOKED:0:-",
+      "BALANCE:0:2",
+      "PURCHASE_REVERSAL:REVOKED:0:-",
+      "GIFT_REVERSAL:bonus:REVOKED:0:-",
+      "AUDIT:MATCHED:true:true:true",
+      "AUDIT:MATCHED:true:true:true"
+    ]
+  }
+}

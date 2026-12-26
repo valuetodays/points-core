@@ -98,6 +98,22 @@ final class RechargeMarketingScenarios {
                                 (result.responsibility()==null?"-":result.responsibility().remaining().units())+":"
                                 +shortage(result.revocation()==null?null:result.revocation().shortfall())).toList()));
                     }
+                    case "resumeRefundFence" -> {
+                        fields(step,"op","at","refund");
+                        var service=new io.github.valuetodays.points.recharge.application.RechargeRefundService(
+                                f.recharge(),f.clock(at),"trusted"::equals,
+                                new io.github.valuetodays.points.marketing.infrastructure.SqliteRewardRepository(
+                                        f.marketingDb,f.clock(at))::fenceFact);
+                        actual.add("FENCE:"+service.resumeFence(string(step.get("refund"))).outcome());
+                    }
+                    case "auditRefund" -> {
+                        fields(step,"op","at","payment");
+                        var audit=new io.github.valuetodays.points.recharge.application.RechargeRefundAudit(f.recharge(),
+                                new io.github.valuetodays.points.marketing.infrastructure.SqliteRewardRepository(f.marketingDb,f.clock(at)),f.core(at));
+                        var report=audit.audit(string(step.get("payment")));
+                        actual.add("AUDIT:"+report.status()+":"+report.responsibilitySettled()+":"
+                                +report.fenceAcknowledged()+":"+report.marketingFenced());
+                    }
                     case "consume" -> {
                         fields(step,"op","at","units");
                         RechargeRevocationIntegrationTest.consume(f,integer(step.get("units")),at);

@@ -109,6 +109,11 @@ public final class SqliteRechargeRepository implements RechargeRepository {
                         PRIMARY KEY(source,message_id)
                     ) STRICT
                     """);
+                st.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS recharge_refund_fence (
+                        refund_id TEXT PRIMARY KEY NOT NULL REFERENCES recharge_refund(refund_id)
+                    ) STRICT
+                    """);
                 // A pre-RCH-03 database has immutable accepted payments but no purchase table.
                 boolean newPurchaseTable;
                 try (var rows=st.executeQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='recharge_purchase'")) {
@@ -412,9 +417,22 @@ public final class SqliteRechargeRepository implements RechargeRepository {
 
         @Override
         public List<RefundReceipt> waitingRefunds(String paymentId) {
-            try (var st=connection.prepareStatement("""
-                    SELECT * FROM recharge_refund WHERE payment_id=? AND outcome='WAITING_PAYMENT' ORDER BY rowid
-                    """)) {
+            return refundsByPayment(paymentId).stream().filter(x->x.outcome()==RefundReceipt.Outcome.WAITING_PAYMENT).toList();
+        }
+
+        @Override
+        public boolean refundFenceAcknowledged(String refundId) {
+            return query("SELECT 1 FROM recharge_refund_fence WHERE refund_id=?",row->true,refundId).isPresent();
+        }
+
+        @Override
+        public void acknowledgeRefundFence(String refundId) {
+            mutate("INSERT INTO recharge_refund_fence(refund_id) VALUES(?)",refundId);
+        }
+
+        @Override
+        public List<RefundReceipt> refundsByPayment(String paymentId) {
+            try (var st=connection.prepareStatement("SELECT * FROM recharge_refund WHERE payment_id=? ORDER BY rowid")) {
                 bind(st,paymentId);
                 try (var rows=st.executeQuery()) {
                     var result=new ArrayList<RefundReceipt>();
