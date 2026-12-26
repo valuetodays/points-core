@@ -128,6 +128,83 @@ class PersistentPurchaseTest {
         }
     }
 
+    private void acceptMatchedRefund() {
+        var marketing=new io.github.valuetodays.points.marketing.infrastructure.SqliteRewardRepository(
+                temp.resolve("marketing.db"),Clock.fixed(T.plusSeconds(40),ZoneOffset.UTC));
+        var service=new RechargeRefundService(new SqliteRechargeRepository(db()),
+                Clock.fixed(T.plusSeconds(40),ZoneOffset.UTC),"trusted"::equals,marketing::fenceFact);
+        assertEquals(RefundReceipt.Outcome.MATCHED,service.confirm("trusted","refund-msg",
+                new RefundFact("r1","payment1",PRICE,T.plusSeconds(25))).outcome());
+    }
+
+    private RechargePurchaseReversal reversal(long at) {
+        return new RechargePurchaseReversal(new SqliteRechargeRepository(db()),core(at));
+    }
+
+    @Test void oldActivePurchaseMayCommitAfterRefundAndThenBeRevoked() throws Exception {
+        paid();
+        var claimed=new CountDownLatch(1);
+        var release=new CountDownLatch(1);
+        try (var pool=Executors.newFixedThreadPool(1)) {
+            var old=pool.submit(()->{
+                var work=purchases(21).begin("payment1");
+                claimed.countDown();
+                if (!release.await(10,TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Timeout");
+                }
+                return core(42).grant(work.request());
+            });
+            try {
+                assertTrue(claimed.await(10,TimeUnit.SECONDS));
+                acceptMatchedRefund();
+                var waiting=reversal(41).reverse("r1");
+                assertEquals(PurchaseReversal.State.WAIT_EXECUTION,waiting.state());
+                assertEquals(waiting,reversal(41).result("r1").orElseThrow());
+                assertEquals(POINTS,waiting.remainingResponsibility());
+                assertEquals(new Quantity(0,0),core(41).balance("a"));
+            } finally {
+                release.countDown();
+            }
+            var grant=old.get(15,TimeUnit.SECONDS);
+            var result=reversal(43).reverse("r1");
+            assertEquals(PurchaseReversal.State.REVOKED,result.state());
+            assertEquals(grant.id(),purchases(43).purchase("payment1").grantId());
+            assertEquals(new Quantity(0,0),result.remainingResponsibility());
+            assertEquals(new Quantity(0,0),core(43).balance("a"));
+        }
+    }
+
+    @Test void legacyUnknownCannotBeProvenUngrantByEmptyCore() throws Exception {
+        paid();
+        var work=purchases(21).begin("payment1");
+        // Simulate persisted RCH-05A UNKNOWN upgraded from a version with no proof tables.
+        sql("DROP TABLE recharge_purchase_attempt");
+        sql("DROP TABLE recharge_purchase_tracking");
+        acceptMatchedRefund();
+        assertTrue(core(41).findGrant(work.request().caller(),work.request().requestId()).isEmpty());
+        assertEquals(PurchaseReversal.State.WAIT_EXECUTION,reversal(41).reverse("r1").state());
+        assertEquals(PurchaseReversal.State.WAIT_EXECUTION,reversal(42).reverse("r1").state());
+        assertEquals(POINTS,reversal(42).result("r1").orElseThrow().remainingResponsibility());
+        assertEquals(new Quantity(0,0),core(42).balance("a"));
+    }
+
+    @Test void concurrentFullReversalUsesOneStableCoreReceipt() throws Exception {
+        paid();
+        purchases(21).fulfill("payment1");
+        acceptMatchedRefund();
+        var start=new CountDownLatch(1);
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            var a=pool.submit(()->{start.await();return reversal(41).reverse("r1");});
+            var b=pool.submit(()->{start.await();return reversal(41).reverse("r1");});
+            start.countDown();
+            var one=a.get(15,TimeUnit.SECONDS);
+            assertEquals(PurchaseReversal.State.REVOKED,one.state());
+            assertEquals(one,b.get(15,TimeUnit.SECONDS));
+            assertEquals(one,reversal(42).result("r1").orElseThrow());
+        }
+        assertEquals(new Quantity(0,0),core(42).balance("a"));
+    }
+
     @Test void originalPlanFrozenAtPaymentAndActualPermanentBatch() {
         paid();
         var plan=purchases(20).purchase("payment1");

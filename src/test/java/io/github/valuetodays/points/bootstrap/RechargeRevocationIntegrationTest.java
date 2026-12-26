@@ -146,6 +146,55 @@ class RechargeRevocationIntegrationTest {
         assertEquals(new Quantity(0,0),f.core(41).balance("a"));
     }
 
+    @Test void purchaseShortfallDoesNotBlockIndependentGiftReversal() {
+        var f=fixture();
+        f.campaign(false,1000,3600);
+        f.paid();
+        f.purchases(21).fulfill("p1");
+        consume(f,100,22);
+        f.marketing("p1",23);
+        f.gift("p1",24,false);
+        refund(f);
+        assertEquals(PurchaseReversal.State.WAIT_COORDINATION,purchases(f,41).reverse("r1").state());
+        assertEquals("REVOKED",marketing(f,42).reverse("r1").getFirst().state().name());
+        assertEquals(new Quantity(900,0),f.core(42).balance("a"));
+    }
+
+    @Test void expiredGiftRetainsOriginalResponsibilityAndPurchaseCanRevoke() {
+        var f=fixture();
+        both(f);
+        refund(f);
+        long at=10+30L*24*3600+1;
+        var gift=marketing(f,at).reverse("r1").getFirst();
+        assertEquals("WAIT_COORDINATION",gift.state().name());
+        assertEquals(200,gift.revocation().shortfall().current().expired().units());
+        assertEquals(200,gift.responsibility().remaining().units());
+        assertEquals(PurchaseReversal.State.REVOKED,purchases(f,at).reverse("r1").state());
+        assertEquals(new Quantity(0,0),f.core(at).balance("a"));
+    }
+
+    @Test void allOriginalCampaignsCorrectedButUnaffectedOtherPaymentNotRevoked() {
+        var f=fixture();
+        f.campaign("bonus",false,1000,3600);
+        f.campaign("other",false,1000,3600);
+        f.paid();
+        f.marketing("p1",22);
+        f.gift("p1",23,false);
+        var fact=new BusinessEvent.FactIdentity("payments","p1");
+        new PersistentRewardFulfillment(new SqliteRewardRepository(f.marketingDb,f.clock(24)),f.core(24))
+                .fulfill(fact,"other");
+        consume(f,50,30);
+        refund(f);
+        f.order("o2","a",OWNER);
+        f.pay("p2","m2","o2",10,41,PRICE);
+        f.purchases(42).fulfill("p2");
+        var results=marketing(f,43).reverse("r1");
+        assertEquals(2,results.size());
+        assertEquals(1,results.stream().filter(x->x.state()==RechargeMarketingReversal.State.REVOKED).count());
+        assertEquals(1,results.stream().filter(x->x.state()==RechargeMarketingReversal.State.WAIT_COORDINATION).count());
+        assertEquals(new Quantity(1150,0),f.core(43).balance("a"));
+    }
+
     @Test void onlyMatchedRefundAuthorizesReversal() {
         var f=fixture();
         both(f);

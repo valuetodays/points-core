@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-05B-03",
+  "description": "Fenced unclaimed plans produce no core effects",
+  "given": {
+    "steps": [
+      {
+        "op": "campaign",
+        "at": 0,
+        "firstOnly": false,
+        "budget": 1000,
+        "end": 3600
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "message": "m1",
+        "payment": "p1",
+        "occurred": 10
+      },
+      {
+        "op": "marketing",
+        "at": 22,
+        "payment": "p1",
+        "allowed": true
+      },
+      {
+        "op": "refund",
+        "at": 40,
+        "source": "trusted",
+        "message": "rmsg",
+        "refund": "r1",
+        "payment": "p1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 35
+      },
+      {
+        "op": "reversePurchase",
+        "at": 41,
+        "refund": "r1"
+      },
+      {
+        "op": "reverseMarketing",
+        "at": 42,
+        "refund": "r1"
+      },
+      {
+        "op": "balance",
+        "at": 43
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.marketing"
+  },
+  "then": {
+    "results": [
+      "PUBLISHED",
+      "ACCEPTED:true",
+      "RECEIVED:PENDING:200",
+      "MATCHED:40",
+      "PURCHASE_REVERSAL:NOT_GRANTED:0:-",
+      "GIFT_REVERSAL:bonus:NOT_GRANTED:-:-",
+      "BALANCE:0:0"
+    ]
+  }
+}
