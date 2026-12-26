@@ -164,6 +164,19 @@ class RechargeRefundRecoveryAuditTest {
         assertFalse(report.responsibilitySettled());
         assertEquals(new Quantity(900,0),f.core(45).balance("a"));
     }
+    @Test void anomalousPaymentAndRefundRemainVisibleWithoutCorrection() {
+        var f=fixture();
+        f.setup();
+        f.pay("p1","m1","unknown",10,20,PRICE);
+        var receipt=refunds(f).confirm("trusted","m",fact());
+        assertEquals(RefundReceipt.Outcome.ORIGINAL_PAYMENT_NOT_ACCEPTED,receipt.outcome());
+        var report=audit(f).audit("p1");
+        assertEquals(RechargeRefundAudit.Status.ANOMALY,report.status());
+        assertFalse(report.responsibilitySettled());
+        assertFalse(report.marketingFenced());
+        assertEquals(java.util.List.of(receipt),report.refunds());
+        assertEquals(new Quantity(0,0),f.core(45).balance("a"));
+    }
     @Test void earlyRefundRequiresFenceAcknowledgement() {
         var f=fixture();
         f.setup();

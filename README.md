@@ -12,11 +12,11 @@ DDD + BDD + TDD；业务规范与语言无关的 JSON 场景先行，领域层�
 
 1. 积分核心域 CORE（EXP-00～09）：已完成。
 2. 营销活动域 MKT（MKT-00～07）：已完成。
-3. 充值域 RECHARGE（RCH）：DEC-58～67 已确认，RCH-01～04 与 RCH-05A/B 已实现并测试，下一批 RCH-05C。
+3. 充值域 RECHARGE（RCH）：DEC-58～67 已确认，RCH-01～04 与 RCH-05A/B/C 已实现并测试，下一批 RCH-06 整体功能验收。
 4. 邀请推广域 REFERRAL：待充值域完成后规划。
 5. 跨领域综合业务场景验收。
 
-[充值域范围与实施计划](docs/experiments/RCH-00.md) · [已确认 DEC-58～67](docs/decisions/0011-recharge.md) · [RCH-01 验收](docs/acceptance/recharge-rch-01.md) · [RCH-02 验收](docs/acceptance/recharge-rch-02.md) · [RCH-03 验收](docs/acceptance/recharge-rch-03.md) · [RCH-04 验收](docs/acceptance/recharge-rch-04.md) · [RCH-05A 验收](docs/acceptance/recharge-rch-05a.md) · [RCH-05B 验收](docs/acceptance/recharge-rch-05b.md)。充值域只验证购买积分及其业务链路，不建设支付网关或货币账户。
+[充值域范围与实施计划](docs/experiments/RCH-00.md) · [已确认 DEC-58～67](docs/decisions/0011-recharge.md) · [RCH-01 验收](docs/acceptance/recharge-rch-01.md) · [RCH-02 验收](docs/acceptance/recharge-rch-02.md) · [RCH-03 验收](docs/acceptance/recharge-rch-03.md) · [RCH-04 验收](docs/acceptance/recharge-rch-04.md) · [RCH-05A 验收](docs/acceptance/recharge-rch-05a.md) · [RCH-05B 验收](docs/acceptance/recharge-rch-05b.md) · [RCH-05C 验收](docs/acceptance/recharge-rch-05c.md)。充值域只验证购买积分及其业务链路，不建设支付网关或货币账户。
 
 - [研发进度](PROGRESS.md)
 - [协作与研发纪律](AGENTS.md)

@@ -12,8 +12,8 @@ import java.util.*;
 public final class RechargeRefundAudit {
     public enum Status { MATCHED, WAITING, ANOMALY }
     public record Finding(Status status,String code,String reference) {}
-    public record Report(Status status,boolean responsibilitySettled,PaymentReceipt payment,List<RefundReceipt> refunds,
-                         boolean fenceAcknowledged,boolean marketingFenced,PurchaseReversal purchase,
+    public record Report(Status status,boolean responsibilitySettled,PaymentReceipt payment,RechargeOrder order,List<RefundReceipt> refunds,
+                         boolean fenceAcknowledged,boolean marketingFenced,PurchaseWork purchaseWork,PurchaseReversal purchase,
                          Quantity purchaseCoreRevoked,List<PersistentRewardAudit.Report> marketing,List<Finding> findings) {
         public Report {
             refunds=List.copyOf(refunds);
@@ -119,8 +119,12 @@ public final class RechargeRefundAudit {
             boolean canonical=false;
             if (refund!=null && order!=null) {
                 var expected=RechargeMarketingReversal.submission(refund,order,fact,campaign);
-                canonical=report.snapshot().corrections().stream().anyMatch(x->same(x,"recharge-refund",expected));
-                if (!canonical) {
+                var identity=new BusinessEvent.FactIdentity(expected.factDomain(),expected.factId());
+                var recorded=report.snapshot().corrections().stream().filter(x->x.fact().equals(identity)).findFirst();
+                canonical=recorded.isPresent() && same(recorded.orElseThrow(),"recharge-refund",expected);
+                if (recorded.isPresent() && !canonical) {
+                    anomaly(findings,"REFUND_CORRECTION_MISMATCH",campaign);
+                } else if (!canonical) {
                     waiting(findings,"REFUND_CORRECTION_PENDING",campaign);
                 }
             }
@@ -134,8 +138,8 @@ public final class RechargeRefundAudit {
         var status=findings.stream().anyMatch(x->x.status()==Status.ANOMALY)?Status.ANOMALY
                 :findings.isEmpty()?Status.MATCHED:Status.WAITING;
         return new Report(status,status==Status.MATCHED && refund!=null && local.ack() && remote.fenced()
-                && purchase.settled() && giftsSettled,payment,local.refunds(),local.ack(),remote.fenced(),
-                local.purchase(),purchase.revoked(),reports,findings);
+                && purchase.settled() && giftsSettled,payment,order,local.refunds(),local.ack(),remote.fenced(),
+                local.work(),local.purchase(),purchase.revoked(),reports,findings);
     }
 
     private PurchaseObservation auditPurchase(Local local,List<Finding> findings,String paymentId) {
