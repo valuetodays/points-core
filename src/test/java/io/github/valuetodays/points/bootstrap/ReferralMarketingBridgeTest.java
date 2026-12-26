@@ -742,7 +742,7 @@ class ReferralMarketingBridgeTest {
                 .confirm("trusted","m",refundFact());
         assertTrue(ack());
         assertFences(true,false,false);
-        refunds(51).resumeFence("r");
+        refunds(51).confirm("trusted","m",refundFact());
         assertFences(true,true,true);
         blocked(a,"pa");
         assertEquals(RefundReceipt.Outcome.MATCHED,refunds(52).confirm("trusted","m",refundFact()).outcome());
@@ -752,7 +752,7 @@ class ReferralMarketingBridgeTest {
         var a=bridge(40).receiveFirstRecharge("b",INVITER);
         sql("rch.db","CREATE TRIGGER fail_refund_ack BEFORE INSERT ON recharge_refund_fence "+
                 "BEGIN SELECT RAISE(ABORT,'referral test'); END");
-        assertThrows(RuntimeException.class,()->refunds(50).confirm("trusted","m",refundFact()));
+        assertThrows(IllegalStateException.class,()->refunds(50).confirm("trusted","m",refundFact()));
         assertEquals(RefundReceipt.Outcome.MATCHED,refunds(51).refund("r").outcome());
         assertFalse(ack());
         assertFences(true,true,true);
@@ -842,6 +842,55 @@ class ReferralMarketingBridgeTest {
             assertEquals(RewardIntakeResult.State.SUCCEEDED,audit(a,"pa").selection().state());
         }
         assertEquals(new Quantity(10000,2),core().balance("reward-a"));
+        assertEquals(new Quantity(0,3),core().balance("reward-b"));
+    }
+
+    @Test void refundOfLaterPaymentDoesNotFenceOriginalFirstPayment(){
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        var orders=new RechargeService(recharge(),"CNY",2,Duration.ofMinutes(30),clock(0),accounts(),new RechargeAuthorization(){
+            public boolean managePackage(String caller,String id){return true;}
+            public boolean order(String caller,String id,OwnerRef owner,String account,OrderAction action){return true;}
+        });
+        orders.createOrder("app","o2","o2","p",B,"purchase-b");
+        var later=new RechargePaymentService(recharge(),clock(45),"trusted"::equals).confirm("trusted","m2",
+                new PaymentFact("later","o2",PRICE,T.plusSeconds(15)));
+        assertEquals(PaymentReceipt.Outcome.ACCEPTED,later.outcome());
+        assertFalse(later.first());
+        assertEquals(RefundReceipt.Outcome.MATCHED,refunds(50).confirm("trusted","r2",
+                new RefundFact("r2","later",PRICE,T.plusSeconds(20))).outcome());
+        assertTrue(refundFence(51).status("later").complete());
+        assertFences(false,false,false);
+        fulfill(a,"pa",52);
+        fulfill(b,"pb",53);
+        assertEquals(new Quantity(10000,2),core().balance("reward-a"));
+        assertEquals(new Quantity(200000,3),core().balance("reward-b"));
+    }
+    @Test void concurrentRefundMessagesConvergeOnOriginalReceiptAndAllFences() throws Exception {
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        rewards(42);
+        var start=new CountDownLatch(1);
+        RefundReceipt original;
+        try (var pool=Executors.newFixedThreadPool(3)) {
+            var one=pool.submit(()->{start.await();return refunds(50).confirm("trusted","m",refundFact());});
+            var two=pool.submit(()->{start.await();return refunds(51).confirm("trusted","m",refundFact());});
+            var three=pool.submit(()->{start.await();return refunds(52).confirm("trusted","other",refundFact());});
+            start.countDown();
+            original=one.get(15,TimeUnit.SECONDS);
+            assertEquals(original,two.get(15,TimeUnit.SECONDS));
+            assertEquals(original,three.get(15,TimeUnit.SECONDS));
+        }
+        assertEquals(original,refunds(53).refund("r"));
+        assertEquals(RefundReceipt.Outcome.MATCHED,original.outcome());
+        assertTrue(ack());
+        assertFences(true,true,true);
+        blocked(a,"pa");
+        blocked(b,"pb");
+        assertEquals(1,recharge().read(tx->tx.refundsByPayment("b")).size());
+        assertEquals(new Quantity(0,2),core().balance("reward-a"));
         assertEquals(new Quantity(0,3),core().balance("reward-b"));
     }
 }

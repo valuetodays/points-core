@@ -263,3 +263,8 @@ given 恰含 steps 数组，每步重开同一独立 referral SQLite，固定时
 ## REF-03C referral.firstRecharge 独立履约故障及恢复
 
 沿用四独立 SQLite。transitionReward（op,at,account,action,revision）调用真实 AccountService.transition，返回 ACCOUNT:after:revision 或稳定业务错误码；action=RESTRICT/RESTORE/CLOSE，revision 为预期账户版本。recoverReward 与 fulfillReward 字段及结果一致，调用真实 PersistentRewardFulfillment.recover，不允许领取 PENDING。rewardStatus（op,at,trigger,role,id,campaign）只读营销 auditSnapshot 与独立核心原 request 查找，核对 completion grantId/batchId 和实际回执一致；返回 NO_SELECTION 或 STATE|原 Selection.State|LINKED/NO_LINK|CORE_OBSERVED/CORE_NOT_OBSERVED。CORE_NOT_OBSERVED 仅是当前观察，非未发证明；不是全局跨库快照。REF-03C-01/02 验证限制/恢复和关闭、不误领 PENDING/UNKNOWN、另一侧实际到账不重复、原账户不替换。Java 补真实 SQLite fault、接收/核心 append 回滚、核心完成后营销回写失败、并发接收/领取/恢复、原活动版本与互斥、晚开户及币种/精度错误。没有退款持久屏障或撤销。
+
+
+## REF-04A referral.firstRecharge 三事实退款屏障
+
+真实四独立 SQLite；新增 refundFenced（op,at,payment,occurred），按原固定 CNY 10000/2 可信全额退款事实，通过真实 RechargeRefundService 注入 ReferralRefundFence，返回实际退款 outcome；退款 ID 为 r-原 paymentId。既有 refund 动作仍为旧无操作 fence 夹具，不能替代新动作。resumeRefundFence（op,at,payment）显式重放原匹配退款并补齐真实 fence 与 recharge ack，返回 outcome 或稳定错误码；refundFenceState（op,at,payment）独立查询退款、充值 ack 及三个实际营销 fence，返回 FENCE|outcome|ack|paymentFence|inviterFence|inviteeFence，布尔小写；旧 ack 不证明三屏障，状态亦非全局原子快照或责任结清证明。沿用 fulfill/recover/receive 动作，匹配正常后已有未完成计划阻断、新受理拒绝，原成功回执保留；注册计划不受影响。REF-04A-01/02 正常和早到；Java 补旧验证/在途领取竞争、sqlite 触发器局部 fence 与 ack 失败、旧 ack、非可信/异常退款及不同原 ID 隔离。无真实撤销，空核心查询非未发证明。
