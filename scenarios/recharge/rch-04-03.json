@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-04-03",
+  "description": "Transport rejection and account restriction recover original facts",
+  "given": {
+    "steps": [
+      {
+        "op": "campaign",
+        "at": 0,
+        "firstOnly": true,
+        "budget": 1000,
+        "end": 3600
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "message": "m1",
+        "payment": "p1",
+        "occurred": 10
+      },
+      {
+        "op": "marketing",
+        "at": 30,
+        "payment": "p1",
+        "allowed": false
+      },
+      {
+        "op": "transition",
+        "at": 31,
+        "action": "RESTRICT",
+        "revision": 0
+      },
+      {
+        "op": "purchase",
+        "at": 32,
+        "payment": "p1"
+      },
+      {
+        "op": "marketing",
+        "at": 33,
+        "payment": "p1",
+        "allowed": true
+      },
+      {
+        "op": "gift",
+        "at": 34,
+        "payment": "p1"
+      },
+      {
+        "op": "transition",
+        "at": 35,
+        "action": "RESTORE",
+        "revision": 1
+      },
+      {
+        "op": "marketing",
+        "at": 36,
+        "payment": "p1",
+        "allowed": true
+      },
+      {
+        "op": "recoverGift",
+        "at": 37,
+        "payment": "p1"
+      },
+      {
+        "op": "purchase",
+        "at": 38,
+        "payment": "p1"
+      },
+      {
+        "op": "balance",
+        "at": 38
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.marketing"
+  },
+  "then": {
+    "results": [
+      "PUBLISHED",
+      "ACCEPTED:true",
+      "UNTRUSTED_EVENT",
+      "RESTRICT",
+      "ACCOUNT_RESTRICTED",
+      "RECEIVED:PENDING:200",
+      "ACCOUNT_RESTRICTED",
+      "RESTORE",
+      "MESSAGE_REPLAY:UNKNOWN:200",
+      "GIFT:200",
+      "PURCHASE:1000",
+      "BALANCE:1200:2"
+    ]
+  }
+}

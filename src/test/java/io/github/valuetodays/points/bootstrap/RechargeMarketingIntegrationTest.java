@@ -219,6 +219,28 @@ class RechargeMarketingIntegrationTest {
         f.purchases(38).recover("p1");
         assertEquals(new Quantity(1200,0),f.core(38).balance("a"));
     }
+    @Test void failedMarketingWriteCanRetryWithoutBlockingPurchase() throws Exception {
+        var f=fixture();
+        f.campaign(true,1000,3600);
+        f.paid();
+        f.intake(30,true);
+        try (var c=java.sql.DriverManager.getConnection("jdbc:sqlite:"+f.marketingDb);
+             var st=c.createStatement()) {
+            st.executeUpdate("CREATE TRIGGER fail_selection BEFORE INSERT ON marketing_reward_selection BEGIN SELECT RAISE(ABORT,'test fault'); END");
+        }
+        assertThrows(RuntimeException.class,()->f.marketing("p1",30));
+        f.purchases(31).fulfill("p1");
+        assertEquals(new Quantity(1000,0),f.core(31).balance("a"));
+        try (var c=java.sql.DriverManager.getConnection("jdbc:sqlite:"+f.marketingDb);
+             var st=c.createStatement()) {
+            st.executeUpdate("DROP TRIGGER fail_selection");
+        }
+        var recovered=f.marketing("p1",32);
+        assertEquals(EventReceiptResult.Disposition.RECEIVED,recovered.qualification().disposition());
+        assertEquals(T.plusSeconds(32),recovered.qualification().receipt().receivedAt());
+        f.gift("p1",33,false);
+        assertEquals(new Quantity(1200,0),f.core(33).balance("a"));
+    }
     @Test void anomalyAndForgedPayloadCannotReceiveMarketing() {
         var f=fixture();
         f.campaign(true,1000,3600);

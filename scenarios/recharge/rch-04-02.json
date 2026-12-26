@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-04-02",
+  "description": "Budget rejection leaves purchase independent",
+  "given": {
+    "steps": [
+      {
+        "op": "campaign",
+        "at": 0,
+        "firstOnly": true,
+        "budget": 100,
+        "end": 3600
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "message": "m1",
+        "payment": "p1",
+        "occurred": 10
+      },
+      {
+        "op": "marketing",
+        "at": 30,
+        "payment": "p1",
+        "allowed": true
+      },
+      {
+        "op": "purchase",
+        "at": 31,
+        "payment": "p1"
+      },
+      {
+        "op": "balance",
+        "at": 31
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.marketing"
+  },
+  "then": {
+    "results": [
+      "PUBLISHED",
+      "ACCEPTED:true",
+      "RECEIVED:BUDGET_INSUFFICIENT:200",
+      "PURCHASE:1000",
+      "BALANCE:1000:1"
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-04-04",
+  "description": "Late first marketing receipt cannot extend window",
+  "given": {
+    "steps": [
+      {
+        "op": "campaign",
+        "at": 0,
+        "firstOnly": true,
+        "budget": 1000,
+        "end": 100
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "message": "m1",
+        "payment": "p1",
+        "occurred": 10
+      },
+      {
+        "op": "marketing",
+        "at": 100,
+        "payment": "p1",
+        "allowed": true
+      },
+      {
+        "op": "purchase",
+        "at": 101,
+        "payment": "p1"
+      },
+      {
+        "op": "balance",
+        "at": 101
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.marketing"
+  },
+  "then": {
+    "results": [
+      "PUBLISHED",
+      "ACCEPTED:true",
+      "RECEIVED:EMPTY",
+      "PURCHASE:1000",
+      "BALANCE:1000:1"
+    ]
+  }
+}
