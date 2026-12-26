@@ -12,6 +12,16 @@
 - 两角色携带各自原注册事实（composite owner、account、pointScale、原注册 ID）；触发 occurredAt 均为原受邀发生时间（微秒），不是收件、资格生成、恢复时刻。多受邀者各自资格，直接链不派生二级角色。资格不是奖励资格最终满足活动、账户有效、营销授权或到账的证明；REF-03 再通过真实核心账户校验和营销桥接。
 - [RED #416](https://github.com/valuetodays/points-core/actions/runs/51899468089) 预期缺服务 testCompile 失败，8 个新测试未运行。[GREEN #418](https://github.com/valuetodays/points-core/actions/runs/51899535131) 818/818、零失败、错误及跳过（34.560s）。最终 9 Java + 4 JSON；最终实测见 [PR #73](https://github.com/valuetodays/points-core/pull/73)。[验收矩阵](../acceptance/referral-ref-02a.md)。
 
-## REF-02B/C 后续（未实施）
+## REF-02B 真实首充资格
 
-REF-02B 读取实际充值 ACCEPTED/first=true、原订单 owner 与原支付时间、付款与注册身份；不信 caller 提交 amount/first 等。购买积分履约独立；按原付款 ID 的稳定首充双角色事实，注册触发独立。保留早到待核对，明确退款后的正向资格边界依照 DEC-71/75；不新造第二首充资格。REF-02C 验证跨独立 SQLite 乱序、幂等、重开、故障及阶段整体验收。营销桥接/真实核心到账及退款屏障分别留 REF-03/04。
+- 内部 qualify(paymentId) 只接受原权威支付 ID。读取充值库真实回执及原订单 owner；不接受 caller 提供的 owner、金额、是否首充、注册 ID 或付款时间。未知支付明确错误；非 ACCEPTED/非 first 拒绝，不留正向观察。原付款 owner 类型+ID 精确匹配 REF 注册身份，付款真实发生不得早于受邀注册；无需购买积分到账或先生成注册奖励资格。原首充无邀/无效或早于注册均不允许第二笔替代。
+- 独立 SQLite referral_first_recharge_observation 以原 paymentId 为主键，保存 WAIT_REGISTRATION（尚缺可信注册）、WAIT_INVITER（待关系核对）、NO_INVITATION、INVALID_INVITATION、BEFORE_REGISTRATION 或 QUALIFIED；关联原注册 ID 外键（仅 WAIT_REGISTRATION 可空），合格注册唯一约束。显式 resolve 后 qualify 重放更新等待，终态不重写；find 只读历史观察。CREATE IF NOT EXISTS 拓展旧库。角色事实由真实不可变付款和原关系确定性派生，不存储重复奖励状态。
+- 黄金向量 paymentId=p：factDomain=referral.first-recharge，factId=INVITER:p / INVITEE:p，原 paymentId 完整不规范化后缀。原实付 amount/currency/scale/occurredAt 与双方原注册 account/scale 保留，支付账户不作为奖励目标；注册触发域 referral.registration 独立。两角色事件时间均为原支付发生时间。
+- 已匹配退款新 qualify 返回 REFUNDED（没有正向角色事实），不删除/修改历史资格，find 历史不是授权；后续支付仍非首充。未匹配退款不等同已退款。充值只读快照在 REF 写事务前关闭，故与并发退款之间存在观察窗口：不承诺跨库全局原子门禁，真实营销受理仍需当前权威退款校验及 REF-04 组合 fence；本阶段无任何营销授权、到账或撤销。测试退款 fixture 仅无操作 fence，不声称营销屏障已验收。
+- 基线 [Main #421](https://github.com/valuetodays/points-core/actions/runs/51899874511) 823/823；[RED #424](https://github.com/valuetodays/points-core/actions/runs/51907314641) 预期 testCompile；[GREEN #426](https://github.com/valuetodays/points-core/actions/runs/51907415677) 831/831、零失败、错误、跳过（33.306s）。最终 8 Java + 3 JSON，实际回归见 [PR #74](https://github.com/valuetodays/points-core/pull/74)，[验收](../acceptance/referral-ref-02b.md)。
+
+## REF-02C 后续（未实施）
+
+真实跨独立 SQLite 乱序、幂等、重开、故障、并发（含退款读取竞争的快照边界）及阶段整体验收；营销桥接/真实核心到账及退款屏障分别留 REF-03/04。
+
+回归补充：[Push #427](https://github.com/valuetodays/points-core/actions/runs/51907603747) / [PR #428](https://github.com/valuetodays/points-core/actions/runs/51907608003) 834 项中 833 通过、1 失败、0 错误/跳过，REF-02B-02 的 expected 遗漏 inviter 自身 register 返回 UNINVITED（步骤 8），导致序列错位；补齐该独立断言，未修改生产逻辑或删减场景。最终实测见 PR #74。

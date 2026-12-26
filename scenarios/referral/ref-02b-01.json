@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "id": "REF-02B-01",
+  "description": "First accepted owner payment without fulfillment and original reward accounts",
+  "given": {
+    "steps": [
+      {
+        "op": "package",
+        "at": "1970-01-01T00:00:00.000Z"
+      },
+      {
+        "op": "order",
+        "at": "1970-01-01T00:00:00.000Z",
+        "order": "o1",
+        "ownerType": "user",
+        "ownerId": "b",
+        "account": "purchase1"
+      },
+      {
+        "op": "order",
+        "at": "1970-01-01T00:00:00.000Z",
+        "order": "o2",
+        "ownerType": "user",
+        "ownerId": "b",
+        "account": "purchase2"
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:30.000Z",
+        "fact": {
+          "registrationId": "a",
+          "ownerType": "user",
+          "ownerId": "a",
+          "account": "reward-a",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:01.000Z",
+          "inviterType": null,
+          "inviterId": null
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:30.000Z",
+        "fact": {
+          "registrationId": "b",
+          "ownerType": "user",
+          "ownerId": "b",
+          "account": "reward-b",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:05.000Z",
+          "inviterType": "user",
+          "inviterId": "a"
+        }
+      },
+      {
+        "op": "pay",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p",
+        "order": "o1",
+        "occurred": "1970-01-01T00:00:05.000Z"
+      },
+      {
+        "op": "find",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p"
+      },
+      {
+        "op": "pay",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p2",
+        "order": "o2",
+        "occurred": "1970-01-01T00:00:04.000Z"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p2"
+      },
+      {
+        "op": "find",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p"
+      }
+    ]
+  },
+  "when": {
+    "action": "referral.firstRecharge"
+  },
+  "then": {
+    "results": [
+      "PACKAGE",
+      "ORDER:o1",
+      "ORDER:o2",
+      "UNINVITED",
+      "BOUND",
+      "ACCEPTED:true",
+      "NONE",
+      "QUALIFIED|p|1970-01-01T00:00:05Z|CNY|10000|2|referral.first-recharge|INVITER:p|reward-a|INVITEE:p|reward-b",
+      "ACCEPTED:false",
+      "NOT_FIRST",
+      "QUALIFIED|p|1970-01-01T00:00:05Z|CNY|10000|2|referral.first-recharge|INVITER:p|reward-a|INVITEE:p|reward-b"
+    ]
+  }
+}

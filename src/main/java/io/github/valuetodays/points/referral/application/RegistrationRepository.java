@@ -2,6 +2,7 @@ package io.github.valuetodays.points.referral.application;
 
 import io.github.valuetodays.points.domain.OwnerRef;
 import io.github.valuetodays.points.referral.domain.RegistrationReceipt;
+import io.github.valuetodays.points.referral.domain.FirstRechargeObservation;
 import java.util.function.Function;
 
 /** Each callback runs within one independent referral transaction. Null denotes no stored fact. */
@@ -17,5 +18,7 @@ public interface RegistrationRepository {
         void attachProof(String registrationId,String inviterRegistrationId);
         boolean hasRegistrationQualification(String registrationId);
         void insertRegistrationQualification(String registrationId);
+        FirstRechargeObservation firstRechargeObservation(String paymentId);
+        void saveFirstRechargeObservation(FirstRechargeObservation observation);
     }
 }

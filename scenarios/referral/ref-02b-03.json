@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "id": "REF-02B-03",
+  "description": "Refund blocks fresh positive while historical observation survives",
+  "given": {
+    "steps": [
+      {
+        "op": "package",
+        "at": "1970-01-01T00:00:00.000Z"
+      },
+      {
+        "op": "order",
+        "at": "1970-01-01T00:00:00.000Z",
+        "order": "o",
+        "ownerType": "user",
+        "ownerId": "b",
+        "account": "purchase"
+      },
+      {
+        "op": "order",
+        "at": "1970-01-01T00:00:00.000Z",
+        "order": "o2",
+        "ownerType": "user",
+        "ownerId": "b",
+        "account": "purchase2"
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:30.000Z",
+        "fact": {
+          "registrationId": "a",
+          "ownerType": "user",
+          "ownerId": "a",
+          "account": "reward-a",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:01.000Z",
+          "inviterType": null,
+          "inviterId": null
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:30.000Z",
+        "fact": {
+          "registrationId": "b",
+          "ownerType": "user",
+          "ownerId": "b",
+          "account": "reward-b",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:05.000Z",
+          "inviterType": "user",
+          "inviterId": "a"
+        }
+      },
+      {
+        "op": "pay",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p",
+        "order": "o",
+        "occurred": "1970-01-01T00:00:10.000Z"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p"
+      },
+      {
+        "op": "refund",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p",
+        "occurred": "1970-01-01T00:00:25.000Z"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p"
+      },
+      {
+        "op": "find",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p"
+      },
+      {
+        "op": "pay",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p2",
+        "order": "o2",
+        "occurred": "1970-01-01T00:00:28.000Z"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "p2"
+      }
+    ]
+  },
+  "when": {
+    "action": "referral.firstRecharge"
+  },
+  "then": {
+    "results": [
+      "PACKAGE",
+      "ORDER:o",
+      "ORDER:o2",
+      "UNINVITED",
+      "BOUND",
+      "ACCEPTED:true",
+      "QUALIFIED|p|1970-01-01T00:00:10Z|CNY|10000|2|referral.first-recharge|INVITER:p|reward-a|INVITEE:p|reward-b",
+      "MATCHED",
+      "REFUNDED",
+      "QUALIFIED|p|1970-01-01T00:00:10Z|CNY|10000|2|referral.first-recharge|INVITER:p|reward-a|INVITEE:p|reward-b",
+      "ACCEPTED:false",
+      "NOT_FIRST"
+    ]
+  }
+}
