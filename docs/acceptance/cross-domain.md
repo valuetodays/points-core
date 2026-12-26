@@ -42,3 +42,6 @@
 [RED Push #501](https://github.com/valuetodays/points-core/actions/runs/51931663438)：913 项，原 911 通过，2 新 JSON 预期缺 raceCrossClaims/faultCrossReversal 动作（0失败、2错误、0跳过，49.440s）。
 
 [实施记录](../experiments/CROSS-02.md)；最终 GREEN、合并和 Main CI 证据见 [PR #84](https://github.com/valuetodays/points-core/pull/84)。
+
+
+最终 [GREEN Push #503](https://github.com/valuetodays/points-core/actions/runs/51932012144) / [PR #504](https://github.com/valuetodays/points-core/actions/runs/51932017504) / [Main #505](https://github.com/valuetodays/points-core/actions/runs/51932207494)：913/913、0 失败/错误/跳过（45.991s / 44.050s / 50.491s），main `e74f0d3ab661be8c275bdd21bb98cc9f99522808`。首期四领域功能验收通过，非生产发布。

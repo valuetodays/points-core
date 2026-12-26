@@ -1,43 +1,69 @@
 # points-core
-通用积分领域核心库及跨语言业务规范参考实现
 
-Java 25 / Maven / SQLite。目标是让充值、营销、邀请、会员、组织等外部业务通过稳定契约接入，而不是让核心域依赖具体应用。
+[简体中文](README.zh-CN.md) | English
 
-## 研发方式
+A business-oriented points ledger and cross-language behavioral specification, with a Java 25 / Maven / SQLite reference implementation.
 
-DDD + BDD + TDD；业务规范与语言无关的 JSON 场景先行，领域层不依赖 JDBC 或 Web 框架。
-当前 EXP-00～09 已完成，V0.1 为积分核心域功能验收里程碑（非生产发布）。正式开户、资产生命周期、八类积分交易、查询与对账已具备；外部领域独立实现。营销活动域 MKT-00～07 亦已通过功能验收。当前 Maven 版本仍为开发快照。
+This repository explores how independent business domains can use a common points engine without adding business-specific branches to the core ledger. The initial functional acceptance covers **Core, Marketing, Recharge and Referral**. It is not a payment gateway, a production service or a published/stable SDK.
 
-## 研发路线
+## Features
 
-1. 积分核心域 CORE（EXP-00～09）：已完成。
-2. 营销活动域 MKT（MKT-00～07）：已完成。
-3. 充值域 RECHARGE（RCH）：DEC-58～67 已确认，RCH-00～06 已实现及完成首期功能验收（非生产发布）。
-4. 邀请推广域 REFERRAL：[REF-00 规划](docs/experiments/REF-00.md)，[DEC-68～77](docs/decisions/0012-referral-proposal.md) 已确认，[REF-01A/B 注册事实及直接关系](docs/experiments/REF-01.md) 已实现，[REF-01B 验收](docs/acceptance/referral-ref-01b.md)，[REF-02A 注册资格](docs/experiments/REF-02.md) 已实现，[验收](docs/acceptance/referral-ref-02a.md)，[REF-02B 真实首充资格](docs/acceptance/referral-ref-02b.md) 已实现，[REF-02 整体资格验收](docs/acceptance/referral-ref-02.md)，[REF-03A 可信营销受理](docs/acceptance/referral-ref-03a.md)，[REF-03B 真实活动及履约](docs/acceptance/referral-ref-03b.md)，[REF-03 双角色营销联动整体验收](docs/acceptance/referral-ref-03.md)，[REF-04A 首充退款持久屏障](docs/acceptance/referral-ref-04a.md)，[REF-04 首充原奖励纠错及整体验收](docs/acceptance/referral-ref-04.md)，[REF-05A 单笔只读追溯](docs/acceptance/referral-ref-05a.md)，[REF-05 邀请推广域首期整体验收](docs/acceptance/referral-ref-05.md) 已完成（非生产发布）。
-5. 跨领域综合业务场景验收：[CROSS-01 同账户综合场景](docs/acceptance/cross-domain-01.md)，[CROSS-02 竞态及恢复](docs/experiments/CROSS-02.md)，[首期四领域整体验收](docs/acceptance/cross-domain.md)。
+| Domain | Implemented and tested |
+| --- | --- |
+| Core | Explicit accounts, precise fixed-unit balances, independent asset batches, validity and usage scopes, consumption, reservation, settlement/release, consumption refunds, grant revocation, expiry registration, history and ledger audit |
+| Marketing | Versioned campaigns, trusted events, eligibility, fixed/proportional rewards, frequency and budget controls, independent fulfillment, correction and audit |
+| Recharge | Package and order snapshots, trusted payment facts, permanent purchased points, independent marketing rewards, full external refund facts and original-batch correction |
+| Referral | Direct invite relationships, registration and first-recharge eligibility, separate inviter/invitee rewards, first-recharge refund correction and traceability |
 
-[充值域范围与实施计划](docs/experiments/RCH-00.md) · [已确认 DEC-58～67](docs/decisions/0011-recharge.md) · [RCH-01 验收](docs/acceptance/recharge-rch-01.md) · [RCH-02 验收](docs/acceptance/recharge-rch-02.md) · [RCH-03 验收](docs/acceptance/recharge-rch-03.md) · [RCH-04 验收](docs/acceptance/recharge-rch-04.md) · [RCH-05A 验收](docs/acceptance/recharge-rch-05a.md) · [RCH-05B 验收](docs/acceptance/recharge-rch-05b.md) · [RCH-05C 验收](docs/acceptance/recharge-rch-05c.md) · [RCH-06 整体验收](docs/acceptance/recharge-rch-06.md)。充值域只验证购买积分及其业务链路，不建设支付网关或货币账户。
+See the [complete feature inventory and boundaries](docs/features.md) and [four-domain functional acceptance](docs/acceptance/cross-domain.md) (Chinese).
 
-- [研发进度](PROGRESS.md)
-- [协作与研发纪律](AGENTS.md)
-- [V0.1 阶段性验收](docs/acceptance/core-v0.1.md)
-- [营销 MKT-00～07 功能验收](docs/acceptance/marketing-mkt-07.md)
-- [外部业务接入指南](docs/design/core-integration-v0.1.md)
-- [领域设计草案](docs/design/core-domain-v0.1.md)
-- [决策记录](docs/decisions/0001-baseline.md)
-- [场景契约](docs/design/scenario-contract.md)
-- [实验计划](docs/experiments/EXP-00.md)
+## Quick start
 
-## 执行
-
-需要 JDK 25、Maven 3.9.x 或兼容的后续版本。
+Prerequisites: JDK 25, Maven 3.9.x or compatible later version, Git.
 
 ```bash
-mvn -B clean verify
+git clone https://github.com/valuetodays/points-core.git
+cd points-core
+mvn -B -ntp clean verify
 ```
 
-测试报告位于 `target/surefire-reports/`。GitHub Actions 保存测试报告；实验始终记录开始、结束及耗时。
+The project uses separate SQLite databases in integration tests. The test suite creates temporary fixtures; it does not require a running payment provider, database server or application server. Surefire reports are in `target/surefire-reports/`.
 
-## EXP-01
+To run the existing external-business examples or JSON scenario suite separately:
 
-基础领域模型：[已确认的决策](docs/decisions/0002-foundation.md) · [实验及范围](docs/experiments/EXP-01.md)。
+```bash
+mvn -B -ntp -Dtest=ExternalBusinessContractTest test
+mvn -B -ntp -Dtest=ScenarioRunnerTest test
+```
+
+For how to create an account, issue points, consume them, recover an original receipt and compose four independent domains, see the [developer integration guide](docs/developer-guide.md).
+
+## Architecture
+
+- `src/main/java/io/github/valuetodays/points/`: core domain, application services and infrastructure; separate `marketing`, `recharge` and `referral` packages in one Maven project.
+- `src/test/java/`: domain, integration, fault-injection and concurrency tests.
+- `scenarios/`: independently specified JSON business scenarios executed by the Java test runner.
+- `docs/`: decisions, designs, experiments, acceptance evidence and developer documentation.
+
+Business adapters own authentication, trusted facts, eligibility, payment and recovery orchestration. The core owns precision, asset allocation, account gates, idempotency and ledger consistency. A successful external monetary refund and subsequent points reversal are separate facts; insufficient original points cannot be collected from other batches or accounts automatically.
+
+## Project status
+
+The initial functional acceptance (DEC-01–77) includes 913 passing tests, zero failures/errors/skips at [Main CI #505](https://github.com/valuetodays/points-core/actions/runs/51932207494) on commit `e74f0d3ab661be8c275bdd21bb98cc9f99522808`. The Maven version is `0.0.1-SNAPSHOT`. This is a historical tested baseline, not a live badge or a release.
+
+No actual payment/refund execution, withdrawable money, freely transferable points, debt, cross-database atomic transactions, reliable event delivery or production scheduling is provided. Membership, organization accounts and usage billing are demonstrated through core contract fixtures, not delivered as independent business modules.
+
+## Documentation
+
+- [Developer integration guide](docs/developer-guide.md) · [Chinese guide](docs/developer-guide.zh-CN.md)
+- [Feature inventory](docs/features.md) (Chinese)
+- [Core acceptance](docs/acceptance/core-v0.1.md) · [Marketing acceptance](docs/acceptance/marketing-mkt-07.md) · [Recharge acceptance](docs/acceptance/recharge-rch-06.md) · [Referral acceptance](docs/acceptance/referral-ref-05.md)
+- [Cross-domain acceptance](docs/acceptance/cross-domain.md)
+- [Scenario contract](docs/design/scenario-contract.md) · [Core integration contract](docs/design/core-integration-v0.1.md)
+- [Decision baseline](docs/decisions/0001-baseline.md) · [Development progress](PROGRESS.md) · [Repository guidelines](AGENTS.md)
+
+Most normative design and acceptance documents are currently written in Chinese.
+
+## Development
+
+DDD + BDD + TDD. Start with an agreed business scenario and a failing test; implement the smallest behavior and run the full regression suite. Do not use floating-point quantities or change the core for a specific business source. Keep scenario IDs, original receipts and CI evidence traceable. Read [AGENTS.md](AGENTS.md) before changing behavior.

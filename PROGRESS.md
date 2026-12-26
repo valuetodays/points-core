@@ -346,3 +346,10 @@ MKT-07 已完成：PR #55 合并 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`
 基线 PR #83/main `a4b49192a1ee6d3fdd3526af1f3cc34a3d3a1dcc`，[Main #499](https://github.com/valuetodays/points-core/actions/runs/51930675548) 911/911、零失败/错误/跳过。新增两个独立 JSON、测试夹具，不改生产代码和 DEC。三真实旧领取线程、退款空查 WAIT_EXECUTION、未领取角色可证未发、新领取阻断、真实迟到核心授予及业务写回异常；三原撤销真实提交后各业务库回写故障，两域独立只读对账与显式原回执恢复，独立账本及历史余额，注册原批次保留。汇总 CORE/MKT/RCH/REF 原验收矩阵及 CROSS-01/02；非生产发布，不扩大范围。[实施](docs/experiments/CROSS-02.md)、[首期整体验收](docs/acceptance/cross-domain.md)、[PR #84](https://github.com/valuetodays/points-core/pull/84) 最终 CI 证据。
 
 [RED Push #501](https://github.com/valuetodays/points-core/actions/runs/51931663438)：913 项，原 911 通过，2 新 JSON 预期缺 raceCrossClaims/faultCrossReversal 动作（0失败、2错误、0跳过，49.440s）。
+
+
+最终 [GREEN Push #503](https://github.com/valuetodays/points-core/actions/runs/51932012144) / [PR #504](https://github.com/valuetodays/points-core/actions/runs/51932017504) / [Main #505](https://github.com/valuetodays/points-core/actions/runs/51932207494)：913/913、0 失败/错误/跳过（45.991s / 44.050s / 50.491s），main `e74f0d3ab661be8c275bdd21bb98cc9f99522808`。首期四领域功能验收通过，非生产发布。
+
+## DOC-01 — 首期工程文档收尾
+
+基线 PR #84/main `e74f0d3ab661be8c275bdd21bb98cc9f99522808`、Main #505 913/913。整理 [功能清单](docs/features.md)、[中文开发者接入指南](docs/developer-guide.zh-CN.md)、[英文开发者接入指南](docs/developer-guide.md)、[英文 README](README.md) 与 [中文 README](README.zh-CN.md)；保留各原 DEC/阶段矩阵，更新旧核心指南的充值规划状态及综合验收 CI 实证。只改文档，无业务/生产代码、测试、pom 或工作流变动；不执行真实 LinkBox 接入/正式发布，未指定开源许可证（需所有者决定）。全量 CI 及合并证据见本阶段 PR。
