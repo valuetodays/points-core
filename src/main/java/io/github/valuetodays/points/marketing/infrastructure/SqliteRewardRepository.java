@@ -199,7 +199,8 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
                     }
                 }
             }
-            var result=new FactAudit(original==null?null:original.event(),frozen,factFenced(c,fact),campaigns);
+            var decisions=frozen?SqliteQualificationRepository.read(c,fact):List.<QualificationDecision>of();
+            var result=new FactAudit(original==null?null:original.event(),frozen,factFenced(c,fact),campaigns,decisions);
             transaction.execute("COMMIT");
             return result;
         } catch (SQLException ex) {

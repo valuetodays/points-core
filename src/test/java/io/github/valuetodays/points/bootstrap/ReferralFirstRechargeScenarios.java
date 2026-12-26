@@ -176,6 +176,19 @@ final class ReferralFirstRechargeScenarios {
                                 id,action,revision,new SourceRef("test","fixture",id),"scenario"));
                         yield "ACCOUNT:"+receipt.after()+":"+receipt.revision();
                     }
+                    case "auditReferralPayment","auditReferralRegistration" -> {
+                        var payment=op.equals("auditReferralPayment");
+                        var key=payment?"payment":"registration";
+                        fields(step,"op","at",key);
+                        var service=new ReferralRewardAudit(ref,rch,new SqliteRewardRepository(marketingDb,clock),new GrantService(core,clock));
+                        var id=string(step.get(key));
+                        if (payment) {
+                            var report=service.payment(id);
+                            yield "AUDIT|"+report.status()+"|"+report.refundResponsibilitySettled()+"|"+auditRoles(report.roles());
+                        }
+                        var report=service.registration(id);
+                        yield "AUDIT|"+report.status()+"|"+auditRoles(report.roles());
+                    }
                     case "rewardStatus" -> {
                         fields(step,"op","at","trigger","role","id","campaign");
                         var schema=schema(string(step.get("trigger")));
@@ -253,6 +266,11 @@ final class ReferralFirstRechargeScenarios {
         var expected=new ArrayList<String>();
         scenario.then().get("results").forEach(n->expected.add(string(n)));
         assertEquals(expected,actual,scenario.id());
+    }
+    private static String auditRoles(List<ReferralRewardAudit.RoleReport> roles) {
+        return String.join("|",roles.stream().map(role->role.role()+":"+role.intake()+":"+role.status()+":"+
+                String.join(",",role.campaigns().stream().map(c->c.campaignId()+":"+
+                        (c.remaining()==null?"-":c.remaining().units())+":"+c.responsibilitySettled()).toList())).toList());
     }
     private static long integer(com.fasterxml.jackson.databind.JsonNode node) {
         if (!node.isIntegralNumber() || !node.canConvertToLong()) {

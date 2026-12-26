@@ -87,8 +87,7 @@ public final class ReferralMarketingBridge {
                 .orElseThrow(()->new ReferralException("REFERRAL_QUALIFICATION_REQUIRED"));
         var f=role==Role.INVITER?q.inviterFact():q.inviteeFact();
         var scale=verifyAccount(accounts,f.beneficiary());
-        var attributes=attributes(role,id,f.beneficiary(),scale);
-        return envelope(REGISTRATION_SCHEMA,f.factId(),id,f.occurredAt(),f.beneficiary(),scale,attributes);
+        return new Envelope(expectedRegistration(q,role),scale);
     }
 
     private static Envelope firstRechargeEvent(RegistrationRepository referral,RechargeRepository recharge,
@@ -102,6 +101,20 @@ public final class ReferralMarketingBridge {
         if (recharge.read(tx->tx.hasMatchedRefund(id))) {
             throw new ReferralException("REFERRAL_PAYMENT_REFUNDED");
         }
+        return new Envelope(expectedFirstRecharge(q,role),scale);
+    }
+
+    // Pure historical envelope construction: audit never invokes live authorization or verifies current account state.
+    static EventSubmission expectedRegistration(RegistrationQualification q,Role role) {
+        var f=role==Role.INVITER?q.inviterFact():q.inviteeFact();
+        var scale=f.beneficiary().pointScale();
+        return envelope(REGISTRATION_SCHEMA,f.factId(),q.registrationId(),f.occurredAt(),f.beneficiary(),scale,
+                attributes(role,q.registrationId(),f.beneficiary(),scale)).submission();
+    }
+
+    static EventSubmission expectedFirstRecharge(FirstRechargeQualification q,Role role) {
+        var f=role==Role.INVITER?q.inviterFact():q.inviteeFact();
+        var scale=f.beneficiary().pointScale();
         var attributes=attributes(role,q.relation().registrationId(),f.beneficiary(),scale);
         var amount=f.payment().amount();
         attributes.put("paid",amount.units());
@@ -109,7 +122,7 @@ public final class ReferralMarketingBridge {
         attributes.put("scale",(long)amount.scale());
         attributes.put("first",true);
         // A read check only: the later refund/fulfillment fence is not provided by this bridge.
-        return envelope(FIRST_RECHARGE_SCHEMA,f.factId(),id,f.occurredAt(),f.beneficiary(),scale,attributes);
+        return envelope(FIRST_RECHARGE_SCHEMA,f.factId(),f.payment().paymentId(),f.occurredAt(),f.beneficiary(),scale,attributes).submission();
     }
 
     private static int verifyAccount(AccountService accounts,RegistrationFact beneficiary) {
