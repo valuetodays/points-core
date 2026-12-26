@@ -71,6 +71,46 @@ class RechargeRefundIntegrationTest {
         assertEquals(new Quantity(0,0),f.core(52).balance("a"));
     }
 
+    @Test void factFenceBlocksAllSelectedCampaignsAndNotOtherPayments() {
+        var f=fixture();
+        f.campaign("bonus",false,1000,3600);
+        f.campaign("other",false,1000,3600);
+        f.paid();
+        assertEquals(2,f.marketing("p1",30).selections().size());
+        refund(f,"rmsg",fact("r1","p1",PRICE));
+        var repo=new SqliteRewardRepository(f.marketingDb,f.clock(41));
+        var original=new BusinessEvent.FactIdentity("payments","p1");
+        for (var campaign:java.util.List.of("bonus","other")) {
+            assertEquals("REWARD_CORRECTED",assertThrows(EventException.class,
+                    ()->repo.begin(original,campaign)).code());
+        }
+        f.order("o2","a",OWNER);
+        f.pay("p2","m2","o2",11,42,PRICE);
+        assertEquals(2,f.marketing("p2",43).selections().size());
+        assertEquals(new Quantity(0,0),f.core(43).balance("a"));
+    }
+
+    @Test void alreadyValidatedEventCannotCreatePositivePlanAfterFence() {
+        var f=fixture();
+        f.campaign(true,1000,3600);
+        f.paid();
+        var schema=RechargeMarketingBridge.SCHEMA;
+        var submission=new io.github.valuetodays.points.marketing.domain.EventSubmission(
+                "recharge:v1:p1","payments","p1","payment.confirmed",1,T.plusSeconds(10),
+                "o1","4:user1:u","a",java.util.Map.of("paid",10000L,"currency","CNY","scale",2L,"first",true));
+        var validator=new io.github.valuetodays.points.marketing.application.BusinessEventValidator(
+                RechargeMarketingBridge.authorization(f.recharge()),f.clock(30),java.util.List.of(schema));
+        // Model the precise gap between successful authorization and actual intake.
+        var validated=validator.validate(RechargeMarketingBridge.SOURCE,submission);
+        refund(f,"rmsg",fact("r1","p1",PRICE));
+        var repo=new SqliteRewardRepository(f.marketingDb,f.clock(41));
+        var result=repo.receive(validated,schema,0);
+        assertEquals(io.github.valuetodays.points.marketing.application.RewardIntakeResult.State.FAILED_FINAL,
+                result.selections().getFirst().state());
+        assertEquals("REWARD_CORRECTED",assertThrows(EventException.class,()->f.gift("p1",42,false)).code());
+        assertEquals(new Quantity(0,0),f.core(42).balance("a"));
+    }
+
     @Test void existingMarketingPlanAndPurchaseCannotStartAfterRefund() {
         var f=fixture();
         f.campaign(true,1000,3600);

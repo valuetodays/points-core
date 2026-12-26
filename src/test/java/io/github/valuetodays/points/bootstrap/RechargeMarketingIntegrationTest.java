@@ -63,17 +63,20 @@ class RechargeMarketingIntegrationTest {
             pay("p1","m1","o1",10,20,PRICE);
         }
         void campaign(boolean firstOnly,long budget,long end) {
+            campaign("bonus",firstOnly,budget,end);
+        }
+        void campaign(String id,boolean firstOnly,long budget,long end) {
             var schema=RechargeMarketingBridge.SCHEMA;
             var binding=RechargeMarketingBridge.BINDING;
             var admin=new PersistentCampaignAdministration(new SqliteCampaignRepository(marketingDb),(s,i,a)->"ops".equals(s),
                     clock(0),Set.of(schema.eventType()),List.of(schema),List.of(binding));
-            var settings=new RewardSettings("gift",new SourceRef("marketing","campaign","bonus"),UsageScope.ANY,
+            var settings=new RewardSettings("gift",new SourceRef("marketing","campaign",id),UsageScope.ANY,
                     null,Duration.ofDays(30),null,0);
             var config=new CampaignConfig(schema.eventType(),null,0,T,T.plusSeconds(end),firstOnly?schema:null,
                     firstOnly?new Condition.Comparison("first",Condition.Operator.EQ,List.of(true)):null,List.of(),
                     new RewardPolicy.Proportional("CNY",2,0,2,1,0,null),binding,settings,budget);
-            admin.createDraft("bonus",config,"ops","draft");
-            admin.publish("bonus",1,"ops","publish");
+            admin.createDraft(id,config,"ops","draft");
+            admin.publish(id,1,"ops","publish");
         }
         PersistentRewardIntake intake(long at,boolean allowed) {
             var repo=recharge();
