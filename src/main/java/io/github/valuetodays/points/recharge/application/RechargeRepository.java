@@ -42,5 +42,12 @@ public interface RechargeRepository {
         void insertPurchase(PurchaseWork work);
         void markPurchaseUnknown(String paymentId);
         void completePurchase(String paymentId,String grantId,String batchId);
+        void trackPurchase(String paymentId);
+        void startPurchaseAttempt(String paymentId,String attemptId);
+        void endPurchaseAttempt(String paymentId,String attemptId);
+        boolean purchaseTracked(String paymentId);
+        boolean purchaseActive(String paymentId);
+        Optional<PurchaseReversal> purchaseReversal(String refundId);
+        void savePurchaseReversal(PurchaseReversal result);
     }
 }

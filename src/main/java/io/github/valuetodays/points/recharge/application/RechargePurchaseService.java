@@ -4,6 +4,7 @@ import io.github.valuetodays.points.application.GrantReceipt;
 import io.github.valuetodays.points.application.GrantService;
 import io.github.valuetodays.points.recharge.domain.RechargeException;
 import java.util.Objects;
+import java.util.UUID;
 
 /** Internal fulfillment worker: accepts only a persisted payment identity, never a caller-built grant. */
 public final class RechargePurchaseService {
@@ -19,7 +20,7 @@ public final class RechargePurchaseService {
         return repository.read(tx -> required(tx,paymentId));
     }
 
-    private record Claim(PurchaseWork work,boolean fenced) {}
+    private record Claim(PurchaseWork work,boolean fenced,String attemptId) {}
 
     // Commit UNKNOWN before crossing the independent core transaction boundary.
     PurchaseWork begin(String paymentId) {
@@ -34,18 +35,38 @@ public final class RechargePurchaseService {
         return repository.write(tx -> {
             var work=required(tx,paymentId);
             if (tx.hasMatchedRefund(paymentId)) {
-                return new Claim(work,true);
+                return new Claim(work,true,null);
+            }
+            if (work.state()==PurchaseWork.State.SUCCEEDED) {
+                return new Claim(work,false,null);
             }
             if (work.state()==PurchaseWork.State.PENDING) {
+                tx.trackPurchase(paymentId);
                 tx.markPurchaseUnknown(paymentId);
-                return new Claim(required(tx,paymentId),false);
+                work=required(tx,paymentId);
             }
-            return new Claim(work,false);
+            // Legacy UNKNOWN without a tracked origin is deliberately not upgraded.
+            String attempt=UUID.randomUUID().toString();
+            tx.startPurchaseAttempt(paymentId,attempt);
+            return new Claim(work,false,attempt);
         });
     }
 
     public GrantReceipt fulfill(String paymentId) {
         var claim=claim(paymentId);
+        try {
+            return execute(paymentId,claim);
+        } finally {
+            if (claim.attemptId()!=null) {
+                repository.write(tx->{
+                    tx.endPurchaseAttempt(paymentId,claim.attemptId());
+                    return null;
+                });
+            }
+        }
+    }
+
+    private GrantReceipt execute(String paymentId,Claim claim) {
         var work=claim.work();
         var request=work.request();
         var found=core.findGrant(request.caller(),request.requestId());

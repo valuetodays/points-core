@@ -4,6 +4,8 @@ import io.github.valuetodays.points.domain.OwnerRef;
 import io.github.valuetodays.points.domain.Quantity;
 import io.github.valuetodays.points.recharge.application.RechargeRepository;
 import io.github.valuetodays.points.recharge.application.PurchaseWork;
+import io.github.valuetodays.points.recharge.application.PurchaseReversal;
+import io.github.valuetodays.points.application.Correction;
 import io.github.valuetodays.points.recharge.domain.*;
 import java.nio.file.Path;
 import java.sql.*;
@@ -122,6 +124,33 @@ public final class SqliteRechargeRepository implements RechargeRepository {
                         grant_id TEXT, batch_id TEXT,
                         CHECK((state='SUCCEEDED' AND grant_id IS NOT NULL AND batch_id IS NOT NULL)
                               OR (state!='SUCCEEDED' AND grant_id IS NULL AND batch_id IS NULL))
+                    ) STRICT
+                    """);
+                st.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS recharge_purchase_tracking (
+                        payment_id TEXT PRIMARY KEY NOT NULL REFERENCES recharge_purchase(payment_id)
+                    ) STRICT
+                    """);
+                st.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS recharge_purchase_attempt (
+                        payment_id TEXT NOT NULL REFERENCES recharge_purchase(payment_id),
+                        attempt_id TEXT NOT NULL, PRIMARY KEY(payment_id,attempt_id)
+                    ) STRICT
+                    """);
+                st.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS recharge_purchase_reversal (
+                        refund_id TEXT PRIMARY KEY NOT NULL REFERENCES recharge_refund(refund_id),
+                        payment_id TEXT NOT NULL UNIQUE REFERENCES recharge_purchase(payment_id),
+                        state TEXT NOT NULL CHECK(state IN ('WAIT_EXECUTION','NOT_GRANTED','WAIT_COORDINATION','REVOKED')),
+                        receipt_id TEXT UNIQUE, batch_id TEXT,
+                        available INTEGER, pending INTEGER, frozen INTEGER, consumed INTEGER, expired INTEGER, revoked INTEGER,
+                        CHECK((state='REVOKED')=(receipt_id IS NOT NULL)),
+                        CHECK((state='WAIT_COORDINATION')=(batch_id IS NOT NULL)),
+                        CHECK((state='WAIT_COORDINATION' AND available>=0 AND pending>=0 AND frozen>=0 AND consumed>=0
+                         AND expired>=0 AND revoked>=0 AND available IS NOT NULL AND pending IS NOT NULL AND frozen IS NOT NULL
+                         AND consumed IS NOT NULL AND expired IS NOT NULL AND revoked IS NOT NULL)
+                         OR (state!='WAIT_COORDINATION' AND available IS NULL AND pending IS NULL AND frozen IS NULL AND consumed IS NULL
+                         AND expired IS NULL AND revoked IS NULL))
                     ) STRICT
                     """);
                 if (newPurchaseTable) {
@@ -438,6 +467,70 @@ public final class SqliteRechargeRepository implements RechargeRepository {
         @Override
         public void markPurchaseUnknown(String paymentId) {
             mutate("UPDATE recharge_purchase SET state='UNKNOWN' WHERE payment_id=? AND state='PENDING'",paymentId);
+        }
+
+        @Override
+        public void trackPurchase(String paymentId) {
+            mutate("INSERT INTO recharge_purchase_tracking(payment_id) VALUES(?)",paymentId);
+        }
+
+        @Override
+        public void startPurchaseAttempt(String paymentId,String attemptId) {
+            mutate("INSERT INTO recharge_purchase_attempt(payment_id,attempt_id) VALUES(?,?)",paymentId,attemptId);
+        }
+
+        @Override
+        public void endPurchaseAttempt(String paymentId,String attemptId) {
+            mutate("DELETE FROM recharge_purchase_attempt WHERE payment_id=? AND attempt_id=?",paymentId,attemptId);
+        }
+
+        @Override
+        public boolean purchaseTracked(String paymentId) {
+            return query("SELECT 1 FROM recharge_purchase_tracking WHERE payment_id=?",row->true,paymentId).isPresent();
+        }
+
+        @Override
+        public boolean purchaseActive(String paymentId) {
+            return query("SELECT 1 FROM recharge_purchase_attempt WHERE payment_id=? LIMIT 1",row->true,paymentId).isPresent();
+        }
+
+        @Override
+        public Optional<PurchaseReversal> purchaseReversal(String refundId) {
+            return query("""
+                    SELECT r.*,p.point_units,p.point_scale FROM recharge_purchase_reversal r
+                    JOIN recharge_purchase p ON r.payment_id=p.payment_id WHERE r.refund_id=?
+                    """,row->{
+                var requested=points(row);
+                String batch=row.getString("batch_id");
+                Correction.Shortfall shortage=null;
+                if (batch!=null) {
+                    int scale=requested.scale();
+                    var current=new Correction.Revocable(batch,new Quantity(row.getLong("available"),scale),
+                            new Quantity(row.getLong("pending"),scale),new Quantity(row.getLong("frozen"),scale),
+                            new Quantity(row.getLong("consumed"),scale),new Quantity(row.getLong("expired"),scale),
+                            new Quantity(row.getLong("revoked"),scale));
+                    shortage=new Correction.Shortfall(batch,requested,current);
+                }
+                return new PurchaseReversal(row.getString("refund_id"),row.getString("payment_id"),requested,
+                        PurchaseReversal.State.valueOf(row.getString("state")),row.getString("receipt_id"),shortage);
+            },refundId);
+        }
+
+        @Override
+        public void savePurchaseReversal(PurchaseReversal result) {
+            var shortage=result.shortfall();
+            var current=shortage==null?null:shortage.current();
+            mutate("""
+                INSERT INTO recharge_purchase_reversal(refund_id,payment_id,state,receipt_id,batch_id,
+                    available,pending,frozen,consumed,expired,revoked) VALUES(?,?,?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(refund_id) DO UPDATE SET state=excluded.state,receipt_id=excluded.receipt_id,
+                    batch_id=excluded.batch_id,available=excluded.available,pending=excluded.pending,frozen=excluded.frozen,
+                    consumed=excluded.consumed,expired=excluded.expired,revoked=excluded.revoked
+                """,result.refundId(),result.paymentId(),result.state().name(),result.receiptId(),
+                    current==null?null:current.batchId(),
+                    current==null?null:current.available().units(),current==null?null:current.pending().units(),
+                    current==null?null:current.frozen().units(),current==null?null:current.consumed().units(),
+                    current==null?null:current.expired().units(),current==null?null:current.revoked().units());
         }
 
         @Override

@@ -76,7 +76,7 @@ public final class RechargeMarketingBridge {
     }
 
     /** Marketing beneficiary IDs are opaque; preserve both owner components without collisions. */
-    private static String beneficiaryKey(OwnerRef owner) {
+    static String beneficiaryKey(OwnerRef owner) {
         return owner.type().length()+":"+owner.type()+owner.id().length()+":"+owner.id();
     }
 }
