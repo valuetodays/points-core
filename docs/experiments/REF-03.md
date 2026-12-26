@@ -1,0 +1,19 @@
+# REF-03：可信双角色营销联动
+
+依据 [DEC-68～77](../decisions/0012-referral-proposal.md) 与 [REF-00](REF-00.md)。基线 [PR #75](https://github.com/valuetodays/points-core/pull/75) 合并 main `d947f9e16350fcce1d15a24c5361ed5f144c25f7`，Main CI #437 实测 846/846，零失败、错误及跳过。
+
+| 批次 | 实施范围 |
+|---|---|
+| REF-03A | 原注册/首充资格读取、各角色真实原账户归属及精度、可信 schema/事实/受理、重放及匹配退款后新受理拒绝 |
+| REF-03B | 真实营销活动选择、固定及首充实付比例、原计划/时间窗口、预算/次数、核心真实独立到账 |
+| REF-03C | 两角色独立失败和恢复、跨库故障/并发及阶段验收 |
+
+## REF-03A
+
+仅 referral 新增桥接。两个独立 schema，版本 1；认证 source 固定 referral。factDomain 分别 referral.registration 与 referral.first-recharge，factId 为角色名（INVITER/INVITEE）+ 冒号 + 原受邀 registrationId 或 paymentId（原 ID 不拆分、不归一化）；messageId 为 referral:v1:factDomain:factId。subjectId 为原注册或付款 ID；beneficiaryId 使用 owner type 和 ID 的长度前缀无碰撞编码，与充值桥一致。原注册发生或付款发生时间不变。共同属性 role、registrationId、beneficiaryRegistrationId、pointScale；首充另有 paid（原实付 long 最小单位）、currency、scale（币种精度）、first=true，使用明确 FIRST_RECHARGE_BINDING，注册无支付绑定。上述是 DEC 已确认语义的实现命名，不是新业务决策。
+
+桥接仅接受已持久化的原资格，不隐式 qualify/resolve。真实 AccountService 验证角色的原 accountId、composite owner、pointScale；未开户/归属或单位不符只影响该角色，无自动开户/换账户；受限/关闭身份可受理，后续履约由核心规则负责。受理入口用经过验证的真实账户 scale；营销属于可信内部调用，不向不可信外部直接暴露 source/scale。授权重新从各权威库重建完整 envelope 并比较，不凭 caller 声称、角色或金额授权。匹配退款后首充桥接及授权拒绝新受理；原注册独立。
+
+本批未创建活动或履约/撤销，仅验证真实营销受理和幂等，无活动是合法结果。退款读取与营销持久受理之间仍有跨库窗口；**读检查不是持久化 fence**，不证明空回执等于未发。REF-04 负责真实屏障及原批次纠错。无 core/recharge/marketing 生产代码修改，无新增 DEC。
+
+RED [#440](https://github.com/valuetodays/points-core/actions/runs/51912552161) 预期缺 ReferralMarketingBridge，testCompile 失败。8 Java + 2 独立四库 JSON；最终 GREEN、合并及 Main CI 证据见 [PR #76](https://github.com/valuetodays/points-core/pull/76)。

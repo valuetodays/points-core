@@ -121,6 +121,7 @@ class ReferralMarketingBridgeTest {
         assertEquals(10000L,a.attributes().get("paid"));
         assertEquals("CNY",a.attributes().get("currency"));assertEquals(2L,a.attributes().get("scale"));
         assertEquals(true,a.attributes().get("first"));
+        assertEquals(new PaidAmount("CNY",2,10000),ReferralMarketingBridge.FIRST_RECHARGE_BINDING.extract(a,ReferralMarketingBridge.FIRST_RECHARGE_SCHEMA));
         assertNotEquals(a.fact(),event(bridge(45).receiveRegistration("b",INVITER)).fact());
         assertEquals(a,event(bridge(50).receiveFirstRecharge("b",INVITER)));
         assertEquals(new Quantity(0,0),core().balance("purchase-b"));
