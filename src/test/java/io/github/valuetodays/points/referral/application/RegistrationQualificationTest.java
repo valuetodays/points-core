@@ -137,6 +137,23 @@ class RegistrationQualificationTest {
             assertEquals(1,rows.getInt(1));
         }
     }
+    @Test void explicitResolutionRacesQualificationWithoutPrematurePositive() throws Exception {
+        confirm(fact("b",B,A,5));confirm(fact("a",A,null,10));
+        var registration=registrations();var qualification=qualifications();
+        var gate=new CountDownLatch(1);
+        try(var pool=Executors.newFixedThreadPool(2)) {
+            var one=pool.submit(()->{gate.await();return registration.resolve("b");});
+            var two=pool.submit(()->{gate.await();return qualification.qualify("b");});
+            gate.countDown();
+            assertEquals(RegistrationReceipt.Outcome.BOUND,one.get(20,TimeUnit.SECONDS).outcome());
+            var observed=two.get(20,TimeUnit.SECONDS);
+            var stable=qualifications().qualify("b").orElseThrow();
+            if (observed.isPresent()) {
+                assertEquals(stable,observed.orElseThrow());
+            }
+            assertEquals(stable,qualifications().find("b").orElseThrow());
+        }
+    }
     @Test void upgradeExistingReferralDatabasePreservesRegistrationAndProof() throws Exception {
         confirm(fact("a",A,null,10));var receipt=confirm(fact("b",B,A,5));
         sql("DROP TABLE referral_registration_qualification");

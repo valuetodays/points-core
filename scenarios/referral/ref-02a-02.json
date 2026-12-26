@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "REF-02A-02",
+  "description": "Waiting relationship is not a positive qualification until explicit resolution",
+  "given": {
+    "steps": [
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:10.000Z",
+        "source": "trusted",
+        "message": "m-b",
+        "fact": {
+          "registrationId": "b",
+          "ownerType": "user",
+          "ownerId": "b",
+          "account": "account-b",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:05.000Z",
+          "inviterType": "user",
+          "inviterId": "a"
+        }
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:11.000Z",
+        "registration": "b"
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:12.000Z",
+        "source": "trusted",
+        "message": "m-a",
+        "fact": {
+          "registrationId": "a",
+          "ownerType": "user",
+          "ownerId": "a",
+          "account": "account-a",
+          "scale": 3,
+          "occurredAt": "1970-01-01T00:00:01.000Z",
+          "inviterType": null,
+          "inviterId": null
+        }
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:13.000Z",
+        "registration": "b"
+      },
+      {
+        "op": "resolve",
+        "at": "1970-01-01T00:00:14.000Z",
+        "registration": "b"
+      },
+      {
+        "op": "findQualification",
+        "at": "1970-01-01T00:00:15.000Z",
+        "registration": "b"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:16.000Z",
+        "registration": "b"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:17.000Z",
+        "registration": "b"
+      }
+    ]
+  },
+  "when": {
+    "action": "referral.persistedRegistration"
+  },
+  "then": {
+    "results": [
+      "WAIT_INVITER:b:-:10",
+      "NO_QUALIFICATION",
+      "UNINVITED:a:-:12",
+      "NO_QUALIFICATION",
+      "BOUND:b:a:10",
+      "NO_QUALIFICATION",
+      "QUALIFIED|b|referral.registration|INVITER:b|a|user|a|account-a|3|1970-01-01T00:00:05Z|referral.registration|INVITEE:b|b|user|b|account-b|2|1970-01-01T00:00:05Z",
+      "QUALIFIED|b|referral.registration|INVITER:b|a|user|a|account-a|3|1970-01-01T00:00:05Z|referral.registration|INVITEE:b|b|user|b|account-b|2|1970-01-01T00:00:05Z"
+    ]
+  }
+}

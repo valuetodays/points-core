@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "REF-02A-03",
+  "description": "Invalid and untrusted original registration cannot produce qualification",
+  "given": {
+    "steps": [
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:10.000Z",
+        "source": "trusted",
+        "message": "m-b",
+        "fact": {
+          "registrationId": "b",
+          "ownerType": "user",
+          "ownerId": "b",
+          "account": "account-b",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:05.000Z",
+          "inviterType": "user",
+          "inviterId": "a"
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:11.000Z",
+        "source": "trusted",
+        "message": "m-a",
+        "fact": {
+          "registrationId": "a",
+          "ownerType": "user",
+          "ownerId": "a",
+          "account": "account-a",
+          "scale": 3,
+          "occurredAt": "1970-01-01T00:00:05.000Z",
+          "inviterType": null,
+          "inviterId": null
+        }
+      },
+      {
+        "op": "resolve",
+        "at": "1970-01-01T00:00:12.000Z",
+        "registration": "b"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:13.000Z",
+        "registration": "b"
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:14.000Z",
+        "source": "trusted",
+        "message": "m-c",
+        "fact": {
+          "registrationId": "c",
+          "ownerType": "user",
+          "ownerId": "c",
+          "account": "account-c",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:04.000Z",
+          "inviterType": "user",
+          "inviterId": "c"
+        }
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:15.000Z",
+        "registration": "c"
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:16.000Z",
+        "source": "bad",
+        "message": "m-d",
+        "fact": {
+          "registrationId": "d",
+          "ownerType": "org",
+          "ownerId": "b",
+          "account": "account-d",
+          "scale": 4,
+          "occurredAt": "1970-01-01T00:00:08.000Z",
+          "inviterType": "user",
+          "inviterId": "a"
+        }
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:17.000Z",
+        "registration": "d"
+      }
+    ]
+  },
+  "when": {
+    "action": "referral.persistedRegistration"
+  },
+  "then": {
+    "results": [
+      "WAIT_INVITER:b:-:10",
+      "UNINVITED:a:-:11",
+      "INVITER_NOT_EARLIER:b:a:10",
+      "NO_QUALIFICATION",
+      "SELF_INVITE:c:-:14",
+      "NO_QUALIFICATION",
+      "REGISTRATION_FORBIDDEN",
+      "REGISTRATION_NOT_FOUND"
+    ]
+  }
+}

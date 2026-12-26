@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "REF-02A-04",
+  "description": "Independent direct role facts for multi-invite and chain with distinct composite owners",
+  "given": {
+    "steps": [
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:10.000Z",
+        "source": "trusted",
+        "message": "m-a",
+        "fact": {
+          "registrationId": "a",
+          "ownerType": "user",
+          "ownerId": "a",
+          "account": "account-a",
+          "scale": 3,
+          "occurredAt": "1970-01-01T00:00:01.000Z",
+          "inviterType": null,
+          "inviterId": null
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:11.000Z",
+        "source": "trusted",
+        "message": "m-b",
+        "fact": {
+          "registrationId": "b",
+          "ownerType": "user",
+          "ownerId": "b",
+          "account": "account-b",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:05.000Z",
+          "inviterType": "user",
+          "inviterId": "a"
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:12.000Z",
+        "source": "trusted",
+        "message": "m-c",
+        "fact": {
+          "registrationId": "c",
+          "ownerType": "user",
+          "ownerId": "c",
+          "account": "account-c",
+          "scale": 1,
+          "occurredAt": "1970-01-01T00:00:07.000Z",
+          "inviterType": "user",
+          "inviterId": "b"
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:13.000Z",
+        "source": "trusted",
+        "message": "m-d",
+        "fact": {
+          "registrationId": "d",
+          "ownerType": "org",
+          "ownerId": "b",
+          "account": "account-d",
+          "scale": 4,
+          "occurredAt": "1970-01-01T00:00:08.000Z",
+          "inviterType": "user",
+          "inviterId": "a"
+        }
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:14.000Z",
+        "registration": "b"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:15.000Z",
+        "registration": "c"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:16.000Z",
+        "registration": "d"
+      },
+      {
+        "op": "findQualification",
+        "at": "1970-01-01T00:00:17.000Z",
+        "registration": "b"
+      }
+    ]
+  },
+  "when": {
+    "action": "referral.persistedRegistration"
+  },
+  "then": {
+    "results": [
+      "UNINVITED:a:-:10",
+      "BOUND:b:a:11",
+      "BOUND:c:b:12",
+      "BOUND:d:a:13",
+      "QUALIFIED|b|referral.registration|INVITER:b|a|user|a|account-a|3|1970-01-01T00:00:05Z|referral.registration|INVITEE:b|b|user|b|account-b|2|1970-01-01T00:00:05Z",
+      "QUALIFIED|c|referral.registration|INVITER:c|b|user|b|account-b|2|1970-01-01T00:00:07Z|referral.registration|INVITEE:c|c|user|c|account-c|1|1970-01-01T00:00:07Z",
+      "QUALIFIED|d|referral.registration|INVITER:d|a|user|a|account-a|3|1970-01-01T00:00:08Z|referral.registration|INVITEE:d|d|org|b|account-d|4|1970-01-01T00:00:08Z",
+      "QUALIFIED|b|referral.registration|INVITER:b|a|user|a|account-a|3|1970-01-01T00:00:05Z|referral.registration|INVITEE:b|b|user|b|account-b|2|1970-01-01T00:00:05Z"
+    ]
+  }
+}
