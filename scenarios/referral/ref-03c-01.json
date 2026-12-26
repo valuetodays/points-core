@@ -1,0 +1,267 @@
+{
+  "schemaVersion": 1,
+  "id": "REF-03C-01",
+  "description": "Restricted inviter's first-recharge reward remains unknown until explicit original-request recovery; invitee is independent",
+  "given": {
+    "steps": [
+      {
+        "op": "campaign",
+        "at": "1970-01-01T00:00:00.000Z",
+        "id": "pa",
+        "trigger": "first-recharge",
+        "role": "INVITER",
+        "scale": 2,
+        "kind": "proportional",
+        "units": 1,
+        "budget": 10000,
+        "end": 1000,
+        "min": 0
+      },
+      {
+        "op": "campaign",
+        "at": "1970-01-01T00:00:00.000Z",
+        "id": "pb",
+        "trigger": "first-recharge",
+        "role": "INVITEE",
+        "scale": 3,
+        "kind": "proportional",
+        "units": 2,
+        "budget": 200000,
+        "end": 1000,
+        "min": 0
+      },
+      {
+        "op": "package",
+        "at": "1970-01-01T00:00:00.000Z"
+      },
+      {
+        "op": "order",
+        "at": "1970-01-01T00:00:00.000Z",
+        "order": "o",
+        "ownerType": "user",
+        "ownerId": "b",
+        "account": "purchase-b"
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:30.000Z",
+        "fact": {
+          "registrationId": "a",
+          "ownerType": "user",
+          "ownerId": "a",
+          "account": "reward-a",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:01.000Z",
+          "inviterType": null,
+          "inviterId": null
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:30.000Z",
+        "fact": {
+          "registrationId": "b",
+          "ownerType": "user",
+          "ownerId": "b",
+          "account": "reward-b",
+          "scale": 3,
+          "occurredAt": "1970-01-01T00:00:05.000Z",
+          "inviterType": "user",
+          "inviterId": "a"
+        }
+      },
+      {
+        "op": "pay",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "b",
+        "order": "o",
+        "occurred": "1970-01-01T00:00:10.000Z"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:35.000Z",
+        "payment": "b"
+      },
+      {
+        "op": "qualifyRegistration",
+        "at": "1970-01-01T00:00:35.000Z",
+        "registration": "b"
+      },
+      {
+        "op": "openReward",
+        "at": "1970-01-01T00:00:40.000Z",
+        "account": "reward-a",
+        "ownerType": "user",
+        "ownerId": "a",
+        "scale": 2
+      },
+      {
+        "op": "openReward",
+        "at": "1970-01-01T00:00:40.000Z",
+        "account": "reward-b",
+        "ownerType": "user",
+        "ownerId": "b",
+        "scale": 3
+      },
+      {
+        "op": "receiveFirstRecharge",
+        "at": "1970-01-01T00:00:46.000Z",
+        "payment": "b",
+        "role": "INVITER"
+      },
+      {
+        "op": "receiveFirstRecharge",
+        "at": "1970-01-01T00:00:46.000Z",
+        "payment": "b",
+        "role": "INVITEE"
+      },
+      {
+        "op": "transitionReward",
+        "at": "1970-01-01T00:00:47.000Z",
+        "account": "reward-a",
+        "action": "RESTRICT",
+        "revision": 0
+      },
+      {
+        "op": "rewardStatus",
+        "at": "1970-01-01T00:00:48.000Z",
+        "trigger": "first-recharge",
+        "role": "INVITER",
+        "id": "b",
+        "campaign": "pa"
+      },
+      {
+        "op": "fulfillReward",
+        "at": "1970-01-01T00:00:49.000Z",
+        "trigger": "first-recharge",
+        "role": "INVITER",
+        "id": "b",
+        "campaign": "pa"
+      },
+      {
+        "op": "rewardStatus",
+        "at": "1970-01-01T00:00:50.000Z",
+        "trigger": "first-recharge",
+        "role": "INVITER",
+        "id": "b",
+        "campaign": "pa"
+      },
+      {
+        "op": "fulfillReward",
+        "at": "1970-01-01T00:00:51.000Z",
+        "trigger": "first-recharge",
+        "role": "INVITEE",
+        "id": "b",
+        "campaign": "pb"
+      },
+      {
+        "op": "rewardBalance",
+        "at": "1970-01-01T00:00:52.000Z",
+        "account": "reward-a"
+      },
+      {
+        "op": "rewardBalance",
+        "at": "1970-01-01T00:00:52.000Z",
+        "account": "reward-b"
+      },
+      {
+        "op": "fulfillReward",
+        "at": "1970-01-01T00:00:53.000Z",
+        "trigger": "first-recharge",
+        "role": "INVITER",
+        "id": "b",
+        "campaign": "pa"
+      },
+      {
+        "op": "transitionReward",
+        "at": "1970-01-01T00:00:54.000Z",
+        "account": "reward-a",
+        "action": "RESTORE",
+        "revision": 1
+      },
+      {
+        "op": "recoverReward",
+        "at": "1970-01-01T00:00:55.000Z",
+        "trigger": "first-recharge",
+        "role": "INVITER",
+        "id": "b",
+        "campaign": "pa"
+      },
+      {
+        "op": "rewardStatus",
+        "at": "1970-01-01T00:00:56.000Z",
+        "trigger": "first-recharge",
+        "role": "INVITER",
+        "id": "b",
+        "campaign": "pa"
+      },
+      {
+        "op": "recoverReward",
+        "at": "1970-01-01T00:00:57.000Z",
+        "trigger": "first-recharge",
+        "role": "INVITER",
+        "id": "b",
+        "campaign": "pa"
+      },
+      {
+        "op": "recoverReward",
+        "at": "1970-01-01T00:00:58.000Z",
+        "trigger": "first-recharge",
+        "role": "INVITEE",
+        "id": "b",
+        "campaign": "pb"
+      },
+      {
+        "op": "rewardBalance",
+        "at": "1970-01-01T00:00:59.000Z",
+        "account": "reward-a"
+      },
+      {
+        "op": "rewardBalance",
+        "at": "1970-01-01T00:00:59.000Z",
+        "account": "reward-b"
+      },
+      {
+        "op": "rewardBalance",
+        "at": "1970-01-01T00:00:59.000Z",
+        "account": "purchase-b"
+      }
+    ]
+  },
+  "when": {
+    "action": "referral.firstRecharge"
+  },
+  "then": {
+    "results": [
+      "PUBLISHED:pa",
+      "PUBLISHED:pb",
+      "PACKAGE",
+      "ORDER:o",
+      "UNINVITED",
+      "BOUND",
+      "ACCEPTED:true",
+      "QUALIFIED|b|1970-01-01T00:00:10Z|CNY|10000|2|referral.first-recharge|INVITER:b|reward-a|INVITEE:b|reward-b",
+      "QUALIFIED_REGISTRATION",
+      "OPEN:reward-a",
+      "OPEN:reward-b",
+      "RECEIVED|referral.first-recharge|INVITER:b|4:user1:a|reward-a|1970-01-01T00:00:10Z|INVITER|2|10000|1",
+      "RECEIVED|referral.first-recharge|INVITEE:b|4:user1:b|reward-b|1970-01-01T00:00:10Z|INVITEE|3|10000|1",
+      "ACCOUNT:RESTRICTED:1",
+      "STATE|PENDING|NO_LINK|CORE_NOT_OBSERVED",
+      "ACCOUNT_RESTRICTED",
+      "STATE|UNKNOWN|NO_LINK|CORE_NOT_OBSERVED",
+      "GRANTED|reward-b|200000|3|1970-01-31T00:00:10Z",
+      "BALANCE|0|2|0",
+      "BALANCE|200000|3|1",
+      "REWARD_OUTCOME_UNKNOWN",
+      "ACCOUNT:ACTIVE:2",
+      "GRANTED|reward-a|10000|2|1970-01-31T00:00:10Z",
+      "STATE|SUCCEEDED|LINKED|CORE_OBSERVED",
+      "GRANTED|reward-a|10000|2|1970-01-31T00:00:10Z",
+      "GRANTED|reward-b|200000|3|1970-01-31T00:00:10Z",
+      "BALANCE|10000|2|1",
+      "BALANCE|200000|3|1",
+      "BALANCE|0|0|0"
+    ]
+  }
+}

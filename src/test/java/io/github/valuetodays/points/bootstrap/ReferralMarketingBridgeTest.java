@@ -1,6 +1,7 @@
 package io.github.valuetodays.points.bootstrap;
 
 import io.github.valuetodays.points.application.*;
+import io.github.valuetodays.points.application.port.StorageException;
 import io.github.valuetodays.points.domain.*;
 import io.github.valuetodays.points.infrastructure.SqliteGrantStore;
 import io.github.valuetodays.points.marketing.application.*;
@@ -17,6 +18,8 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import java.time.*;
 import java.util.*;
+import java.util.concurrent.*;
+import java.sql.DriverManager;
 import static org.junit.jupiter.api.Assertions.*;
 import static io.github.valuetodays.points.referral.domain.RegistrationQualification.Role.*;
 
@@ -303,5 +306,302 @@ class ReferralMarketingBridgeTest {
         assertEquals(receipt,fulfill(a,"fixed",61));
         assertEquals(new Quantity(1234,2),core().balance("reward-a"));
         assertEquals(new Quantity(0,3),core().balance("reward-b"));
+    }
+
+    private void firstRewardFixture(){
+        var schema=ReferralMarketingBridge.FIRST_RECHARGE_SCHEMA;
+        publish("pa",schema,INVITER,2,true,1,10000,1000,0,List.of());
+        publish("pb",schema,INVITEE,3,true,2,200000,1000,0,List.of());
+        rewardAccounts();
+        paid(true);
+    }
+    private SqliteRewardRepository rewards(long at){
+        return new SqliteRewardRepository(temp.resolve("marketing.db"),clock(at));
+    }
+    private PersistentRewardFulfillment fulfillment(long at){
+        return new PersistentRewardFulfillment(rewards(at),new GrantService(new SqliteGrantStore(temp.resolve("core.db")),clock(at)));
+    }
+    private GrantReceipt recover(RewardIntakeResult result,String campaign,long at){
+        return fulfillment(at).recover(event(result).fact(),campaign);
+    }
+    private RewardCorrectionRepository.AuditSnapshot audit(RewardIntakeResult result,String campaign){
+        return rewards(100).auditSnapshot(event(result).fact(),campaign);
+    }
+    private Optional<GrantReceipt> actualGrant(RewardIntakeResult result){
+        var request=PersistentRewardFulfillment.requestFor(result.selections().getFirst().plan());
+        return core().findGrant(request.caller(),request.requestId());
+    }
+    private void sql(String db,String statement) throws Exception {
+        try (var c=DriverManager.getConnection("jdbc:sqlite:"+temp.resolve(db));var st=c.createStatement()) {
+            st.executeUpdate(statement);
+        }
+    }
+    private void transition(String id,AccountAction action,long revision){
+        accounts().transition(new AccountLifecycle.Transition("fixture","transition-"+id+"-"+revision,id,action,
+                revision,new SourceRef("test","fixture",id),"scenario"));
+    }
+    @Test void restrictedInviterRecoversOriginalRequestWithoutRegrantingInvitee(){
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        transition("reward-a",AccountAction.RESTRICT,0);
+        assertEquals("ACCOUNT_RESTRICTED",assertThrows(DomainException.class,()->fulfill(a,"pa",50)).code());
+        assertEquals(RewardIntakeResult.State.UNKNOWN,audit(a,"pa").selection().state());
+        assertNull(audit(a,"pa").completion());
+        assertTrue(actualGrant(a).isEmpty());
+        assertEquals(10000,rewards(51).campaignRewardSummary("pa").occupiedUnits());
+        var grantedB=fulfill(b,"pb",52);
+        assertEquals("REWARD_OUTCOME_UNKNOWN",assertThrows(EventException.class,()->fulfill(a,"pa",53)).code());
+        transition("reward-a",AccountAction.RESTORE,1);
+        var grantedA=recover(a,"pa",54);
+        assertEquals(PersistentRewardFulfillment.requestFor(a.selections().getFirst().plan()),grantedA.request());
+        assertEquals(grantedA,recover(a,"pa",55));
+        assertEquals(grantedB,recover(b,"pb",56));
+        assertEquals(new Quantity(10000,2),core().balance("reward-a"));
+        assertEquals(new Quantity(200000,3),core().balance("reward-b"));
+    }
+    @Test void closedRewardTargetNeverRedirectsToAnotherAccountOfSameOwner(){
+        firstRewardFixture();
+        open("alternate-a",A,2);
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        transition("reward-a",AccountAction.CLOSE,0);
+        assertEquals("ACCOUNT_CLOSED",assertThrows(DomainException.class,()->fulfill(a,"pa",50)).code());
+        var grantedB=fulfill(b,"pb",51);
+        assertEquals("ACCOUNT_CLOSED",assertThrows(DomainException.class,()->recover(a,"pa",52)).code());
+        assertEquals(RewardIntakeResult.State.UNKNOWN,audit(a,"pa").selection().state());
+        assertEquals("reward-a",audit(a,"pa").selection().plan().accountId());
+        assertTrue(actualGrant(a).isEmpty());
+        assertEquals(new Quantity(0,2),core().balance("alternate-a"));
+        assertEquals(grantedB,recover(b,"pb",53));
+    }
+    @Test void roleSpecificMarketingIntakeFailureRollsBackReceiptAndCanReceiveAgain() throws Exception {
+        firstRewardFixture();
+        rewards(40);
+        sql("marketing.db","CREATE TRIGGER fail_referral_selection BEFORE INSERT ON marketing_reward_selection "+
+                "WHEN NEW.domain='referral.first-recharge' AND NEW.fact_id='INVITER:b' "+
+                "BEGIN SELECT RAISE(ABORT,'referral test'); END");
+        assertEquals("EVENT_STORAGE_FAILURE",assertThrows(EventException.class,()->bridge(40).receiveFirstRecharge("b",INVITER)).code());
+        var fact=new BusinessEvent.FactIdentity("referral.first-recharge","INVITER:b");
+        var missing=rewards(41).auditFact(fact);
+        assertNull(missing.original());
+        assertFalse(missing.planFrozen());
+        assertEquals(0,rewards(41).campaignRewardSummary("pa").occupiedUnits());
+        var b=bridge(42).receiveFirstRecharge("b",INVITEE);
+        var grantedB=fulfill(b,"pb",43);
+        sql("marketing.db","DROP TRIGGER fail_referral_selection");
+        var a=bridge(45).receiveFirstRecharge("b",INVITER);
+        assertEquals(EventReceiptResult.Disposition.RECEIVED,a.qualification().disposition());
+        assertEquals(T.plusSeconds(45),a.qualification().receipt().receivedAt());
+        assertEquals(T.plusSeconds(10),event(a).occurredAt());
+        fulfill(a,"pa",46);
+        assertEquals(grantedB,recover(b,"pb",47));
+        assertEquals(1,core().assets("reward-a").size());
+        assertEquals(1,core().assets("reward-b").size());
+    }
+    @Test void realCoreBatchWriteFailureRollsBackHeaderAndOtherRoleStillGrants() throws Exception {
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        sql("core.db","CREATE TRIGGER fail_referral_batch BEFORE INSERT ON grant_batch "+
+                "WHEN NEW.account_id='reward-a' BEGIN SELECT RAISE(ABORT,'referral test'); END");
+        assertThrows(StorageException.class,()->fulfill(a,"pa",50));
+        assertTrue(actualGrant(a).isEmpty());
+        assertTrue(core().assets("reward-a").isEmpty());
+        assertEquals(RewardIntakeResult.State.UNKNOWN,audit(a,"pa").selection().state());
+        assertNull(audit(a,"pa").completion());
+        assertEquals(10000,rewards(51).campaignRewardSummary("pa").occupiedUnits());
+        var grantedB=fulfill(b,"pb",52);
+        sql("core.db","DROP TRIGGER fail_referral_batch");
+        var grantedA=recover(a,"pa",53);
+        assertEquals(grantedA,actualGrant(a).orElseThrow());
+        assertEquals(grantedB,recover(b,"pb",54));
+        assertEquals(1,core().assets("reward-a").size());
+        assertEquals(1,core().assets("reward-b").size());
+    }
+    @Test void lostMarketingCompletionAfterRealCoreCommitRecoversOriginalReceipt() throws Exception {
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        sql("marketing.db","CREATE TRIGGER fail_referral_completion BEFORE INSERT ON marketing_reward_completion "+
+                "WHEN NEW.fact_id='INVITER:b' BEGIN SELECT RAISE(ABORT,'referral test'); END");
+        assertEquals("EVENT_STORAGE_FAILURE",assertThrows(EventException.class,()->fulfill(a,"pa",50)).code());
+        var original=actualGrant(a).orElseThrow();
+        assertEquals(new Quantity(10000,2),core().balance("reward-a"));
+        assertEquals(RewardIntakeResult.State.UNKNOWN,audit(a,"pa").selection().state());
+        assertNull(audit(a,"pa").completion());
+        var budget=rewards(51).campaignRewardSummary("pa");
+        assertEquals(10000,budget.occupiedUnits());
+        assertEquals(0,budget.succeededUnits());
+        var grantedB=fulfill(b,"pb",52);
+        sql("marketing.db","DROP TRIGGER fail_referral_completion");
+        assertEquals(original,recover(a,"pa",53));
+        assertEquals(original.id(),audit(a,"pa").completion().grantId());
+        assertEquals(original.batches().getFirst().id(),audit(a,"pa").completion().batchId());
+        assertEquals(10000,rewards(54).campaignRewardSummary("pa").succeededUnits());
+        assertEquals(grantedB,recover(b,"pb",55));
+        assertEquals(1,core().assets("reward-a").size());
+        assertEquals(1,core().assets("reward-b").size());
+    }
+    @Test void failureAfterCompletionInsertRollsBackLinkAndConcurrentRecoveryUsesOneReceipt() throws Exception {
+        firstRewardFixture();
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        sql("marketing.db","CREATE TRIGGER fail_referral_success BEFORE UPDATE ON marketing_reward_selection "+
+                "WHEN NEW.fact_id='INVITER:b' AND NEW.state='SUCCEEDED' BEGIN SELECT RAISE(ABORT,'referral test'); END");
+        assertEquals("EVENT_STORAGE_FAILURE",assertThrows(EventException.class,()->fulfill(a,"pa",50)).code());
+        var original=actualGrant(a).orElseThrow();
+        var unknown=audit(a,"pa");
+        assertEquals(RewardIntakeResult.State.UNKNOWN,unknown.selection().state());
+        assertNull(unknown.completion());
+        var grantedB=fulfill(b,"pb",51);
+        sql("marketing.db","DROP TRIGGER fail_referral_success");
+        var start=new CountDownLatch(1);
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            var one=pool.submit(()->{start.await();return recover(a,"pa",52);});
+            var two=pool.submit(()->{start.await();return recover(a,"pa",53);});
+            start.countDown();
+            assertEquals(original,one.get(15,TimeUnit.SECONDS));
+            assertEquals(original,two.get(15,TimeUnit.SECONDS));
+        }
+        assertEquals(RewardIntakeResult.State.SUCCEEDED,audit(a,"pa").selection().state());
+        assertEquals(original.id(),audit(a,"pa").completion().grantId());
+        assertEquals(grantedB,recover(b,"pb",54));
+        assertEquals(1,core().assets("reward-a").size());
+        assertEquals(1,core().assets("reward-b").size());
+    }
+    private GrantReceipt competingGrant(RewardIntakeResult result,String campaign,long at){
+        try {
+            return fulfill(result,campaign,at);
+        } catch (EventException ex) {
+            assertEquals("REWARD_OUTCOME_UNKNOWN",ex.code());
+            return null;
+        }
+    }
+    @Test void concurrentRoleReceiptsAndClaimsRemainIndependentAndIdempotent() throws Exception {
+        firstRewardFixture();
+        // Initialize the schema before the race; each operation reopens all actual stores.
+        rewards(39);
+        var start=new CountDownLatch(1);
+        RewardIntakeResult a,b;
+        try (var pool=Executors.newFixedThreadPool(4)) {
+            var a1=pool.submit(()->{start.await();return bridge(40).receiveFirstRecharge("b",INVITER);});
+            var a2=pool.submit(()->{start.await();return bridge(41).receiveFirstRecharge("b",INVITER);});
+            var b1=pool.submit(()->{start.await();return bridge(42).receiveFirstRecharge("b",INVITEE);});
+            var b2=pool.submit(()->{start.await();return bridge(43).receiveFirstRecharge("b",INVITEE);});
+            start.countDown();
+            a=a1.get(15,TimeUnit.SECONDS);
+            b=b1.get(15,TimeUnit.SECONDS);
+            var aReplay=a2.get(15,TimeUnit.SECONDS);
+            var bReplay=b2.get(15,TimeUnit.SECONDS);
+            assertEquals(a.qualification().receipt(),aReplay.qualification().receipt());
+            assertEquals(a.selections(),aReplay.selections());
+            assertEquals(b.qualification().receipt(),bReplay.qualification().receipt());
+            assertEquals(b.selections(),bReplay.selections());
+        }
+        assertEquals(10000,rewards(44).campaignRewardSummary("pa").occupiedUnits());
+        assertEquals(200000,rewards(44).campaignRewardSummary("pb").occupiedUnits());
+        var launch=new CountDownLatch(1);
+        List<GrantReceipt> attempts;
+        try (var pool=Executors.newFixedThreadPool(4)) {
+            var a1=pool.submit(()->{launch.await();return competingGrant(a,"pa",50);});
+            var a2=pool.submit(()->{launch.await();return competingGrant(a,"pa",51);});
+            var b1=pool.submit(()->{launch.await();return competingGrant(b,"pb",52);});
+            var b2=pool.submit(()->{launch.await();return competingGrant(b,"pb",53);});
+            launch.countDown();
+            attempts=Arrays.asList(a1.get(15,TimeUnit.SECONDS),a2.get(15,TimeUnit.SECONDS),
+                    b1.get(15,TimeUnit.SECONDS),b2.get(15,TimeUnit.SECONDS));
+        }
+        assertTrue(attempts.get(0)!=null || attempts.get(1)!=null);
+        assertTrue(attempts.get(2)!=null || attempts.get(3)!=null);
+        var ga=recover(a,"pa",54);
+        var gb=recover(b,"pb",55);
+        for (int i=0;i<attempts.size();i++) {
+            if (attempts.get(i)!=null) {
+                assertEquals(i<2?ga:gb,attempts.get(i));
+            }
+        }
+        assertNotEquals(ga.id(),gb.id());
+        assertEquals(new Quantity(10000,2),core().balance("reward-a"));
+        assertEquals(new Quantity(200000,3),core().balance("reward-b"));
+        assertEquals(1,core().assets("reward-a").size());
+        assertEquals(1,core().assets("reward-b").size());
+    }
+    private CampaignConfig exclusiveConfig(String id,long units,int priority){
+        var schema=ReferralMarketingBridge.REGISTRATION_SCHEMA;
+        return new CampaignConfig(schema.eventType(),units,2,T,T.plusSeconds(1000),schema,
+                new Condition.Comparison("role",Condition.Operator.EQ,List.of(INVITER.name())),List.of(),null,null,
+                new RewardSettings("gift",new SourceRef("marketing","campaign",id),UsageScope.ANY,null,Duration.ofDays(30),
+                        "referral-registration",priority),50000L);
+    }
+    @Test void exclusiveWinnerAndOriginalRevisionStayFrozenAfterNewPublication(){
+        var db=temp.resolve("marketing.db");
+        ReferralFirstRechargeScenarios.publish(db,clock(0),"winner",exclusiveConfig("winner",5000,10));
+        ReferralFirstRechargeScenarios.publish(db,clock(0),"other",exclusiveConfig("other",10000,1));
+        rewardAccounts();
+        var original=bridge(40).receiveRegistration("b",INVITER);
+        assertEquals(1,original.selections().size());
+        var plan=original.selections().getFirst().plan();
+        assertEquals("winner",plan.campaignId());
+        assertEquals(1,plan.revision());
+        assertEquals(new Quantity(5000,2),plan.item().quantity());
+        var admin=ReferralFirstRechargeScenarios.admin(db,clock(50));
+        admin.saveDraft("winner",exclusiveConfig("winner",20000,0),2,"ops","revision");
+        admin.publish("winner",3,"ops","publish");
+        var replay=bridge(51).receiveRegistration("b",INVITER);
+        assertEquals(original.selections(),replay.selections());
+        var receipt=fulfill(replay,"winner",52);
+        assertEquals(PersistentRewardFulfillment.requestFor(plan),receipt.request());
+        assertEquals(new Quantity(5000,2),core().balance("reward-a"));
+        assertEquals(0,rewards(53).campaignRewardSummary("other").occupiedUnits());
+        assertTrue(bridge(54).receiveRegistration("b",INVITEE).selections().isEmpty());
+    }
+
+    @Test void missingOriginalRewardAccountCanBeOpenedAndReceiveOriginalFirstPaymentReward(){
+        var schema=ReferralMarketingBridge.FIRST_RECHARGE_SCHEMA;
+        publish("pa",schema,INVITER,2,true,1,10000,1000,0,List.of());
+        publish("pb",schema,INVITEE,3,true,2,200000,1000,0,List.of());
+        registration(true);
+        open("alternate-a",A,2);
+        open("reward-b",B,3);
+        paid(true);
+        error("REFERRAL_ACCOUNT_NOT_FOUND",()->bridge(40).receiveFirstRecharge("b",INVITER));
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        var grantedB=fulfill(b,"pb",42);
+        open("reward-a",A,2);
+        var a=bridge(45).receiveFirstRecharge("b",INVITER);
+        assertEquals(T.plusSeconds(10),event(a).occurredAt());
+        assertEquals(T.plusSeconds(45),a.qualification().receipt().receivedAt());
+        var grantedA=fulfill(a,"pa",46);
+        assertEquals("reward-a",grantedA.accountId());
+        assertEquals(T.plusSeconds(10).plus(Duration.ofDays(30)),grantedA.windows().getFirst().intent().expiresAt());
+        assertEquals(new Quantity(10000,2),core().balance("reward-a"));
+        assertEquals(new Quantity(0,2),core().balance("alternate-a"));
+        assertEquals(grantedB,recover(b,"pb",47));
+    }
+    private void incompatiblePaymentPolicy(String currency,int paymentScale,String code){
+        var schema=ReferralMarketingBridge.FIRST_RECHARGE_SCHEMA;
+        var config=new CampaignConfig(schema.eventType(),null,2,T,T.plusSeconds(1000),schema,
+                new Condition.Comparison("role",Condition.Operator.EQ,List.of(INVITER.name())),List.of(),
+                new RewardPolicy.Proportional(currency,paymentScale,2,1,1,0,null),ReferralMarketingBridge.FIRST_RECHARGE_BINDING,
+                new RewardSettings("gift",new SourceRef("marketing","campaign","pa"),UsageScope.ANY,null,Duration.ofDays(30),null,0),10000L);
+        ReferralFirstRechargeScenarios.publish(temp.resolve("marketing.db"),clock(0),"pa",config);
+        publish("pb",schema,INVITEE,3,true,2,200000,1000,0,List.of());
+        rewardAccounts();
+        paid(true);
+        assertEquals(code,assertThrows(EventException.class,()->bridge(40).receiveFirstRecharge("b",INVITER)).code());
+        var fact=new BusinessEvent.FactIdentity("referral.first-recharge","INVITER:b");
+        assertNull(rewards(41).auditFact(fact).original());
+        assertEquals(0,rewards(41).campaignRewardSummary("pa").occupiedUnits());
+        var b=bridge(42).receiveFirstRecharge("b",INVITEE);
+        fulfill(b,"pb",43);
+        assertEquals(new Quantity(0,2),core().balance("reward-a"));
+        assertEquals(new Quantity(200000,3),core().balance("reward-b"));
+    }
+    @Test void incompatibleCurrencyRejectsOnlyAffectedRole(){
+        incompatiblePaymentPolicy("USD",2,"PAYMENT_CURRENCY_MISMATCH");
+    }
+    @Test void incompatiblePaymentPrecisionRejectsOnlyAffectedRole(){
+        incompatiblePaymentPolicy("CNY",3,"PAYMENT_SCALE_MISMATCH");
     }
 }
