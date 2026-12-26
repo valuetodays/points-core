@@ -105,6 +105,7 @@
       "WAIT_REGISTRATION",
       "WAIT_INVITER",
       "WAIT_INVITER",
+      "UNINVITED",
       "WAIT_INVITER",
       "BOUND",
       "WAIT_INVITER",

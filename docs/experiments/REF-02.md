@@ -23,3 +23,5 @@
 ## REF-02C 后续（未实施）
 
 真实跨独立 SQLite 乱序、幂等、重开、故障、并发（含退款读取竞争的快照边界）及阶段整体验收；营销桥接/真实核心到账及退款屏障分别留 REF-03/04。
+
+回归补充：[Push #427](https://github.com/valuetodays/points-core/actions/runs/51907603747) / [PR #428](https://github.com/valuetodays/points-core/actions/runs/51907608003) 834 项中 833 通过、1 失败、0 错误/跳过，REF-02B-02 的 expected 遗漏 inviter 自身 register 返回 UNINVITED（步骤 8），导致序列错位；补齐该独立断言，未修改生产逻辑或删减场景。最终实测见 PR #74。

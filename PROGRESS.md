@@ -290,3 +290,5 @@ MKT-07 已完成：PR #55 合并 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`
 ## REF-02B — 真实首充邀请资格
 
 基线 PR #73 合并 main `799258683ccf309bd731b63bbfb27453bf667dca`，[Main #421](https://github.com/valuetodays/points-core/actions/runs/51899874511) 823/823、零失败/错误/跳过（37.963s）。[RED #424](https://github.com/valuetodays/points-core/actions/runs/51907314641) 预期缺首充资格类型 testCompile；[GREEN #426](https://github.com/valuetodays/points-core/actions/runs/51907415677) 831/831、零失败/错误/跳过（33.306s）。最终新增 8 Java + 3 JSON，最终 CI 和 Main 见 [PR #74](https://github.com/valuetodays/points-core/pull/74)。按原 paymentId 读取真实 ACCEPTED/first=true 及订单 composite owner，原付款时间不早于注册，独立双角色原账户与付款原时间/金额；待匹配状态持久化、显式重放。匹配退款后新观察拒绝正向资格，历史正向资格保留，不恢复首充；充值快照与邀请写入不跨库原子，不能把资格视为营销授权，REF-04 再实现真实屏障。见 [实施](docs/experiments/REF-02.md)、[验收](docs/acceptance/referral-ref-02b.md)。无其他领域生产修改、实际支付/退款、营销或积分发放。后续 REF-02C 故障、并发和阶段验收。
+
+回归补充：[Push #427](https://github.com/valuetodays/points-core/actions/runs/51907603747) / [PR #428](https://github.com/valuetodays/points-core/actions/runs/51907608003) 834 项中 833 通过、1 失败、0 错误/跳过，REF-02B-02 的 expected 遗漏 inviter 自身 register 返回 UNINVITED（步骤 8），导致序列错位；补齐该独立断言，未修改生产逻辑或删减场景。最终实测见 PR #74。
