@@ -119,6 +119,21 @@ final class RechargeMarketingScenarios {
                         RechargeRevocationIntegrationTest.consume(f,integer(step.get("units")),at);
                         actual.add("CONSUMED");
                     }
+                    case "ledgerAudit" -> {
+                        fields(step,"op","at");
+                        var ledger=new io.github.valuetodays.points.application.LedgerService(
+                                new io.github.valuetodays.points.infrastructure.SqliteGrantStore(f.coreDb),f.clock(at));
+                        var audit=ledger.audit("a");
+                        var page=ledger.page(new io.github.valuetodays.points.application.Ledger.Filter("a"));
+                        if (page.hasMore()) {
+                            throw new IllegalArgumentException("Fixture ledger exceeds one page");
+                        }
+                        var counts=page.transactions().stream().collect(java.util.stream.Collectors.groupingBy(
+                                x->x.ref().type(),java.util.stream.Collectors.counting()));
+                        actual.add("LEDGER:"+audit.status()+":"+counts.getOrDefault(io.github.valuetodays.points.application.Ledger.Type.GRANT,0L)
+                                +":"+counts.getOrDefault(io.github.valuetodays.points.application.Ledger.Type.CONSUME,0L)
+                                +":"+counts.getOrDefault(io.github.valuetodays.points.application.Ledger.Type.REVOKE,0L));
+                    }
                     case "balance" -> {
                         fields(step,"op","at");
                         actual.add("BALANCE:"+f.core(at).balance("a").units()+":"+f.core(at).assets("a").size());
