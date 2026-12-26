@@ -224,3 +224,7 @@ given 恰含 currency、moneyUnits、moneyScale、pointUnits、pointScale、step
 ## RCH-05C recharge.marketing 退款恢复与只读对账
 
 沿用三独立真实 SQLite、每步重开。resumeRefundFence（op,at,refund）只对已持久 MATCHED 退款幂等恢复营销事实屏障及独立确认，返回 FENCE:MATCHED 或稳定错误码；auditRefund（op,at,payment）单笔只读对账，返回 AUDIT:status:responsibilitySettled:fenceAcknowledged:marketingFenced，三个布尔量独立，status 为 MATCHED/WAITING/ANOMALY。MATCHED 不表示不足责任清零。RCH-05C-01～03 覆盖完成前后重复只读、原批次不足一致但未结清、早到退款之后恢复屏障与证明未发。Java 额外以 SQL trigger 制造各独立库写失败、核心成功但回写丢失并重开、孤立屏障及异常/错回执，不把对账作为修复命令。报告不是跨库全局快照。
+
+## RCH-06 recharge.marketing 整体组合验收
+
+沿用实际三独立库及原夹具。新增测试动作 ledgerAudit（op,at），调用核心 LedgerService.audit 和账本 page，返回 LEDGER:status:grantCount:consumeCount:revokeCount（PASS/FAIL/INCOMPLETE、真实交易计数；夹具限定单页，超出拒绝）。RCH-06-01/02 分别真实双撤回与消费后不足、账本独立核对和重复操作；Java 另比对原 grant/batch/revoke receipt、历史余额及分量、冻结赠送不足、后续充值和首充不恢复。不是生产 API，未改变 schemaVersion。

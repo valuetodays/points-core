@@ -1,6 +1,6 @@
 # RCH-00：充值域范围与研发计划
 
-状态：2026-12-26 所有者确认 DEC-58～67 全部推荐方案，授权开始研发；[正式决策](../decisions/0011-recharge.md)；RCH-01～04 已实现并测试，见 [RCH-01 阶段验收](../acceptance/recharge-rch-01.md)、[RCH-02 阶段验收](../acceptance/recharge-rch-02.md)、[RCH-03 阶段验收](../acceptance/recharge-rch-03.md) 与 [RCH-04 阶段验收](../acceptance/recharge-rch-04.md)，RCH-05A/B 已实现并测试，见 [05A 验收](../acceptance/recharge-rch-05a.md)、[05B 验收](../acceptance/recharge-rch-05b.md)；后续 RCH-05C～06 按下列计划推进。RCH 为 RECHARGE 阶段缩写。
+状态：2026-12-26 所有者确认 DEC-58～67 全部推荐方案，授权开始研发；[正式决策](../decisions/0011-recharge.md)；RCH-01～04 已实现并测试，见 [RCH-01 阶段验收](../acceptance/recharge-rch-01.md)、[RCH-02 阶段验收](../acceptance/recharge-rch-02.md)、[RCH-03 阶段验收](../acceptance/recharge-rch-03.md) 与 [RCH-04 阶段验收](../acceptance/recharge-rch-04.md)，RCH-05A/B/C 已实现并测试，见 [05A 验收](../acceptance/recharge-rch-05a.md)、[05B 验收](../acceptance/recharge-rch-05b.md)、[05C 验收](../acceptance/recharge-rch-05c.md)；[RCH-06 整体验收](../acceptance/recharge-rch-06.md) 汇总 32 项场景及证据。RCH 为 RECHARGE 阶段缩写。
 
 基线：MKT-00～07 已完成，[PR #55](https://github.com/valuetodays/points-core/pull/55) 合并至 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`，[Main CI #294](https://github.com/valuetodays/points-core/actions/runs/51818434360) 实测 653/653，零失败、错误及跳过，Maven 24.723s。[营销整体验收](../acceptance/marketing-mkt-07.md)保持原有范围及结论。
 
@@ -12,8 +12,8 @@ RCH-00 设计基线：[PR #56](https://github.com/valuetodays/points-core/pull/5
 |---|---|---|
 | 1 | 积分核心域 CORE（EXP-00～09） | 已完成 |
 | 2 | 营销活动域 MKT（MKT-00～07） | 已完成 |
-| 3 | 充值域 RECHARGE（RCH） | 新增，下一阶段 |
-| 4 | 邀请推广域 REFERRAL | 待充值域验收后规划 |
+| 3 | 充值域 RECHARGE（RCH） | 首期功能验收完成（非生产发布） |
+| 4 | 邀请推广域 REFERRAL | 下一阶段规划，尚未研发 |
 | 5 | 跨领域综合业务场景验收 | 待四个领域均具备后实施 |
 
 充值域解决购买积分的业务记录及履约，不是通用支付系统。仍采用同一仓库独立领域、Java 25/Maven/SQLite/DDD/TDD/BDD、独立 JSON 场景测试；业务决策由所有者负责，实现决策由实现者负责。优先简单可用的业务实现，不修改积分核心生产代码以增加充值专用分支。
@@ -63,7 +63,7 @@ RCH-00 设计基线：[PR #56](https://github.com/valuetodays/points-core/pull/5
 | RCH-05A | 可信全额退款事实与正向阻断 | 原支付关联、双重幂等、早到、购买与营销领取竞争；不撤销 |
 | RCH-05B | 原购买与营销奖励撤销及不足责任 | 原批次、真实核心原请求、安全未发证明、余额不足 |
 | RCH-05C | [退款异常恢复与只读对账](RCH-05C.md) | 跨域故障恢复、回执重放与差异、[阶段验收](../acceptance/recharge-rch-05c.md) |
-| RCH-06 | 充值域功能验收 | 全部已确认场景、原 653 项回归、阶段证据与剩余边界；再规划邀请推广 |
+| RCH-06 | [充值域功能验收](RCH-06.md) | 全部已确认场景、原 653 项回归、阶段证据与剩余边界；再规划邀请推广 |
 
 以上阶段及编号为实现规划，具体业务语义以已确认 DEC-58～67 为准。优先最小实现；仅需要时才扩展端口，避免重建已存在的营销和核心能力。每批先 RED 后 GREEN，以真实 GitHub CI、独立 JSON 场景与必要 Java/SQLite 集成测试验证，不制造 RED 或测试通过数。合并后核查 Main CI，更新正式文档。
 
