@@ -274,3 +274,7 @@ MKT-07 已完成：PR #55 合并 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`
 ### REF-00 — 决策确认归档
 
 草案 PR #69 合并 main `ed91ddfa19b84d1d163f52594868ce958a5f7188`，[Main #394](https://github.com/valuetodays/points-core/actions/runs/51895647113) 日志实测 783/783、零失败/错误/跳过（27.658s）。所有者在全部 A 的集中确认请求后回复“好，你继续做”，据此正式确认 DEC-68～77 并授权开始研发。确认文档不变更生产代码、测试或原 DEC-01～67，CI 通过后开始 REF-01A 纯领域规则。
+
+## REF-01A — 注册事实与直接邀请纯领域规则
+
+确认文档 PR #70 合并 main `2f545483ed4f9b692ae60e2e4d442457c91587f5`，Push #396/PR #397 实测 783/783，[Main #398](https://github.com/valuetodays/points-core/actions/runs/51896245436) 783/783、零失败/错误/跳过（40.894s）。RED [#400](https://github.com/valuetodays/points-core/actions/runs/51896380990) 预期缺 RegistrationFact/RegistrationReceipt 等类型 testCompile 失败。新增 referral 纯领域原注册事实/不可变接收记录/原 inviter 证明，owner 类型+ID、微秒严格先后、可选邀请人、无邀/待核对/有效/自邀/时间无效，错误证明拒绝，待核对解析一次及终态不可补绑。[GREEN #401](https://github.com/valuetodays/points-core/actions/runs/51896474325) 796/796、零失败、错误、跳过（40.795s）。最终 9 Java + 5 JSON、完整基线回归和 Main CI 见 [PR #71](https://github.com/valuetodays/points-core/pull/71)。见 [实施](docs/experiments/REF-01.md)、[验收](docs/acceptance/referral-ref-01a.md)。本批不含来源认证、双层幂等、owner 唯一、SQLite 持久化/并发和发放；下一批 REF-01B。无 core/marketing/recharge 生产变更及新业务 DEC。

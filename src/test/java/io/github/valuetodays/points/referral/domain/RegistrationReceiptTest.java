@@ -84,6 +84,20 @@ class RegistrationReceiptTest {
         var loop=new RegistrationReceipt(fact("a",A,B,1),T.plusSeconds(22),b);
         assertEquals(RegistrationReceipt.Outcome.INVITER_NOT_EARLIER,loop.outcome());
     }
+    @Test void microsecondOccurrenceOrderingAndOriginalProofAreExact() {
+        var a=new RegistrationFact("a",A,"a",2,T.plusNanos(1000),null);
+        var b=new RegistrationFact("b",B,"b",2,T.plusNanos(2000),A);
+        var received=T.plusNanos(3000);
+        var wait=new RegistrationReceipt(b,received,null);
+        var bound=wait.resolve(a);
+        assertEquals(RegistrationReceipt.Outcome.BOUND,bound.outcome());
+        assertEquals(received,bound.receivedAt());
+        assertEquals(T.plusNanos(1000),bound.inviterRegistration().occurredAt());
+        assertEquals(RegistrationReceipt.Outcome.INVITER_NOT_EARLIER,
+                wait.resolve(new RegistrationFact("a",A,"a",2,b.occurredAt(),null)).outcome());
+        error("INVITER_MISMATCH",()->new RegistrationReceipt(fact("b",B,null,10),T.plusSeconds(20),a));
+        error("INVITER_MISMATCH",()->new RegistrationReceipt(fact("b",B,B,10),T.plusSeconds(20),fact("b2",B,null,1)));
+    }
     @Test void registrationFieldsAndReceiptTimeValidated() {
         error("INVALID_IDENTITY",()->new RegistrationFact("",A,"a",2,T,null));
         error("INVALID_IDENTITY",()->new RegistrationFact("a",null,"a",2,T,null));
