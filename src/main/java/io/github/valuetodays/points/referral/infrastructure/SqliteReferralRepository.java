@@ -46,6 +46,19 @@ public final class SqliteReferralRepository implements RegistrationRepository {
                         registration_id TEXT PRIMARY KEY NOT NULL REFERENCES referral_registration(registration_id)
                     ) STRICT
                     """);
+                s.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS referral_first_recharge_observation (
+                        payment_id TEXT PRIMARY KEY NOT NULL,
+                        outcome TEXT NOT NULL CHECK(outcome IN ('WAIT_REGISTRATION','WAIT_INVITER','NO_INVITATION',
+                            'INVALID_INVITATION','BEFORE_REGISTRATION','QUALIFIED')),
+                        registration_id TEXT REFERENCES referral_registration(registration_id),
+                        CHECK((outcome='WAIT_REGISTRATION')=(registration_id IS NULL))
+                    ) STRICT
+                    """);
+                s.executeUpdate("""
+                    CREATE UNIQUE INDEX IF NOT EXISTS referral_one_qualified_first_recharge
+                    ON referral_first_recharge_observation(registration_id) WHERE outcome='QUALIFIED'
+                    """);
             } catch(SQLException ex) {
                 throw storage(ex);
             }
@@ -184,6 +197,37 @@ public final class SqliteReferralRepository implements RegistrationRepository {
             try(var p=c.prepareStatement("INSERT INTO referral_registration_qualification(registration_id) VALUES(?)")) {
                 p.setString(1,registrationId);
                 p.executeUpdate();
+            } catch(SQLException ex) {
+                throw storage(ex);
+            }
+        }
+        public FirstRechargeObservation firstRechargeObservation(String paymentId) {
+            try(var p=c.prepareStatement("SELECT outcome,registration_id FROM referral_first_recharge_observation WHERE payment_id=?")) {
+                p.setString(1,paymentId);
+                try(var rows=p.executeQuery()) {
+                    if (!rows.next()) {
+                        return null;
+                    }
+                    return new FirstRechargeObservation(paymentId,FirstRechargeObservation.Outcome.valueOf(rows.getString(1)),rows.getString(2));
+                }
+            } catch(SQLException ex) {
+                throw storage(ex);
+            }
+        }
+        public void saveFirstRechargeObservation(FirstRechargeObservation observation) {
+            try(var p=c.prepareStatement("""
+                INSERT INTO referral_first_recharge_observation(payment_id,outcome,registration_id) VALUES(?,?,?)
+                ON CONFLICT(payment_id) DO UPDATE SET outcome=excluded.outcome, registration_id=excluded.registration_id
+                WHERE referral_first_recharge_observation.outcome IN ('WAIT_REGISTRATION','WAIT_INVITER')
+                  AND (referral_first_recharge_observation.registration_id IS NULL OR
+                       referral_first_recharge_observation.registration_id=excluded.registration_id)
+                """)) {
+                p.setString(1,observation.paymentId());
+                p.setString(2,observation.outcome().name());
+                p.setString(3,observation.registrationId());
+                if (p.executeUpdate()!=1) {
+                    throw new ReferralException("REFERRAL_STORAGE_FAILURE");
+                }
             } catch(SQLException ex) {
                 throw storage(ex);
             }
