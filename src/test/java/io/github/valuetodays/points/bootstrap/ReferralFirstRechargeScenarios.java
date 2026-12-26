@@ -76,6 +76,31 @@ final class ReferralFirstRechargeScenarios {
                             .confirm("trusted","r-"+id,new RefundFact("r-"+id,id,PRICE,Instant.parse(string(step.get("occurred")))));
                         yield result.outcome().name();
                     }
+                    case "refundFenced" -> {
+                        fields(step,"op","at","payment","occurred");
+                        var id=string(step.get("payment"));
+                        var result=new RechargeRefundService(rch,clock,"trusted"::equals,
+                                new ReferralRefundFence(new SqliteRewardRepository(marketingDb,clock)))
+                                .confirm("trusted","r-"+id,new RefundFact("r-"+id,id,PRICE,Instant.parse(string(step.get("occurred")))));
+                        yield result.outcome().name();
+                    }
+                    case "resumeRefundFence" -> {
+                        fields(step,"op","at","payment");
+                        var id=string(step.get("payment"));
+                        yield new RechargeRefundService(rch,clock,"trusted"::equals,
+                                new ReferralRefundFence(new SqliteRewardRepository(marketingDb,clock)))
+                                .resumeFence("r-"+id).outcome().name();
+                    }
+                    case "refundFenceState" -> {
+                        fields(step,"op","at","payment");
+                        var id=string(step.get("payment"));
+                        var fence=new ReferralRefundFence(new SqliteRewardRepository(marketingDb,clock));
+                        var refund=new RechargeRefundService(rch,clock,"trusted"::equals,fence).refund("r-"+id);
+                        var acknowledged=rch.read(tx->tx.refundFenceAcknowledged("r-"+id));
+                        var status=fence.status(id);
+                        yield "FENCE|"+refund.outcome()+"|"+acknowledged+"|"+status.payment()+"|"+
+                                status.inviter()+"|"+status.invitee();
+                    }
                     case "register" -> {
                         fields(step,"op","at","fact");
                         var fact=fact(step.get("fact"));

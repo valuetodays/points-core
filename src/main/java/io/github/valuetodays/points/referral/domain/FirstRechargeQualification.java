@@ -14,6 +14,14 @@ public record FirstRechargeQualification(PaymentFact payment,OwnerRef paymentOwn
             throw new ReferralException("FIRST_RECHARGE_NOT_QUALIFIED");
         }
     }
+    /** The identity is available even before the payment or relationship is received. */
+    public static String roleFactId(RegistrationQualification.Role role,String paymentId) {
+        if (role==null || paymentId==null || paymentId.isBlank()) {
+            throw new ReferralException("INVALID_IDENTITY");
+        }
+        return role.name()+":"+paymentId;
+    }
+
     public RoleFact inviterFact() {
         return new RoleFact(RegistrationQualification.Role.INVITER,payment,relation.inviter());
     }
@@ -22,7 +30,7 @@ public record FirstRechargeQualification(PaymentFact payment,OwnerRef paymentOwn
     }
     public record RoleFact(RegistrationQualification.Role role,PaymentFact payment,RegistrationFact beneficiary) {
         public String factDomain() { return FACT_DOMAIN; }
-        public String factId() { return role.name()+":"+payment.paymentId(); }
+        public String factId() { return roleFactId(role,payment.paymentId()); }
         public Instant occurredAt() { return payment.occurredAt(); }
     }
 }
