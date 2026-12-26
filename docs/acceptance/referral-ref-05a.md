@@ -9,4 +9,4 @@
 
 真四独立 SQLite 重开，每一角色保留原始证据及差异；不将核心空查作为未发证明，未建立跨库原子快照或自动补偿。未知或矛盾责任不可结清。只读查询不重新受理/计算/发放/撤销。营销通用只读审计增加已冻结 qualification 决策，无新业务 DEC，无 CORE/RCH 生产改动。
 
-实际 CI 及 Main 证据见 [PR #81](https://github.com/valuetodays/points-core/pull/81)。REF-S028 四库综合与账本以及整个邀请域验收留 REF-05B。
+实际 CI 及 Main 证据见 [PR #81](https://github.com/valuetodays/pointgrain/pull/81)。REF-S028 四库综合与账本以及整个邀请域验收留 REF-05B。

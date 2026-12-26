@@ -1,9 +1,9 @@
 # RCH-02 — 可信支付成功事实、精确核对与幂等
 
-状态：实现与 GREEN 测试完成，最终合并及 Main CI 见 [PR #62](https://github.com/valuetodays/points-core/pull/62)。
+状态：实现与 GREEN 测试完成，最终合并及 Main CI 见 [PR #62](https://github.com/valuetodays/pointgrain/pull/62)。
 
 依据 [RCH-00](RCH-00.md)、[DEC-58～67](../decisions/0011-recharge.md)（本批 DEC-61、62、64）与 [RCH-01 验收](../acceptance/recharge-rch-01.md)。
-基线 main `2bf9c0818f36d3d4fc1dc4b04ec69bfcd096b053`，[Main #333](https://github.com/valuetodays/points-core/actions/runs/51826864198) 实测 689/689，零失败、错误、跳过。
+基线 main `2bf9c0818f36d3d4fc1dc4b04ec69bfcd096b053`，[Main #333](https://github.com/valuetodays/pointgrain/actions/runs/51826864198) 实测 689/689，零失败、错误、跳过。
 
 ## 范围
 
@@ -16,4 +16,4 @@
 
 ## 证据
 
-先提交 RED [#335](https://github.com/valuetodays/points-core/actions/runs/51834704384)，因预期新支付类型及 PAID 接口缺失导致 testCompile 失败（非已执行的失败用例）。[GREEN Push #336](https://github.com/valuetodays/points-core/actions/runs/51834867679) 与 [PR #337](https://github.com/valuetodays/points-core/actions/runs/51834886103) 实际 701/701，零失败、错误、跳过，Maven 28.051s / 33.596s。新增 9 项 Java + 3 项独立 JSON（含真实余额仍为 0），原 689 项回归保留。见 [RCH-02 验收矩阵](../acceptance/recharge-rch-02.md)。核心及营销生产代码未变。
+先提交 RED [#335](https://github.com/valuetodays/pointgrain/actions/runs/51834704384)，因预期新支付类型及 PAID 接口缺失导致 testCompile 失败（非已执行的失败用例）。[GREEN Push #336](https://github.com/valuetodays/pointgrain/actions/runs/51834867679) 与 [PR #337](https://github.com/valuetodays/pointgrain/actions/runs/51834886103) 实际 701/701，零失败、错误、跳过，Maven 28.051s / 33.596s。新增 9 项 Java + 3 项独立 JSON（含真实余额仍为 0），原 689 项回归保留。见 [RCH-02 验收矩阵](../acceptance/recharge-rch-02.md)。核心及营销生产代码未变。

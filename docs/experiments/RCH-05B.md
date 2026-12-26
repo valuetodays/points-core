@@ -1,6 +1,6 @@
 # RCH-05B — 原购买积分与营销赠送撤销、未发证明及不足责任
 
-状态：实现及测试完成；最终合并/Main CI 见 [PR #66](https://github.com/valuetodays/points-core/pull/66)。依据 [DEC-66/67](../decisions/0011-recharge.md)、[RCH-05A](RCH-05A.md)、[RCH-00](RCH-00.md)。基线 main `d7b0ca9845368d23b8b29643b5c835bcac996a50`，[Main #366](https://github.com/valuetodays/points-core/actions/runs/51888913891) 实测 746/746。
+状态：实现及测试完成；最终合并/Main CI 见 [PR #66](https://github.com/valuetodays/pointgrain/pull/66)。依据 [DEC-66/67](../decisions/0011-recharge.md)、[RCH-05A](RCH-05A.md)、[RCH-00](RCH-00.md)。基线 main `d7b0ca9845368d23b8b29643b5c835bcac996a50`，[Main #366](https://github.com/valuetodays/pointgrain/actions/runs/51888913891) 实测 746/746。
 
 ## 实现契约
 
@@ -14,4 +14,4 @@
 
 ## 实际 CI
 
-[RED #368](https://github.com/valuetodays/points-core/actions/runs/51889368974) 新撤销类型/API 缺失预期 testCompile 失败；[GREEN #369](https://github.com/valuetodays/points-core/actions/runs/51889552218) 实测 754/754、零失败/错误/跳过（31.336s）；[Push #370](https://github.com/valuetodays/points-core/actions/runs/51889716344) 764/764（43.502s）；最终代码 [Push #371](https://github.com/valuetodays/points-core/actions/runs/51889858632) / [PR #372](https://github.com/valuetodays/points-core/actions/runs/51889891787) 765/765、零失败/错误/跳过（34.932s / 34.561s）。新增 15 Java 集成（12 三库、3 购买）+ 4 独立 JSON，原 746 项完整回归。积分核心生产代码不变。见 [05B 验收矩阵](../acceptance/recharge-rch-05b.md)。
+[RED #368](https://github.com/valuetodays/pointgrain/actions/runs/51889368974) 新撤销类型/API 缺失预期 testCompile 失败；[GREEN #369](https://github.com/valuetodays/pointgrain/actions/runs/51889552218) 实测 754/754、零失败/错误/跳过（31.336s）；[Push #370](https://github.com/valuetodays/pointgrain/actions/runs/51889716344) 764/764（43.502s）；最终代码 [Push #371](https://github.com/valuetodays/pointgrain/actions/runs/51889858632) / [PR #372](https://github.com/valuetodays/pointgrain/actions/runs/51889891787) 765/765、零失败/错误/跳过（34.932s / 34.561s）。新增 15 Java 集成（12 三库、3 购买）+ 4 独立 JSON，原 746 项完整回归。积分核心生产代码不变。见 [05B 验收矩阵](../acceptance/recharge-rch-05b.md)。

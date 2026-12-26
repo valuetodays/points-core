@@ -1,6 +1,6 @@
 # RCH-03 购买积分发放与异常恢复阶段验收
 
-依据 [RCH-03](../experiments/RCH-03.md)、[DEC-59/63](../decisions/0011-recharge.md)。本验收为功能参考实现，不认定生产就绪。最终合并及 Main CI 见 [PR #63](https://github.com/valuetodays/points-core/pull/63)。
+依据 [RCH-03](../experiments/RCH-03.md)、[DEC-59/63](../decisions/0011-recharge.md)。本验收为功能参考实现，不认定生产就绪。最终合并及 Main CI 见 [PR #63](https://github.com/valuetodays/pointgrain/pull/63)。
 
 | 场景 | 已验证 | 直接证据 |
 |---|---|---|
@@ -11,4 +11,4 @@
 
 附加事务负对照 purchasePlanAndPaymentCommitAtomically：计划写入故障回滚该次尚未提交的支付/首充事务，可信事实可以原消息重试；不是已确认付款回滚。原 RCH-02 付款事实与购买完成保持独立。
 
-实际 [RED #342](https://github.com/valuetodays/points-core/actions/runs/51835918686) 预期新 API 缺失导致 testCompile 失败；[GREEN #343](https://github.com/valuetodays/points-core/actions/runs/51836064516) / [PR #344](https://github.com/valuetodays/points-core/actions/runs/51836078684) 716/716，零失败、错误、跳过（12 Java + 3 JSON）。核心与营销生产代码不变。无真实支付、自动退款或营销赠送。退款后阻断潜在新提交及撤销责任留 RCH-05，不能将本阶段恢复机制误用为未发终止证明。
+实际 [RED #342](https://github.com/valuetodays/pointgrain/actions/runs/51835918686) 预期新 API 缺失导致 testCompile 失败；[GREEN #343](https://github.com/valuetodays/pointgrain/actions/runs/51836064516) / [PR #344](https://github.com/valuetodays/pointgrain/actions/runs/51836078684) 716/716，零失败、错误、跳过（12 Java + 3 JSON）。核心与营销生产代码不变。无真实支付、自动退款或营销赠送。退款后阻断潜在新提交及撤销责任留 RCH-05，不能将本阶段恢复机制误用为未发终止证明。

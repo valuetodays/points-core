@@ -1,6 +1,6 @@
 # RCH-05C — 退款异常恢复、跨域只读对账和阶段验收
 
-依据 [DEC-66/67](../decisions/0011-recharge.md)、[RCH-05A](RCH-05A.md)、[RCH-05B](RCH-05B.md)。基线 main `1ab5138b8d81b20643910ad9b211fe404d03f472`，[Main CI #375](https://github.com/valuetodays/points-core/actions/runs/51890284883) 765/765。最终合并及 Main CI 证据见 [PR #67](https://github.com/valuetodays/points-core/pull/67)。
+依据 [DEC-66/67](../decisions/0011-recharge.md)、[RCH-05A](RCH-05A.md)、[RCH-05B](RCH-05B.md)。基线 main `1ab5138b8d81b20643910ad9b211fe404d03f472`，[Main CI #375](https://github.com/valuetodays/pointgrain/actions/runs/51890284883) 765/765。最终合并及 Main CI 证据见 [PR #67](https://github.com/valuetodays/pointgrain/pull/67)。
 
 ## 恢复协议
 
@@ -21,4 +21,4 @@
 
 ## 实际验证
 
-[RED #377](https://github.com/valuetodays/points-core/actions/runs/51891567354) 缺新 API 预期 testCompile 失败；[Push #378](https://github.com/valuetodays/points-core/actions/runs/51891791213) 775 项，765 通过、10 失败（paidAt 错误按发生时间比较）；按已定义订单投影修正，不弱化断言。[GREEN #379](https://github.com/valuetodays/points-core/actions/runs/51891950730) 777/777，零失败/错误/跳过（21.375s）。最终版本共 10 新 Java 三库集成及 3 独立 JSON（预期 778 项，最终实测见 PR #67）。[验收矩阵](../acceptance/recharge-rch-05c.md)。下一步 RCH-06 整体功能验收，尚未进行邀请域。
+[RED #377](https://github.com/valuetodays/pointgrain/actions/runs/51891567354) 缺新 API 预期 testCompile 失败；[Push #378](https://github.com/valuetodays/pointgrain/actions/runs/51891791213) 775 项，765 通过、10 失败（paidAt 错误按发生时间比较）；按已定义订单投影修正，不弱化断言。[GREEN #379](https://github.com/valuetodays/pointgrain/actions/runs/51891950730) 777/777，零失败/错误/跳过（21.375s）。最终版本共 10 新 Java 三库集成及 3 独立 JSON（预期 778 项，最终实测见 PR #67）。[验收矩阵](../acceptance/recharge-rch-05c.md)。下一步 RCH-06 整体功能验收，尚未进行邀请域。

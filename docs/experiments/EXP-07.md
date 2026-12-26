@@ -1,7 +1,7 @@
 # EXP-07：通用积分流水、历史余额与内部对账（DEC-31～36 已确认）
 
 **状态：所有者于 2026-12-25 统一确认 DEC-31～36，开始研发。**
-前置 EXP-06 PR #12 已合并；main `90cd8f84a43897411a748e3f1eaea767829aae1f`，[Main CI #49](https://github.com/valuetodays/points-core/actions/runs/51714787523) 实测 192/192，零失败、错误及跳过，15 秒。继承 DEC-06～30，细化 TX-09、LOG-01～05、SAFE-03～04、EXT-01。
+前置 EXP-06 PR #12 已合并；main `90cd8f84a43897411a748e3f1eaea767829aae1f`，[Main CI #49](https://github.com/valuetodays/pointgrain/actions/runs/51714787523) 实测 192/192，零失败、错误及跳过，15 秒。继承 DEC-06～30，细化 TX-09、LOG-01～05、SAFE-03～04、EXT-01。
 
 ## 目标及非目标
 
@@ -60,12 +60,12 @@
 - EXP-07D：一致视图、并发、边界、历史大数、旧库兼容及全部回归；更新正式决策、PROGRESS 和实际 CI 证据。
 - 本阶段优先正确性和跨语言契约，暂不承诺大规模全库扫描/接口性能 SLA；性能优化、定时对账与报表 UI 后续独立推进。
 
-> 决策来源：[Issue #13](https://github.com/valuetodays/points-core/issues/13)。已确认规则；验收以真实 CI 为准。
+> 决策来源：[Issue #13](https://github.com/valuetodays/pointgrain/issues/13)。已确认规则；验收以真实 CI 为准。
 
 ## 实现与验证
 - RED #52：192 旧测试通过，5 项预期未实现失败；GREEN #53：197/197，零失败/错误/跳过。
 - 当前实现使用独立原始事实读取和大整数重算，原生产 SQL 投影不变；分页在单次读取内一致，不提供高吞吐或跨页快照承诺。候选场景为组合范围而非独立测试数。
 
-- [CI #54](https://github.com/valuetodays/points-core/actions/runs/51720229371)：212/212，零失败、错误及跳过。10 个 JSON 组合场景、10 项 Java 集成测试（含 RED 五项）通过；最终补测跨账户、生产投影不一致、旧库、并发一致读。
+- [CI #54](https://github.com/valuetodays/pointgrain/actions/runs/51720229371)：212/212，零失败、错误及跳过。10 个 JSON 组合场景、10 项 Java 集成测试（含 RED 五项）通过；最终补测跨账户、生产投影不一致、旧库、并发一致读。
 
-- 最终 [Push CI #55](https://github.com/valuetodays/points-core/actions/runs/51720364246) / [PR CI #56](https://github.com/valuetodays/points-core/actions/runs/51720368661) / [Main CI #57](https://github.com/valuetodays/points-core/actions/runs/51722468253) 均实测 216/216，零失败/错误/跳过。PR #14 合并至 `eba77bdb4da2a4cbe2f8c5f203da4aba49244829`，Issue #13 已关闭。
+- 最终 [Push CI #55](https://github.com/valuetodays/pointgrain/actions/runs/51720364246) / [PR CI #56](https://github.com/valuetodays/pointgrain/actions/runs/51720368661) / [Main CI #57](https://github.com/valuetodays/pointgrain/actions/runs/51722468253) 均实测 216/216，零失败/错误/跳过。PR #14 合并至 `eba77bdb4da2a4cbe2f8c5f203da4aba49244829`，Issue #13 已关闭。

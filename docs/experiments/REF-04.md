@@ -1,6 +1,6 @@
 # REF-04 — 首充退款屏障与原奖励纠错
 
-依据 [DEC-75/77](../decisions/0012-referral-proposal.md)、[REF-00](REF-00.md)、[REF-03](../acceptance/referral-ref-03.md) 及 [RCH-05C](RCH-05C.md)。基线 PR #78 合并 main `95ed2604d91274e12489db0dc27b98e535db1ddd`，[Main #461](https://github.com/valuetodays/points-core/actions/runs/51917762937) 877/877、零失败/错误/跳过（42.629s）。
+依据 [DEC-75/77](../decisions/0012-referral-proposal.md)、[REF-00](REF-00.md)、[REF-03](../acceptance/referral-ref-03.md) 及 [RCH-05C](RCH-05C.md)。基线 PR #78 合并 main `95ed2604d91274e12489db0dc27b98e535db1ddd`，[Main #461](https://github.com/valuetodays/pointgrain/actions/runs/51917762937) 877/877、零失败/错误/跳过（42.629s）。
 
 | 批次 | 实施范围 |
 |---|---|
@@ -21,7 +21,7 @@ RCH 正常路径仍在充值 writer 持有时先调用营销屏障，三次幂�
 
 ### 自动化证据
 
-[RED #464](https://github.com/valuetodays/points-core/actions/runs/51920852037) 缺 ReferralRefundFence 预期 testCompile 失败；[GREEN Push #465](https://github.com/valuetodays/points-core/actions/runs/51920939970) / [PR #466](https://github.com/valuetodays/points-core/actions/runs/51920944777) 实测 888/888、零失败/错误/跳过（43.193s/44.130s）。最终 11 Java + 2 JSON（预期 890 项），最终 CI、合并及 Main 见 [PR #79](https://github.com/valuetodays/points-core/pull/79)。[验收](../acceptance/referral-ref-04a.md)。REF-05 读模型与整体责任对账待实施。
+[RED #464](https://github.com/valuetodays/pointgrain/actions/runs/51920852037) 缺 ReferralRefundFence 预期 testCompile 失败；[GREEN Push #465](https://github.com/valuetodays/pointgrain/actions/runs/51920939970) / [PR #466](https://github.com/valuetodays/pointgrain/actions/runs/51920944777) 实测 888/888、零失败/错误/跳过（43.193s/44.130s）。最终 11 Java + 2 JSON（预期 890 项），最终 CI、合并及 Main 见 [PR #79](https://github.com/valuetodays/pointgrain/pull/79)。[验收](../acceptance/referral-ref-04a.md)。REF-05 读模型与整体责任对账待实施。
 
 
 ## REF-04B
@@ -30,6 +30,6 @@ RCH 正常路径仍在充值 writer 持有时先调用营销屏障，三次幂�
 
 复用既有 reconcile/revokeFull：NOT_GRANTED（已证明终止或原预算不足）/WAIT_EXECUTION（在途或证据不足）/WAIT_COORDINATION（原批次全额不足或历史部分纠错）/REVOKED（真实原撤销回执已核实并持久记录）。空选择仅为目前没有原选择，不表示全局无积分责任；迟到受理可出现被 fence 终止的选择，显式重放可识别。空核心查询绝非独立未发证明；不从退款路径 submit grant，不自动部分授权、跨批次扣减或产生负债。原 grant 成功回执与 revoke 结果分别保留；真实核心撤销成功而营销结果写失败，以原请求 ID 查找并校验回执后补写。短缺保留全额责任和原短缺组件，不回滚可信退款。实际跨域读取不是全局事务。
 
-[REF-04 整体验收](../acceptance/referral-ref-04.md)；RED #472、最终 GREEN/PR/Main 的实际日志证据见 [PR #80](https://github.com/valuetodays/points-core/pull/80)。
+[REF-04 整体验收](../acceptance/referral-ref-04.md)；RED #472、最终 GREEN/PR/Main 的实际日志证据见 [PR #80](https://github.com/valuetodays/pointgrain/pull/80)。
 
-[GREEN Push #473](https://github.com/valuetodays/points-core/actions/runs/51923711980) / [PR #474](https://github.com/valuetodays/points-core/actions/runs/51923717069) 实测 896/896、零失败/错误/跳过（51.004s / 44.050s）。 最终补充独立短缺 JSON 和额外隔离断言；最终实测见 PR。
+[GREEN Push #473](https://github.com/valuetodays/pointgrain/actions/runs/51923711980) / [PR #474](https://github.com/valuetodays/pointgrain/actions/runs/51923717069) 实测 896/896、零失败/错误/跳过（51.004s / 44.050s）。 最终补充独立短缺 JSON 和额外隔离断言；最终实测见 PR。

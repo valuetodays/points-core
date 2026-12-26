@@ -1,6 +1,6 @@
 # RCH-05C 退款异常恢复与跨域对账阶段验收
 
-依据 DEC-66/67，[实施记录](../experiments/RCH-05C.md)。最终合并及 Main CI 见 [PR #67](https://github.com/valuetodays/points-core/pull/67)。
+依据 DEC-66/67，[实施记录](../experiments/RCH-05C.md)。最终合并及 Main CI 见 [PR #67](https://github.com/valuetodays/pointgrain/pull/67)。
 
 | 场景 | 验收内容 | 实证 |
 |---|---|---|

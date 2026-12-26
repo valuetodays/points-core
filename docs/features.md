@@ -1,6 +1,6 @@
-# points-core 功能清单与边界
+# PointGrain 功能清单与边界
 
-文档性质：首期已验收功能索引，不新增 DEC、不替代详细场景矩阵，也不是生产就绪承诺。基线 [Main CI #505](https://github.com/valuetodays/points-core/actions/runs/51932207494) 913/913；主提交 `e74f0d3ab661be8c275bdd21bb98cc9f99522808`。下列每行是能力组，不是测试计数。
+文档性质：首期已验收功能索引，不新增 DEC、不替代详细场景矩阵，也不是生产就绪承诺。基线 [Main CI #505](https://github.com/valuetodays/pointgrain/actions/runs/51932207494) 913/913；主提交 `e74f0d3ab661be8c275bdd21bb98cc9f99522808`。下列每行是能力组，不是测试计数。
 
 ## 1. CORE 积分核心（EXP-00～09）
 

@@ -20,6 +20,6 @@
 
 ## 质量门
 
-先独立 JSON RED，再最小夹具 GREEN，Push/PR CI 通过后才合并，并核查 Main。最终证据见 [PR #83](https://github.com/valuetodays/points-core/pull/83)。综合功能验收不等于生产发布。
+先独立 JSON RED，再最小夹具 GREEN，Push/PR CI 通过后才合并，并核查 Main。最终证据见 [PR #83](https://github.com/valuetodays/pointgrain/pull/83)。综合功能验收不等于生产发布。
 
-[RED Push #495](https://github.com/valuetodays/points-core/actions/runs/51930315940)：911 项、原909通过、2新场景预期缺 rechargeCampaign 动作（0失败、2错误、0跳过；48.997s）。
+[RED Push #495](https://github.com/valuetodays/pointgrain/actions/runs/51930315940)：911 项、原909通过、2新场景预期缺 rechargeCampaign 动作（0失败、2错误、0跳过；48.997s）。

@@ -1,6 +1,6 @@
 # MKT-07：营销综合验收与运营配置应用契约
 
-基线：PR #54 已合并 main `5b80d1d210c316923bad0453f99a0bcfd42cf939`，[Main CI #288](https://github.com/valuetodays/points-core/actions/runs/51815590882) 650/650，零失败、错误、跳过。依据 [MKT-00](MKT-00.md)、[DEC-43～57](../decisions/0010-marketing-proposal.md)。不增加新的业务规则或修改积分核心生产代码。
+基线：PR #54 已合并 main `5b80d1d210c316923bad0453f99a0bcfd42cf939`，[Main CI #288](https://github.com/valuetodays/pointgrain/actions/runs/51815590882) 650/650，零失败、错误、跳过。依据 [MKT-00](MKT-00.md)、[DEC-43～57](../decisions/0010-marketing-proposal.md)。不增加新的业务规则或修改积分核心生产代码。
 
 ## A：活动级只读预算及奖励状态
 
@@ -16,6 +16,6 @@
 
 ## CI
 
-- [RED #290](https://github.com/valuetodays/points-core/actions/runs/51817853224)：缺少新查询接口导致预期 testCompile 失败；非运行期断言失败，不报告虚构测试通过数。
-- [GREEN #291](https://github.com/valuetodays/points-core/actions/runs/51818003473)：653/653，零失败、错误、跳过，Maven 27.318 秒，ScenarioRunnerTest 244 项。
+- [RED #290](https://github.com/valuetodays/pointgrain/actions/runs/51817853224)：缺少新查询接口导致预期 testCompile 失败；非运行期断言失败，不报告虚构测试通过数。
+- [GREEN #291](https://github.com/valuetodays/pointgrain/actions/runs/51818003473)：653/653，零失败、错误、跳过，Maven 27.318 秒，ScenarioRunnerTest 244 项。
 - 最终 PR 与 main CI 的实际证据见对应 PR、Issue #20；主分支通过后结束本次营销功能验收。

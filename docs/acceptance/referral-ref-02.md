@@ -15,4 +15,4 @@
 
 阶段边界：真实独立 core/recharge/referral SQLite；未执行真实货币、购买积分履约或营销奖励。本阶段仅保存历史资格，不验证账户实际状态，不提供跨库原子授权或退款 fence；REF-03/04 负责账户验证、营销受理/屏障和原批次纠错。退款 fixture 无操作或故障 fence 不是生产营销屏障。历史 QUALIFIED 在退款后可查而新 qualify 返回 REFUNDED，不能当作未发积分证明或当前授权。无其他领域生产变更，本批亦无 REF 生产代码变更。
 
-基线 [Main #431](https://github.com/valuetodays/points-core/actions/runs/51907851483) 834/834；首次 [PR #434](https://github.com/valuetodays/points-core/actions/runs/51908566326) 846 中 845 通过、1 error（fault trigger 前未初始化独立 REF schema），修正 fixture 并保留全部断言。最终新增 10 Java + 2 JSON，预期总数 846，最终实际 CI 和 Main 见 [PR #75](https://github.com/valuetodays/points-core/pull/75)。
+基线 [Main #431](https://github.com/valuetodays/pointgrain/actions/runs/51907851483) 834/834；首次 [PR #434](https://github.com/valuetodays/pointgrain/actions/runs/51908566326) 846 中 845 通过、1 error（fault trigger 前未初始化独立 REF schema），修正 fixture 并保留全部断言。最终新增 10 Java + 2 JSON，预期总数 846，最终实际 CI 和 Main 见 [PR #75](https://github.com/valuetodays/pointgrain/pull/75)。

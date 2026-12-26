@@ -34,4 +34,4 @@ A 为原已注册用户、B 的可信注册事实携带 A 的身份：
 
 ## 确认与执行
 
-原草案 [PR #69](https://github.com/valuetodays/points-core/pull/69) 合并后，所有者收到明确的全部 A 确认请求并回复“好，你继续做”，本轮据此归档全部 A。按 REF-00 分阶段研发；未确认新规则仍须先获得所有者确认。
+原草案 [PR #69](https://github.com/valuetodays/pointgrain/pull/69) 合并后，所有者收到明确的全部 A 确认请求并回复“好，你继续做”，本轮据此归档全部 A。按 REF-00 分阶段研发；未确认新规则仍须先获得所有者确认。

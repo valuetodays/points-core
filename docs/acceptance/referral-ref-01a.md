@@ -10,4 +10,4 @@
 | REF-S007 | lateEarlierInviterResolvesOnlyOnceWithoutChangingReceiptTime、wrongInviterProofAndConflictingRegistrationIdentityRejected；JSON REF-01A-02 |
 | REF-S008 | directChainNeverMakesGrandparentInviter、immutableUninvitedRegistrationCannotBeBackfilled；严格时间先后防环、终态 resolve 不变 |
 
-基线 783；RED #400 为预期缺领域类型 testCompile，不宣称实际运行新增测试。新增 9 Java 与 5 JSON，最终实际回归及合并/Main CI 见 [PR #71](https://github.com/valuetodays/points-core/pull/71)。未验证真实来源授权、全局事实/owner 去重、SQLite 并发重开、实际资格/积分发放。REF-S003/004/005 及各关系持久化部分留 B。无新业务 DEC。
+基线 783；RED #400 为预期缺领域类型 testCompile，不宣称实际运行新增测试。新增 9 Java 与 5 JSON，最终实际回归及合并/Main CI 见 [PR #71](https://github.com/valuetodays/pointgrain/pull/71)。未验证真实来源授权、全局事实/owner 去重、SQLite 并发重开、实际资格/积分发放。REF-S003/004/005 及各关系持久化部分留 B。无新业务 DEC。

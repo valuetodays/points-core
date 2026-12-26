@@ -14,4 +14,4 @@
 
 资格持久化只写一个原注册主键标记；固定角色事实由原已验证关系确定性生成。不验证实际账户有效性，不实际调用营销，不执行任何积分发放，也不实现充值资格、退款或可靠调度；不修改其他域生产代码。
 
-基线 [Main #413](https://github.com/valuetodays/points-core/actions/runs/51897720976) 810/810；[RED #416](https://github.com/valuetodays/points-core/actions/runs/51899468089) 预期缺服务 testCompile；[GREEN #418](https://github.com/valuetodays/points-core/actions/runs/51899535131) 818/818、零失败/错误/跳过（34.560s）。最终新增 9 Java + 4 JSON（预期 823），最终实际回归、合并及 Main CI 见 [PR #73](https://github.com/valuetodays/points-core/pull/73)。
+基线 [Main #413](https://github.com/valuetodays/pointgrain/actions/runs/51897720976) 810/810；[RED #416](https://github.com/valuetodays/pointgrain/actions/runs/51899468089) 预期缺服务 testCompile；[GREEN #418](https://github.com/valuetodays/pointgrain/actions/runs/51899535131) 818/818、零失败/错误/跳过（34.560s）。最终新增 9 Java + 4 JSON（预期 823），最终实际回归、合并及 Main CI 见 [PR #73](https://github.com/valuetodays/pointgrain/pull/73)。

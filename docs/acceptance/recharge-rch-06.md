@@ -46,7 +46,7 @@
 | 后续购买 | 原退款重放不扣新订单积分，首充不重置，新价原合同保持独立 | 原退款责任独立 |
 | 赠送冻结 70 | 2 GRANT、1 FREEZE、1 REVOKE；余额 130、冻结 70，无释放或赠送部分撤销 | MATCHED、未结清，赠送原整笔责任 200 |
 
-核心 LedgerService.audit 为独立账本重放与生产投影核对；每一组合实际 PASS 才接受。原 653 和 778 基线保留，最终 CI 实际证据见[PR #68](https://github.com/valuetodays/points-core/pull/68)。
+核心 LedgerService.audit 为独立账本重放与生产投影核对；每一组合实际 PASS 才接受。原 653 和 778 基线保留，最终 CI 实际证据见[PR #68](https://github.com/valuetodays/pointgrain/pull/68)。
 
 ### 验收边界
 

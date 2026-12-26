@@ -10,4 +10,4 @@
 | 已验证事件跨过退款，既有领取 UNKNOWN 及迟到正回执，空查不证明未发 | alreadyAuthorizedRoleEventCannotCreateExecutableRewardAfterFence、originalInFlightClaimMayCommitLateButFenceBlocksNewSubmissions |
 | 组合中途故障、历史旧 ack、实际 ack INSERT 失败；原退款保留及显式重放 | partialFenceFailurePersistsRefundAndExplicitResumeDoesNotEraseLateGrant、historicalRechargeOnlyAcknowledgmentDoesNotProveReferralFences、rechargeAcknowledgmentFailureDoesNotRemoveThreeCommittedFences |
 
-RED #464 预期缺类；GREEN #465/#466 实测 888/888；最终 11 Java + 2 JSON，最终实测 CI、合并及 Main 见 [PR #79](https://github.com/valuetodays/points-core/pull/79)。生产改动仅 referral，既有 recharge/core/marketing 生产不动。组合回调必须由可信应用装配，旧 recharge-only 配置不能视为三屏障已完成。三次独立 commit 不是全局原子；退款事实已保存而任一 fence 未确认时不得报告完整阻断。没有原批次撤销、实际货币退款、负债、自动跨批次补扣或后台可靠调度，REF-04B 后续处理原责任，REF-05 整体对账。
+RED #464 预期缺类；GREEN #465/#466 实测 888/888；最终 11 Java + 2 JSON，最终实测 CI、合并及 Main 见 [PR #79](https://github.com/valuetodays/pointgrain/pull/79)。生产改动仅 referral，既有 recharge/core/marketing 生产不动。组合回调必须由可信应用装配，旧 recharge-only 配置不能视为三屏障已完成。三次独立 commit 不是全局原子；退款事实已保存而任一 fence 未确认时不得报告完整阻断。没有原批次撤销、实际货币退款、负债、自动跨批次补扣或后台可靠调度，REF-04B 后续处理原责任，REF-05 整体对账。

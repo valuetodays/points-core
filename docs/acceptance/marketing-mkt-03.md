@@ -30,4 +30,4 @@ D2 以真实 SQLite 发布、可信首次资格受理和重开历史的 5 个独
 
 本阶段纯候选结果并非持久化授权；不调用核心发放，不写预算/频控占用，不承诺并发安全。实际计划/预算原子化、状态恢复和真实发放分别为 MKT-04/05；S035/S039/S041/S045/S049 等跨阶段承诺不得以本阶段纯计算替代其真实验收。
 
-基线 [Main #217](https://github.com/valuetodays/points-core/actions/runs/51790251924) 508/508。[RED #219](https://github.com/valuetodays/points-core/actions/runs/51791395414) 520 项，508 原通过，12 项预期失败（3 failures、9 errors、零跳过）。最终 GREEN、合并及 Main CI 见 [Issue #20](https://github.com/valuetodays/points-core/issues/20) 与对应 PR。完成 D2 后 MKT-03 纯计算范围可结项，后续按 MKT-04 正式设计推进。
+基线 [Main #217](https://github.com/valuetodays/pointgrain/actions/runs/51790251924) 508/508。[RED #219](https://github.com/valuetodays/pointgrain/actions/runs/51791395414) 520 项，508 原通过，12 项预期失败（3 failures、9 errors、零跳过）。最终 GREEN、合并及 Main CI 见 [Issue #20](https://github.com/valuetodays/pointgrain/issues/20) 与对应 PR。完成 D2 后 MKT-03 纯计算范围可结项，后续按 MKT-04 正式设计推进。

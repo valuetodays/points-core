@@ -1,6 +1,6 @@
 # REF-01 — 注册事实与直接邀请关系
 
-依据 [DEC-68～77](../decisions/0012-referral-proposal.md) 全部已确认 A 和 [REF-00](REF-00.md)。基线确认 PR #70 合并 main `2f545483ed4f9b692ae60e2e4d442457c91587f5`，[Main #398](https://github.com/valuetodays/points-core/actions/runs/51896245436) 实测 783/783、零失败/错误/跳过（40.894s）。
+依据 [DEC-68～77](../decisions/0012-referral-proposal.md) 全部已确认 A 和 [REF-00](REF-00.md)。基线确认 PR #70 合并 main `2f545483ed4f9b692ae60e2e4d442457c91587f5`，[Main #398](https://github.com/valuetodays/pointgrain/actions/runs/51896245436) 实测 783/783、零失败/错误/跳过（40.894s）。
 
 ## REF-01A 纯领域规则
 
@@ -13,7 +13,7 @@
 
 [REF-01A 验收](../acceptance/referral-ref-01a.md)覆盖 REF-S001/002/006/007/008 的纯领域部分；REF-S003/004/005 及关系的真实持久化、并发和来源授权均为 REF-01B，不用单元测试假装已通过真实 SQLite。
 
-[RED #400](https://github.com/valuetodays/points-core/actions/runs/51896380990) 预期缺新类型 testCompile 失败；未执行 13 个新增测试。[GREEN #401](https://github.com/valuetodays/points-core/actions/runs/51896474325) 实测 796/796、零失败、错误、跳过（40.795s）；最终新增 9 Java + 5 JSON，最终实测及合并/Main CI 见 [PR #71](https://github.com/valuetodays/points-core/pull/71)。
+[RED #400](https://github.com/valuetodays/pointgrain/actions/runs/51896380990) 预期缺新类型 testCompile 失败；未执行 13 个新增测试。[GREEN #401](https://github.com/valuetodays/pointgrain/actions/runs/51896474325) 实测 796/796、零失败、错误、跳过（40.795s）；最终新增 9 Java + 5 JSON，最终实测及合并/Main CI 见 [PR #71](https://github.com/valuetodays/pointgrain/pull/71)。
 
 ## REF-01B 持久化与可信受理
 
@@ -26,4 +26,4 @@
 - 内部受理入口通过可信适配器提供的 source 授权策略（不信客户端提交的字符串）；先授权再读取/重放。同消息或同权威注册 ID 且完整 fact 相同返回持久当前回执；更换 source/message 可以建立别名，但不绕过全局注册 ID 或 owner 唯一。冲突/非可信拒绝不占消息位置。
 - 已知 inviter 用其持久注册事实；晚到保留 WAIT_INVITER，显式 resolve(registrationId) 只读取原 inviter 身份，不接收外部 proof，不自动扫描或改绑；终态不重算。读取不修改状态。注册关系不证明积分账户有效，不产生奖励资格或调用其他域。
 - 写入采用 BEGIN IMMEDIATE，同一 SQLite 事务落原注册/证明和消息，失败回滚；读取 query_only；真实双仓储实例竞争、SQL trigger 模拟写失败、每步重开。没有跨库事务、生产认证组件或后台自动匹配。
-- [RED #408](https://github.com/valuetodays/points-core/actions/runs/51897301490) 预期 testCompile 缺实现；[GREEN #410](https://github.com/valuetodays/points-core/actions/runs/51897399262) 806/806、零失败/错误/跳过，37.238s。最终 10 Java + 3 JSON，最终证据见 [PR #72](https://github.com/valuetodays/points-core/pull/72)。[REF-01B 验收矩阵](../acceptance/referral-ref-01b.md)。
+- [RED #408](https://github.com/valuetodays/pointgrain/actions/runs/51897301490) 预期 testCompile 缺实现；[GREEN #410](https://github.com/valuetodays/pointgrain/actions/runs/51897399262) 806/806、零失败/错误/跳过，37.238s。最终 10 Java + 3 JSON，最终证据见 [PR #72](https://github.com/valuetodays/pointgrain/pull/72)。[REF-01B 验收矩阵](../acceptance/referral-ref-01b.md)。

@@ -33,11 +33,11 @@
 
 ## 分阶段证据
 
-- A1：[Main #140](https://github.com/valuetodays/points-core/actions/runs/51754451238) 331/331。
-- A2：[Main #148](https://github.com/valuetodays/points-core/actions/runs/51756983963) 345/345。
-- B：[Main #156](https://github.com/valuetodays/points-core/actions/runs/51758320936) 361/361。
-- C1：[Main #163](https://github.com/valuetodays/points-core/actions/runs/51760225053) 377/377。
-- C2：[Main #170](https://github.com/valuetodays/points-core/actions/runs/51761333898) 388/388。
-- C3：[RED #172](https://github.com/valuetodays/points-core/actions/runs/51762504150) 388 原测试通过，14 个预期未实现失败。[GREEN Push #173](https://github.com/valuetodays/points-core/actions/runs/51762667475)、[GREEN PR #174](https://github.com/valuetodays/points-core/actions/runs/51762670108) 均实测 402/402，零失败、错误、跳过。
+- A1：[Main #140](https://github.com/valuetodays/pointgrain/actions/runs/51754451238) 331/331。
+- A2：[Main #148](https://github.com/valuetodays/pointgrain/actions/runs/51756983963) 345/345。
+- B：[Main #156](https://github.com/valuetodays/pointgrain/actions/runs/51758320936) 361/361。
+- C1：[Main #163](https://github.com/valuetodays/pointgrain/actions/runs/51760225053) 377/377。
+- C2：[Main #170](https://github.com/valuetodays/pointgrain/actions/runs/51761333898) 388/388。
+- C3：[RED #172](https://github.com/valuetodays/pointgrain/actions/runs/51762504150) 388 原测试通过，14 个预期未实现失败。[GREEN Push #173](https://github.com/valuetodays/pointgrain/actions/runs/51762667475)、[GREEN PR #174](https://github.com/valuetodays/pointgrain/actions/runs/51762670108) 均实测 402/402，零失败、错误、跳过。
 
 下一阶段 MKT-03（S031～49）：频控、精确奖励计算、期限及组合。MKT-03/04/05/06 保留原边界；不将 QUALIFIED 当成到账或预算占用。若新增业务决策仍需所有者确认。

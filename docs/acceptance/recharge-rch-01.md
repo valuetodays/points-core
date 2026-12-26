@@ -1,6 +1,6 @@
 # RCH-01 固定套餐与订单阶段验收
 
-依据 [DEC-58～61](../decisions/0011-recharge.md)、[RCH-00](../experiments/RCH-00.md) 与 [RCH-01](../experiments/RCH-01.md)。本验收为业务参考实现的阶段功能验证，不是生产就绪认定。RCH-01 已实现与测试，最终合并和 Main CI 见 [PR #61](https://github.com/valuetodays/points-core/pull/61)。
+依据 [DEC-58～61](../decisions/0011-recharge.md)、[RCH-00](../experiments/RCH-00.md) 与 [RCH-01](../experiments/RCH-01.md)。本验收为业务参考实现的阶段功能验证，不是生产就绪认定。RCH-01 已实现与测试，最终合并和 Main CI 见 [PR #61](https://github.com/valuetodays/pointgrain/pull/61)。
 
 | 场景 | 已验证业务语义 | 直接证据 |
 |---|---|---|
@@ -14,8 +14,8 @@
 ## 实际 CI
 
 - A：Main #319 664/664；7 Java + 4 JSON。
-- B：[Main #326](https://github.com/valuetodays/points-core/actions/runs/51825731540) 676/676；9 Java + 3 JSON。
-- C：RED #328 预期新类型缺失导致 testCompile 失败，不声称执行了失败用例；[GREEN Push #329](https://github.com/valuetodays/points-core/actions/runs/51826525028) / [PR #330](https://github.com/valuetodays/points-core/actions/runs/51826528321) 689/689，零失败、错误、跳过。10 Java + 3 JSON；此前 A/B 全回归。其中 689 为项目全部测试，RCH-01 合计新增 36 项（26 Java、10 JSON）。实际最终 Main CI 由 PR #61 记录。
+- B：[Main #326](https://github.com/valuetodays/pointgrain/actions/runs/51825731540) 676/676；9 Java + 3 JSON。
+- C：RED #328 预期新类型缺失导致 testCompile 失败，不声称执行了失败用例；[GREEN Push #329](https://github.com/valuetodays/pointgrain/actions/runs/51826525028) / [PR #330](https://github.com/valuetodays/pointgrain/actions/runs/51826528321) 689/689，零失败、错误、跳过。10 Java + 3 JSON；此前 A/B 全回归。其中 689 为项目全部测试，RCH-01 合计新增 36 项（26 Java、10 JSON）。实际最终 Main CI 由 PR #61 记录。
 - 生产改动仅独立 recharge 包；既有 B 测试改为真实开户与明确授权夹具，原业务断言和 JSON 预期保留。
 
 ## 边界

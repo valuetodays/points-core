@@ -13,7 +13,7 @@ mvn -B -ntp clean verify
 mvn -B -ntp -Dtest=ExternalBusinessContractTest test
 ```
 
-不需要应用服务器。当前为单 Maven 工程，坐标 `io.github.valuetodays:points-core:0.0.1-SNAPSHOT`，不是已发布的依赖。以下 Java 片段依据现有接口签名编写，用于解释接入路径，不是单独执行过的示例应用。
+不需要应用服务器。当前为单 Maven 工程，坐标 `io.github.valuetodays:pointgrain:0.0.1-SNAPSHOT`，不是已发布的依赖。以下 Java 片段依据现有接口签名编写，用于解释接入路径，不是单独执行过的示例应用。
 
 ## 2. 仅接入积分核心
 

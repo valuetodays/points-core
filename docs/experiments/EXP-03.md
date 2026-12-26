@@ -1,6 +1,6 @@
 # EXP-03 — 积分有效期与资产生命周期
 
-[已确认决策 DEC-10～13](../decisions/0004-lifecycle.md)，[Issue #5](https://github.com/valuetodays/points-core/issues/5)。
+[已确认决策 DEC-10～13](../decisions/0004-lifecycle.md)，[Issue #5](https://github.com/valuetodays/pointgrain/issues/5)。
 
 ## 场景矩阵（JSON / Java 集成测试）
 
@@ -36,8 +36,8 @@
 另补充固定时钟、真实 SQLite 事务/并发、重开、故障注入测试；不以 sleep 等待真实日期。DEC-10～13 已统一确认，按上述范围实施。
 
 ## 验收证据
-- [RED CI #21](https://github.com/valuetodays/points-core/actions/runs/51701748046)：74 项，3 失败、25 错误、0 跳过；新增测试均未通过，原有 46 项通过。失败源于尚未接入生命周期、精度和过期登记（含注入故障表尚未创建）；编译成功，8 秒。
-- GREEN：实现提交 `0a2a33439c322f7f474bbbf867411d8a0d114847` 的 [Push CI #22](https://github.com/valuetodays/points-core/actions/runs/51701888622) 与 [PR CI #23](https://github.com/valuetodays/points-core/actions/runs/51701904929) 均成功，实际 Maven 日志 74/74，0 失败、0 错误、0 跳过，分别耗时 11 秒、8 秒。新增 23 个 JSON 场景及 5 个 Java 集成测试，覆盖 26 个约定问题，原 46 项均保留。
+- [RED CI #21](https://github.com/valuetodays/pointgrain/actions/runs/51701748046)：74 项，3 失败、25 错误、0 跳过；新增测试均未通过，原有 46 项通过。失败源于尚未接入生命周期、精度和过期登记（含注入故障表尚未创建）；编译成功，8 秒。
+- GREEN：实现提交 `0a2a33439c322f7f474bbbf867411d8a0d114847` 的 [Push CI #22](https://github.com/valuetodays/pointgrain/actions/runs/51701888622) 与 [PR CI #23](https://github.com/valuetodays/pointgrain/actions/runs/51701904929) 均成功，实际 Maven 日志 74/74，0 失败、0 错误、0 跳过，分别耗时 11 秒、8 秒。新增 23 个 JSON 场景及 5 个 Java 集成测试，覆盖 26 个约定问题，原 46 项均保留。
 
 ## 实现说明
 - 统一 GrantService，旧发放调用默认立即且永久；有效期由领域值对象计算，应用层在事务内取一次 UTC 微秒时刻（外部超精度拒绝，内部时钟截断）。既有 EXP-02 纳秒回执以原值读取。

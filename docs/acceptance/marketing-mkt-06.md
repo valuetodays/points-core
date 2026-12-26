@@ -23,4 +23,4 @@
 
 ## CI 证据
 
-A、B1、B2 的实际 RED/GREEN 与主分支证据见实施计划和 Issue #20。C 基线 [Main #282](https://github.com/valuetodays/points-core/actions/runs/51813574628) 639/639；[RED #284](https://github.com/valuetodays/points-core/actions/runs/51815035110) 646，新增 7 预期不通过（2 failures、5 errors、0 skipped）；[GREEN #285](https://github.com/valuetodays/points-core/actions/runs/51815179620) 646/646，零失败、错误、跳过，Maven 26.195s；追加 4 Java 边界回归，最终 PR/Main CI 见 PR 与 Issue #20。主分支回归通过后，本阶段在上述明确范围完成验收。
+A、B1、B2 的实际 RED/GREEN 与主分支证据见实施计划和 Issue #20。C 基线 [Main #282](https://github.com/valuetodays/pointgrain/actions/runs/51813574628) 639/639；[RED #284](https://github.com/valuetodays/pointgrain/actions/runs/51815035110) 646，新增 7 预期不通过（2 failures、5 errors、0 skipped）；[GREEN #285](https://github.com/valuetodays/pointgrain/actions/runs/51815179620) 646/646，零失败、错误、跳过，Maven 26.195s；追加 4 Java 边界回归，最终 PR/Main CI 见 PR 与 Issue #20。主分支回归通过后，本阶段在上述明确范围完成验收。

@@ -1,6 +1,6 @@
 # RCH-02 可信支付事实阶段验收
 
-依据 [RCH-02](../experiments/RCH-02.md) 与 [DEC-61/62/64](../decisions/0011-recharge.md)。为业务参考实现的功能验证，不是实际支付系统上线验收。最终合并/Main CI 见 [PR #62](https://github.com/valuetodays/points-core/pull/62)。
+依据 [RCH-02](../experiments/RCH-02.md) 与 [DEC-61/62/64](../decisions/0011-recharge.md)。为业务参考实现的功能验证，不是实际支付系统上线验收。最终合并/Main CI 见 [PR #62](https://github.com/valuetodays/pointgrain/pull/62)。
 
 | 场景 | 验证结果 | 直接证据 |
 |---|---|---|
@@ -14,6 +14,6 @@
 
 另验证 DEC-64：firstIsAcceptedOrderNotOccurrenceAndAcrossAccounts；并发两个订单恰一个首充、晚到更早事实不重排（RCH-02-03）。退款后不恢复首充资格的实际退款组合验证留 RCH-05。
 
-实际 [RED #335](https://github.com/valuetodays/points-core/actions/runs/51834704384) 为新接口缺失的预期 testCompile 失败；[GREEN #336](https://github.com/valuetodays/points-core/actions/runs/51834867679) / [PR #337](https://github.com/valuetodays/points-core/actions/runs/51834886103) 实测 701/701，零失败、错误、跳过。新增 9 Java、3 JSON，原 689 项全部保留。已验证持久化、原回复与事务回滚，不证明真实支付身份、实际收款、生产消息可靠性、余额到账或退款。
+实际 [RED #335](https://github.com/valuetodays/pointgrain/actions/runs/51834704384) 为新接口缺失的预期 testCompile 失败；[GREEN #336](https://github.com/valuetodays/pointgrain/actions/runs/51834867679) / [PR #337](https://github.com/valuetodays/pointgrain/actions/runs/51834886103) 实测 701/701，零失败、错误、跳过。新增 9 Java、3 JSON，原 689 项全部保留。已验证持久化、原回复与事务回滚，不证明真实支付身份、实际收款、生产消息可靠性、余额到账或退款。
 
 下一阶段 RCH-03：在独立充值域以原订单和已接受付款为输入冻结稳定核心发放请求，调用已有核心公开契约，验证原回执与恢复；RCH-04 再使用独立充值成功事实接入现有营销域。

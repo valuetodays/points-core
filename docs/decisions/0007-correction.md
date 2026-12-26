@@ -1,6 +1,6 @@
 # DEC-25～30 — 退款与发放撤销（已确认）
 
-所有者于 2026-12-25 统一确认。完整候选验收及实施见 [Issue #11](https://github.com/valuetodays/points-core/issues/11)。
+所有者于 2026-12-25 统一确认。完整候选验收及实施见 [Issue #11](https://github.com/valuetodays/pointgrain/issues/11)。
 
 ## 已确认规则
 

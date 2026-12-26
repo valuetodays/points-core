@@ -1,7 +1,7 @@
 # RCH-03 — 购买积分发放及异常恢复
 
-状态：实现及 GREEN 测试完成，最终合并/Main CI 见 [PR #63](https://github.com/valuetodays/points-core/pull/63)。
-依据 [DEC-59/63](../decisions/0011-recharge.md)、[RCH-00](RCH-00.md) 及 [RCH-02 阶段验收](../acceptance/recharge-rch-02.md)。基线 main `fe4ee41122c8ad47220aaa7b3b0c688b579d205f`，[Main #340](https://github.com/valuetodays/points-core/actions/runs/51835258058) 实测 701/701、零失败、错误、跳过。
+状态：实现及 GREEN 测试完成，最终合并/Main CI 见 [PR #63](https://github.com/valuetodays/pointgrain/pull/63)。
+依据 [DEC-59/63](../decisions/0011-recharge.md)、[RCH-00](RCH-00.md) 及 [RCH-02 阶段验收](../acceptance/recharge-rch-02.md)。基线 main `fe4ee41122c8ad47220aaa7b3b0c688b579d205f`，[Main #340](https://github.com/valuetodays/pointgrain/actions/runs/51835258058) 实测 701/701、零失败、错误、跳过。
 
 ## 实现及不变量
 
@@ -14,4 +14,4 @@
 
 ## 实际证据
 
-[RED #342](https://github.com/valuetodays/points-core/actions/runs/51835918686) 因新 Purchase API 缺失产生预期 testCompile 失败（未执行新增用例）。[GREEN Push #343](https://github.com/valuetodays/points-core/actions/runs/51836064516)、[PR #344](https://github.com/valuetodays/points-core/actions/runs/51836078684) 实测 716/716、零失败、错误、跳过，Maven 27.519s / 28.841s。新增 12 项真实 SQLite Java 集成测试、3 项独立 JSON，原 701 项完整回归。见 [阶段验收矩阵](../acceptance/recharge-rch-03.md)。
+[RED #342](https://github.com/valuetodays/pointgrain/actions/runs/51835918686) 因新 Purchase API 缺失产生预期 testCompile 失败（未执行新增用例）。[GREEN Push #343](https://github.com/valuetodays/pointgrain/actions/runs/51836064516)、[PR #344](https://github.com/valuetodays/pointgrain/actions/runs/51836078684) 实测 716/716、零失败、错误、跳过，Maven 27.519s / 28.841s。新增 12 项真实 SQLite Java 集成测试、3 项独立 JSON，原 701 项完整回归。见 [阶段验收矩阵](../acceptance/recharge-rch-03.md)。

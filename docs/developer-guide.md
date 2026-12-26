@@ -13,7 +13,7 @@ mvn -B -ntp clean verify
 mvn -B -ntp -Dtest=ExternalBusinessContractTest test
 ```
 
-No application server is needed. This is one Maven project, currently `io.github.valuetodays:points-core:0.0.1-SNAPSHOT`, not a published dependency. The commands above run verified source-based tests. The Java excerpt below illustrates existing API signatures; it is not a separate tested sample application.
+No application server is needed. This is one Maven project, currently `io.github.valuetodays:pointgrain:0.0.1-SNAPSHOT`, not a published dependency. The commands above run verified source-based tests. The Java excerpt below illustrates existing API signatures; it is not a separate tested sample application.
 
 ## 2. Core-only example
 

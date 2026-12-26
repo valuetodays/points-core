@@ -1,6 +1,6 @@
 # CROSS-02 — 跨领域退款竞态、恢复与首期整体验收
 
-基线 PR #83/main `a4b49192a1ee6d3fdd3526af1f3cc34a3d3a1dcc`，[Main #499](https://github.com/valuetodays/points-core/actions/runs/51930675548) 911/911、零失败/错误/跳过（44.494s）。依已确认 DEC-01～77，不新增业务规则。
+基线 PR #83/main `a4b49192a1ee6d3fdd3526af1f3cc34a3d3a1dcc`，[Main #499](https://github.com/valuetodays/pointgrain/actions/runs/51930675548) 911/911、零失败/错误/跳过（44.494s）。依已确认 DEC-01～77，不新增业务规则。
 
 ## 场景与最小测试设计
 
@@ -10,6 +10,6 @@
 
 不修改任何生产 Java，不新增数据库 schema、API、补偿器或 DEC。测试代理不持跨库事务、不模拟支付通道、不以空查询证明确定未发。全量测试必须通过后才合并，Main CI 亦必须通过。
 
-[RED Push #501](https://github.com/valuetodays/points-core/actions/runs/51931663438)：913 项，原 911 通过，2 新 JSON 预期缺 raceCrossClaims/faultCrossReversal 动作（0失败、2错误、0跳过，49.440s）。
+[RED Push #501](https://github.com/valuetodays/pointgrain/actions/runs/51931663438)：913 项，原 911 通过，2 新 JSON 预期缺 raceCrossClaims/faultCrossReversal 动作（0失败、2错误、0跳过，49.440s）。
 
-最终 CI 与 Main 证据在 [PR #84](https://github.com/valuetodays/points-core/pull/84)，[首期总体验收](../acceptance/cross-domain.md)。
+最终 CI 与 Main 证据在 [PR #84](https://github.com/valuetodays/pointgrain/pull/84)，[首期总体验收](../acceptance/cross-domain.md)。
