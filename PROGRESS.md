@@ -270,3 +270,7 @@ MKT-07 已完成：PR #55 合并 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`
 ## REF-00 — 邀请推广域首期规划（待所有者确认）
 
 基线 PR #68 已合并 main `69c504e33f4060bf163f5c66279f8c97264d6304`，[Main #390](https://github.com/valuetodays/points-core/actions/runs/51894658199) 实测 783/783、零失败/错误/跳过（23.473s）。已有 DEC-54 和营销 invitation 组合确认双方分别作为可信受益人营销奖励，不包含邀请关系实现。新增 [REF-00 规划草案](docs/experiments/REF-00.md)、[DEC-68～77 推荐方案（未确认）](docs/decisions/0012-referral-proposal.md)：独立直接邀请、真实注册与首充资格、稳定双角色事实复用营销、原首充退款纠错/对账，28 项推荐验收场景、REF-01～05 分批实施。未改变 DEC-01～67、生产代码或可执行测试，不将规划授权视为业务确认；当前仅文档回归，RED 留所有者确认后的 REF-01A。最终合并及 Main CI 见本次 PR。
+
+### REF-00 — 决策确认归档
+
+草案 PR #69 合并 main `ed91ddfa19b84d1d163f52594868ce958a5f7188`，[Main #394](https://github.com/valuetodays/points-core/actions/runs/51895647113) 日志实测 783/783、零失败/错误/跳过（27.658s）。所有者在全部 A 的集中确认请求后回复“好，你继续做”，据此正式确认 DEC-68～77 并授权开始研发。确认文档不变更生产代码、测试或原 DEC-01～67，CI 通过后开始 REF-01A 纯领域规则。
