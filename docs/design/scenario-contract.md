@@ -216,3 +216,7 @@ given 恰含 currency、moneyUnits、moneyScale、pointUnits、pointScale、step
 ## RCH-05A recharge.marketing 可信退款与正向阻断
 
 沿用 RCH-04 三独立真实 SQLite 及每步重开夹具。新增 refund（op,at,source,message,refund,payment,currency,money,scale,occurred），money 是正 long 最小币种单位，scale 显式整数，occurred 为 Epoch 后绝对秒；source=trusted 为唯一模拟授权。refundStatus（op,at,refund）只读当前匹配结果。返回 outcome:首次收件 epoch 秒（WAITING_PAYMENT/MATCHED/AMOUNT_MISMATCH/ORIGINAL_PAYMENT_NOT_ACCEPTED/OUTSIDE_WINDOW/SECOND_REFUND）或稳定错误码。已匹配退款后新的 purchase/marketing 返回 PAYMENT_REFUNDED，已有未成功 gift/recoverGift 返回 REWARD_CORRECTED；已经成功的核心回执可原样读取，退款不撤销资产。独立 JSON RCH-05A-01～04 覆盖已受理赠送封闭、早到匹配、非可信/部分退款、原到账保留；Java 补双层幂等、首充、跨活动、实际领取/退款竞争、迟到回执和旧授权。空回执非最终未发证明，05B/05C 负责撤销与异常恢复。
+
+## RCH-05B recharge.marketing 原批次撤销
+
+沿用 RCH-04/05A 三独立 SQLite 夹具及每步重开。新增 reversePurchase（op,at,refund）调用真实购买撤销，结果 PURCHASE_REVERSAL:state:remainingResponsibility:shortage；reverseMarketing（op,at,refund）调用真实营销纠错，结果 GIFT_REVERSAL:按活动 ID 排序逗号连接的 campaign:state:remainingResponsibility:shortage，未有成功赠送责任观察值为 -。state 为 REVOKED/NOT_GRANTED/WAIT_EXECUTION/WAIT_COORDINATION；shortage 为 - 或 原批次可撤:已消费:冻结:过期:已撤 最小单位精确整数，来源为实际核心原子不足拒绝。consume（op,at,units）使用独立 usage caller 真实消费，返回 CONSUMED。场景 RCH-05B-01～04 验证整批撤销、重放、购买不足而赠送独立、未领证明、赠送过期责任；Java 补消费/冻结/过期原批次、多个活动、后续购买、并发、旧 UNKNOWN/迟到提交、明确营销部分授权保持独立。退款事实不表示责任清零；跨库故障恢复与只读对账 RCH-05C。
