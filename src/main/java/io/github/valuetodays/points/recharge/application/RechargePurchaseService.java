@@ -19,26 +19,44 @@ public final class RechargePurchaseService {
         return repository.read(tx -> required(tx,paymentId));
     }
 
+    private record Claim(PurchaseWork work,boolean fenced) {}
+
     // Commit UNKNOWN before crossing the independent core transaction boundary.
     PurchaseWork begin(String paymentId) {
+        var claim=claim(paymentId);
+        if (claim.fenced()) {
+            throw new RechargeException("PAYMENT_REFUNDED");
+        }
+        return claim.work();
+    }
+
+    private Claim claim(String paymentId) {
         return repository.write(tx -> {
             var work=required(tx,paymentId);
+            if (tx.hasMatchedRefund(paymentId)) {
+                return new Claim(work,true);
+            }
             if (work.state()==PurchaseWork.State.PENDING) {
                 tx.markPurchaseUnknown(paymentId);
-                return required(tx,paymentId);
+                return new Claim(required(tx,paymentId),false);
             }
-            return work;
+            return new Claim(work,false);
         });
     }
 
     public GrantReceipt fulfill(String paymentId) {
-        var work=begin(paymentId);
+        var claim=claim(paymentId);
+        var work=claim.work();
         var request=work.request();
         var found=core.findGrant(request.caller(),request.requestId());
         if (work.state()==PurchaseWork.State.SUCCEEDED && found.isEmpty()) {
             throw new RechargeException("PURCHASE_CORE_RECEIPT_NOT_FOUND");
         }
-        // Empty lookup is not proof of failure; only replay the exact frozen request.
+        // A refunded UNKNOWN may have an old in-flight claim. Only a positive
+        // receipt resolves it; no new core submission or negative conclusion.
+        if (claim.fenced() && found.isEmpty()) {
+            throw new RechargeException("PAYMENT_REFUNDED");
+        }
         var receipt=found.orElseGet(() -> core.grant(request));
         verify(work,receipt);
         repository.write(tx -> {

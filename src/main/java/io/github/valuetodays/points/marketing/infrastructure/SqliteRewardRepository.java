@@ -28,6 +28,12 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
         receipts=new SqliteEventReceiptRepository(db,clock);
         try (var c=receipts.connect();var s=c.createStatement()) {
             s.executeUpdate("""
+                CREATE TABLE IF NOT EXISTS marketing_reward_fact_fence (
+                    domain TEXT NOT NULL, fact_id TEXT NOT NULL,
+                    PRIMARY KEY(domain,fact_id)
+                ) STRICT
+                """);
+            s.executeUpdate("""
                 CREATE TABLE IF NOT EXISTS marketing_reward_plan (
                     domain TEXT NOT NULL, fact_id TEXT NOT NULL,
                     selection_count INTEGER NOT NULL CHECK(selection_count>=0),
@@ -553,6 +559,28 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
         }
     }
 
+    /** Trusted upstream correction barrier for all activities of one business fact.
+     * Not evidence of an ungranted reward or permission to release an occupation. */
+    public void fenceFact(BusinessEvent.FactIdentity fact) {
+        Objects.requireNonNull(fact);
+        fulfillmentWrite(c->{
+            try (var s=c.prepareStatement("INSERT INTO marketing_reward_fact_fence(domain,fact_id) VALUES(?,?) ON CONFLICT DO NOTHING")) {
+                bind(s,fact);
+                s.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    private static boolean factFenced(Connection c,BusinessEvent.FactIdentity fact) throws SQLException {
+        try (var s=c.prepareStatement("SELECT 1 FROM marketing_reward_fact_fence WHERE domain=? AND fact_id=?")) {
+            bind(s,fact);
+            try (var rows=s.executeQuery()) {
+                return rows.next();
+            }
+        }
+    }
+
     @Override
     public RewardIntakeResult receive(BusinessEvent event,EventSchema schema,int accountScale) {
         return qualifications.qualifyWith(event,schema,(c,q)->{
@@ -563,7 +591,7 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
             var plans=new RewardPlanner().plan(q,schema,campaigns,accountScale,frequencyHistory(c));
             var selections=new ArrayList<RewardIntakeResult.Selection>();
             for (var plan:plans) {
-                if (corrected(c,plan.fact(),plan.campaignId(),plan.beneficiaryId(),plan.accountId())) {
+                if (factFenced(c,plan.fact()) || corrected(c,plan.fact(),plan.campaignId(),plan.beneficiaryId(),plan.accountId())) {
                     selections.add(new RewardIntakeResult.Selection(plan,FAILED_FINAL));
                     continue;
                 }
@@ -681,7 +709,7 @@ public final class SqliteRewardRepository implements RewardIntakeRepository, Rew
                 throw new EventException("EVENT_STORAGE_FAILURE");
             }
             var plan=selection.plan();
-            if (corrected(c,fact,campaignId,plan.beneficiaryId(),plan.accountId())) {
+            if (factFenced(c,fact) || corrected(c,fact,campaignId,plan.beneficiaryId(),plan.accountId())) {
                 throw new EventException("REWARD_CORRECTED");
             }
             if (selection.state()==UNKNOWN) {
