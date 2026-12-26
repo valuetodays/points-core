@@ -158,4 +158,131 @@ class ReferralMarketingBridgeTest {
         assertFalse(authorization().allowed("referral",submitted));
         assertEquals("reward-b",event(bridge(51).receiveRegistration("b",INVITEE)).accountId());
     }
+
+    private void publish(String id,EventSchema schema,RegistrationQualification.Role role,int scale,
+                         boolean proportional,long units,long budget,long end,long min,List<FrequencyPolicy> frequency) {
+        var config=ReferralFirstRechargeScenarios.config(id,schema,role,scale,proportional,units,budget,T.plusSeconds(end),min,frequency);
+        ReferralFirstRechargeScenarios.publish(temp.resolve("marketing.db"),clock(0),id,config);
+    }
+    private GrantReceipt fulfill(RewardIntakeResult result,String campaign,long at) {
+        return new PersistentRewardFulfillment(new SqliteRewardRepository(temp.resolve("marketing.db"),clock(at)),
+                new GrantService(new SqliteGrantStore(temp.resolve("core.db")),clock(at))).fulfill(event(result).fact(),campaign);
+    }
+    private void rewardAccounts(){
+        registration(true);
+        open("reward-a",A,2);
+        open("reward-b",B,3);
+    }
+    @Test void realFourGrantsUseIndependentOriginalAccountsAndReceiptReplay(){
+        var reg=ReferralMarketingBridge.REGISTRATION_SCHEMA;
+        var first=ReferralMarketingBridge.FIRST_RECHARGE_SCHEMA;
+        publish("ra",reg,INVITER,2,false,5000,5000,1000,0,List.of());
+        publish("rb",reg,INVITEE,3,false,100000,100000,1000,0,List.of());
+        publish("pa",first,INVITER,2,true,1,10000,1000,0,List.of());
+        publish("pb",first,INVITEE,3,true,2,200000,1000,0,List.of());
+        rewardAccounts();paid(true);
+        var ra=bridge(40).receiveRegistration("b",INVITER);
+        var rb=bridge(41).receiveRegistration("b",INVITEE);
+        var pa=bridge(42).receiveFirstRecharge("b",INVITER);
+        var pb=bridge(43).receiveFirstRecharge("b",INVITEE);
+        assertEquals(new Quantity(0,2),core().balance("reward-a"));
+        assertEquals(new Quantity(0,3),core().balance("reward-b"));
+        var results=List.of(ra,rb,pa,pb);
+        var campaigns=List.of("ra","rb","pa","pb");
+        var amounts=List.of(new Quantity(5000,2),new Quantity(100000,3),new Quantity(10000,2),new Quantity(200000,3));
+        var batches=new HashSet<String>();
+        for (int i=0;i<results.size();i++) {
+            var received=results.get(i);
+            assertEquals(1,received.selections().size());
+            var selected=received.selections().getFirst();
+            assertEquals(RewardIntakeResult.State.PENDING,selected.state());
+            assertEquals(campaigns.get(i),selected.plan().campaignId());
+            assertEquals(amounts.get(i),selected.plan().item().quantity());
+            var granted=fulfill(received,campaigns.get(i),50+i);
+            assertEquals(PersistentRewardFulfillment.requestFor(selected.plan()),granted.request());
+            assertEquals(event(received).occurredAt().plus(Duration.ofDays(30)),granted.windows().getFirst().intent().expiresAt());
+            assertTrue(batches.add(granted.batches().getFirst().id()));
+            assertEquals(granted,fulfill(received,campaigns.get(i),60+i));
+        }
+        assertEquals(new Quantity(15000,2),core().balance("reward-a"));
+        assertEquals(new Quantity(300000,3),core().balance("reward-b"));
+        assertEquals(new Quantity(0,0),core().balance("purchase-b"));
+        assertEquals(2,core().assets("reward-a").size());
+        assertEquals(2,core().assets("reward-b").size());
+        var replay=bridge(1001).receiveFirstRecharge("b",INVITER);
+        assertEquals(pa.selections().getFirst().plan(),replay.selections().getFirst().plan());
+        assertEquals(RewardIntakeResult.State.SUCCEEDED,replay.selections().getFirst().state());
+        assertEquals(pa.qualification().receipt(),replay.qualification().receipt());
+    }
+    @Test void insufficientBudgetForOneRoleDoesNotBlockOtherRole(){
+        var reg=ReferralMarketingBridge.REGISTRATION_SCHEMA;
+        publish("ra",reg,INVITER,2,false,5000,4999,1000,0,List.of());
+        publish("rb",reg,INVITEE,3,false,100000,100000,1000,0,List.of());
+        rewardAccounts();
+        var a=bridge(40).receiveRegistration("b",INVITER);
+        var b=bridge(41).receiveRegistration("b",INVITEE);
+        assertEquals(RewardIntakeResult.State.BUDGET_INSUFFICIENT,a.selections().getFirst().state());
+        assertEquals(RewardIntakeResult.State.PENDING,b.selections().getFirst().state());
+        fulfill(b,"rb",50);
+        assertEquals(RewardIntakeResult.State.BUDGET_INSUFFICIENT,bridge(51).receiveRegistration("b",INVITER).selections().getFirst().state());
+        assertEquals(new Quantity(0,2),core().balance("reward-a"));
+        assertEquals(new Quantity(100000,3),core().balance("reward-b"));
+    }
+    @Test void repeatInvitationsRespectBeneficiaryFrequencyNotEachRelationship(){
+        var reg=ReferralMarketingBridge.REGISTRATION_SCHEMA;
+        publish("ra",reg,INVITER,2,false,5000,50000,1000,0,List.of(new FrequencyPolicy(FrequencyPolicy.Period.ONCE,1,"UTC")));
+        publish("rb",reg,INVITEE,3,false,100000,500000,1000,0,List.of(new FrequencyPolicy(FrequencyPolicy.Period.ONCE,1,"UTC")));
+        rewardAccounts();
+        var c=new OwnerRef("user","c");
+        open("reward-c",c,3);
+        new ReferralRegistrationService(referral(),clock(35),"trusted"::equals)
+                .confirm("trusted","c",new RegistrationFact("c",c,"reward-c",3,T.plusSeconds(7),A));
+        new RegistrationQualificationService(referral()).qualify("c").orElseThrow();
+        var first=bridge(40).receiveRegistration("b",INVITER);
+        var second=bridge(41).receiveRegistration("c",INVITER);
+        assertNotEquals(event(first).fact(),event(second).fact());
+        assertEquals(event(first).beneficiaryId(),event(second).beneficiaryId());
+        assertTrue(second.selections().isEmpty());
+        fulfill(first,"ra",50);
+        fulfill(bridge(51).receiveRegistration("b",INVITEE),"rb",52);
+        fulfill(bridge(53).receiveRegistration("c",INVITEE),"rb",54);
+        assertEquals(new Quantity(5000,2),core().balance("reward-a"));
+        assertEquals(new Quantity(100000,3),core().balance("reward-b"));
+        assertEquals(new Quantity(100000,3),core().balance("reward-c"));
+    }
+    @Test void thresholdAndLateReceiptCannotBeReplacedByLaterPaymentOrReplay(){
+        var first=ReferralMarketingBridge.FIRST_RECHARGE_SCHEMA;
+        publish("pa",first,INVITER,2,true,1,10000,1000,10001,List.of());
+        publish("pb",first,INVITEE,3,true,2,200000,45,0,List.of());
+        rewardAccounts();paid(true);
+        var a=bridge(45).receiveFirstRecharge("b",INVITER);
+        var b=bridge(45).receiveFirstRecharge("b",INVITEE);
+        assertTrue(a.selections().isEmpty());
+        assertTrue(b.selections().isEmpty());
+        assertTrue(b.qualification().decisions().stream().anyMatch(d->d.campaignId().equals("pb") &&
+                d.outcome()==QualificationDecision.Outcome.RECEIPT_NOT_ACTIVE));
+        assertTrue(bridge(46).receiveFirstRecharge("b",INVITER).selections().isEmpty());
+        assertEquals(b.qualification().receipt(),bridge(46).receiveFirstRecharge("b",INVITEE).qualification().receipt());
+        var orders=new RechargeService(recharge(),"CNY",2,Duration.ofMinutes(30),clock(0),accounts(),new RechargeAuthorization(){
+            public boolean managePackage(String caller,String id){return true;}
+            public boolean order(String caller,String id,OwnerRef owner,String account,OrderAction action){return true;}
+        });
+        orders.createPackage("ops","p2","p2",new Money("CNY",20000,2),new Quantity(2000,0));
+        orders.createOrder("app","o2","o2","p2",B,"purchase-b");
+        var later=new RechargePaymentService(recharge(),clock(60),"trusted"::equals).confirm("trusted","m2",
+                new PaymentFact("later","o2",new Money("CNY",20000,2),T.plusSeconds(20)));
+        assertFalse(later.first());
+        assertNull(new FirstRechargeQualificationService(referral(),recharge()).qualify("later").qualification());
+        error("REFERRAL_QUALIFICATION_REQUIRED",()->bridge(61).receiveFirstRecharge("later",INVITER));
+        assertEquals(new Quantity(0,2),core().balance("reward-a"));
+        assertEquals(new Quantity(0,3),core().balance("reward-b"));
+    }
+    @Test void registrationCampaignCannotUseFirstPaymentProportionalBinding(){
+        var invalid=ReferralFirstRechargeScenarios.config("invalid",ReferralMarketingBridge.REGISTRATION_SCHEMA,
+                INVITER,2,true,1,10000,T.plusSeconds(1000),0,List.of());
+        var admin=ReferralFirstRechargeScenarios.admin(temp.resolve("marketing.db"),clock(0));
+        admin.createDraft("invalid",invalid,"ops","draft");
+        assertFalse(admin.preview("invalid",1,"ops").valid());
+        assertThrows(CampaignException.class,()->admin.publish("invalid",1,"ops","publish"));
+    }
 }

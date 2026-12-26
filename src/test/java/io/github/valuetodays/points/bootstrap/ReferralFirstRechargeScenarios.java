@@ -6,6 +6,8 @@ import io.github.valuetodays.points.infrastructure.SqliteGrantStore;
 import io.github.valuetodays.points.marketing.application.*;
 import io.github.valuetodays.points.marketing.domain.*;
 import io.github.valuetodays.points.marketing.infrastructure.SqliteRewardRepository;
+import io.github.valuetodays.points.marketing.infrastructure.SqliteCampaignRepository;
+import java.util.Set;
 import java.util.List;
 import io.github.valuetodays.points.recharge.application.*;
 import io.github.valuetodays.points.recharge.domain.*;
@@ -36,6 +38,7 @@ final class ReferralFirstRechargeScenarios {
             var rch=new SqliteRechargeRepository(db.resolveSibling(db.getFileName()+".rch"));
             var core=new SqliteGrantStore(db.resolveSibling(db.getFileName()+".core"));
             var accounts=new AccountService(core,clock);
+            var marketingDb=db.resolveSibling(db.getFileName()+".mkt");
             var orders=new RechargeService(rch,"CNY",2,Duration.ofMinutes(30),clock,accounts,
                     new RechargeAuthorization(){
                         public boolean managePackage(String caller,String id){return "ops".equals(caller);}
@@ -99,6 +102,47 @@ final class ReferralFirstRechargeScenarios {
                         yield new RegistrationQualificationService(ref).qualify(string(step.get("registration"))).isPresent()
                                 ?"QUALIFIED_REGISTRATION":"NO_QUALIFICATION";
                     }
+                    case "campaign" -> {
+                        fields(step,"op","at","id","trigger","role","scale","kind","units","budget","end","min");
+                        var id=string(step.get("id"));
+                        var trigger=string(step.get("trigger"));
+                        var schema=schema(trigger);
+                        var role=RegistrationQualification.Role.valueOf(string(step.get("role")));
+                        var scale=Math.toIntExact(integer(step.get("scale")));
+                        var kind=string(step.get("kind"));
+                        var units=integer(step.get("units"));
+                        var min=integer(step.get("min"));
+                        var proportional=switch(kind) {
+                            case "fixed" -> false;
+                            case "proportional" -> true;
+                            default -> throw new IllegalArgumentException("Unknown reward kind:"+kind);
+                        };
+                        if (proportional && !trigger.equals("first-recharge") || !proportional && min!=0) {
+                            throw new IllegalArgumentException("Invalid campaign fixture");
+                        }
+                        var config=config(id,schema,role,scale,proportional,units,integer(step.get("budget")),
+                                Instant.ofEpochSecond(integer(step.get("end"))),min,List.of());
+                        publish(marketingDb,clock,id,config);
+                        yield "PUBLISHED:"+id;
+                    }
+                    case "fulfillReward" -> {
+                        fields(step,"op","at","trigger","role","id","campaign");
+                        var schema=schema(string(step.get("trigger")));
+                        var role=RegistrationQualification.Role.valueOf(string(step.get("role")));
+                        var fact=new BusinessEvent.FactIdentity(schema.factDomain(),role.name()+":"+string(step.get("id")));
+                        var receipt=new PersistentRewardFulfillment(new SqliteRewardRepository(marketingDb,clock),
+                                new GrantService(core,clock)).fulfill(fact,string(step.get("campaign")));
+                        var q=receipt.batches().getFirst().originalQuantity();
+                        yield "GRANTED|"+receipt.accountId()+"|"+q.units()+"|"+q.scale()+"|"+
+                                receipt.windows().getFirst().intent().expiresAt();
+                    }
+                    case "rewardBalance" -> {
+                        fields(step,"op","at","account");
+                        var id=string(step.get("account"));
+                        var grants=new GrantService(core,clock);
+                        var q=grants.balance(id);
+                        yield "BALANCE|"+q.units()+"|"+q.scale()+"|"+grants.assets(id).size();
+                    }
                     case "receiveRegistration","receiveFirstRecharge" -> {
                         var registration=op.equals("receiveRegistration");
                         var idField=registration?"registration":"payment";
@@ -108,7 +152,7 @@ final class ReferralFirstRechargeScenarios {
                         var intake=new PersistentRewardIntake(new BusinessEventValidator(
                                 ReferralMarketingBridge.authorization(ref,rch,accounts),clock,
                                 List.of(ReferralMarketingBridge.REGISTRATION_SCHEMA,ReferralMarketingBridge.FIRST_RECHARGE_SCHEMA)),
-                                new SqliteRewardRepository(db.resolveSibling(db.getFileName()+".mkt"),clock));
+                                new SqliteRewardRepository(marketingDb,clock));
                         var bridge=new ReferralMarketingBridge(ref,rch,accounts,intake);
                         yield observe(registration?bridge.receiveRegistration(id,role):bridge.receiveFirstRecharge(id,role));
                     }
@@ -132,6 +176,40 @@ final class ReferralFirstRechargeScenarios {
         var expected=new ArrayList<String>();
         scenario.then().get("results").forEach(n->expected.add(string(n)));
         assertEquals(expected,actual,scenario.id());
+    }
+    private static long integer(com.fasterxml.jackson.databind.JsonNode node) {
+        if (!node.isIntegralNumber() || !node.canConvertToLong()) {
+            throw new IllegalArgumentException("Expected integer");
+        }
+        return node.longValue();
+    }
+    private static EventSchema schema(String trigger) {
+        return switch(trigger) {
+            case "registration" -> ReferralMarketingBridge.REGISTRATION_SCHEMA;
+            case "first-recharge" -> ReferralMarketingBridge.FIRST_RECHARGE_SCHEMA;
+            default -> throw new IllegalArgumentException("Unknown trigger:"+trigger);
+        };
+    }
+    static PersistentCampaignAdministration admin(Path db,Clock clock) {
+        var registration=ReferralMarketingBridge.REGISTRATION_SCHEMA;
+        var payment=ReferralMarketingBridge.FIRST_RECHARGE_SCHEMA;
+        return new PersistentCampaignAdministration(new SqliteCampaignRepository(db),(s,i,a)->"ops".equals(s),
+                clock,Set.of(registration.eventType(),payment.eventType()),List.of(registration,payment),
+                List.of(ReferralMarketingBridge.FIRST_RECHARGE_BINDING));
+    }
+    static CampaignConfig config(String id,EventSchema schema,RegistrationQualification.Role role,int scale,
+                                 boolean proportional,long units,long budget,Instant end,long min,List<FrequencyPolicy> frequency) {
+        var settings=new RewardSettings("gift",new SourceRef("marketing","campaign",id),UsageScope.ANY,
+                null,Duration.ofDays(30),null,0);
+        return new CampaignConfig(schema.eventType(),proportional?null:units,scale,Instant.EPOCH,end,schema,
+                new Condition.Comparison("role",Condition.Operator.EQ,List.of(role.name())),frequency,
+                proportional?new RewardPolicy.Proportional("CNY",2,scale,units,1,min,null):null,
+                proportional?ReferralMarketingBridge.FIRST_RECHARGE_BINDING:null,settings,budget);
+    }
+    static void publish(Path db,Clock clock,String id,CampaignConfig config) {
+        var admin=admin(db,clock);
+        admin.createDraft(id,config,"ops","draft");
+        admin.publish(id,1,"ops","publish");
     }
     private static String observe(RewardIntakeResult result) {
         var e=result.qualification().receipt().event();
