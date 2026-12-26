@@ -232,3 +232,7 @@ given 恰含 currency、moneyUnits、moneyScale、pointUnits、pointScale、step
 ## REF-01A referral.registration 注册事实和直接邀请关系
 
 given 恰含 fact、receivedAt、inviterAtAcceptance（原可信邀请人注册事实或 null）、resolve（按序原 inviter 事实或 null 数组）。每个事实对象恰含 registrationId、ownerType、ownerId、account、scale（0～18）、occurredAt（UTC 微秒时刻）、inviterType、inviterId（两者同时 null 或非空文本）；receivedAt 为 UTC 微秒时刻且不早于原发生时刻。本阶段夹具已提供权威事实，不验证来源权限或真实账户。then.results 为接受及每次 resolve 的顺序 outcome:inviterRegistrationId 或 -:首次接收 epoch 秒，或 resolve 的稳定错误码；outcome=UNINVITED/WAIT_INVITER/BOUND/SELF_INVITE/INVITER_NOT_EARLIER。场景使用整秒时刻，Java 另验证微秒精度。原 fact/receivedAt 在任何成功解析后必须完全不变，错误证明不替换结果。无实际 SQLite/注册去重/营销发放，REF-01B 再验证应用及持久化。
+
+## REF-01B referral.persistedRegistration 独立注册库
+
+given 恰含 steps 数组，每步重开同一独立 referral SQLite，固定时钟 at 为 ISO UTC 时刻。register（op,at,source,message,fact），fact 沿用 REF-01A；仅 trusted/other 为测试授权来源，模拟内部可信适配器，不模拟真实账号注册。resolve/read（op,at,registration）按持久权威注册 ID 核对/读取；resolve 不接受替代 proof。then.results 为 outcome:registrationId:原 inviterRegistrationId 或 -:首次接收 epoch 秒，或稳定错误码（REGISTRATION_FORBIDDEN、REGISTRATION_NOT_FOUND、IDEMPOTENCY_CONFLICT、OWNER_ALREADY_REGISTERED 等）。重复消息及原事实返回当前持久关系，原注册/首次接收不变，晚到证据不经显式 resolve 不改变待核对关系。REF-01B-01～03 验证可信来源及两级幂等、owner 类型+ID、乱序重开、无效关系；Java 单独验证微秒、完整 payload 冲突、事务故障、双实例并发和直接关系。没有开户、首充资格、积分或营销调用。

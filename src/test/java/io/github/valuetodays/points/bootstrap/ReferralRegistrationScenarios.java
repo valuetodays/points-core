@@ -44,7 +44,7 @@ final class ReferralRegistrationScenarios {
     private static RegistrationFact optionalFact(JsonNode node) {
         return node.isNull()?null:fact(node);
     }
-    private static RegistrationFact fact(JsonNode node) {
+    static RegistrationFact fact(JsonNode node) {
         fields(node,"registrationId","ownerType","ownerId","account","scale","occurredAt","inviterType","inviterId");
         var type=node.get("inviterType");
         var id=node.get("inviterId");
@@ -57,7 +57,7 @@ final class ReferralRegistrationScenarios {
                 string(node.get("account")),Math.toIntExact(integer(node.get("scale"))),
                 Instant.parse(string(node.get("occurredAt"))),inviter);
     }
-    private static void fields(JsonNode node,String... names) {
+    static void fields(JsonNode node,String... names) {
         if (node==null || !node.isObject()) {
             throw new IllegalArgumentException("Expected object");
         }
@@ -73,7 +73,7 @@ final class ReferralRegistrationScenarios {
         }
         return node.longValue();
     }
-    private static String string(JsonNode node) {
+    static String string(JsonNode node) {
         if (node==null || !node.isTextual()) {
             throw new IllegalArgumentException("Expected text");
         }
