@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "id": "REF-03B-02",
+  "description": "First payment threshold and late receipt do not generate a reward; independently configured registration reward remains payable",
+  "given": {
+    "steps": [
+      {
+        "op": "campaign",
+        "at": "1970-01-01T00:00:00.000Z",
+        "id": "ra",
+        "trigger": "registration",
+        "role": "INVITER",
+        "scale": 2,
+        "kind": "fixed",
+        "units": 5000,
+        "budget": 5000,
+        "end": 1000,
+        "min": 0
+      },
+      {
+        "op": "campaign",
+        "at": "1970-01-01T00:00:00.000Z",
+        "id": "pa",
+        "trigger": "first-recharge",
+        "role": "INVITER",
+        "scale": 2,
+        "kind": "proportional",
+        "units": 1,
+        "budget": 10000,
+        "end": 1000,
+        "min": 10001
+      },
+      {
+        "op": "campaign",
+        "at": "1970-01-01T00:00:00.000Z",
+        "id": "pb",
+        "trigger": "first-recharge",
+        "role": "INVITEE",
+        "scale": 3,
+        "kind": "proportional",
+        "units": 2,
+        "budget": 200000,
+        "end": 45,
+        "min": 0
+      },
+      {
+        "op": "package",
+        "at": "1970-01-01T00:00:00.000Z"
+      },
+      {
+        "op": "order",
+        "at": "1970-01-01T00:00:00.000Z",
+        "order": "o",
+        "ownerType": "user",
+        "ownerId": "b",
+        "account": "purchase-b"
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:30.000Z",
+        "fact": {
+          "registrationId": "a",
+          "ownerType": "user",
+          "ownerId": "a",
+          "account": "reward-a",
+          "scale": 2,
+          "occurredAt": "1970-01-01T00:00:01.000Z",
+          "inviterType": null,
+          "inviterId": null
+        }
+      },
+      {
+        "op": "register",
+        "at": "1970-01-01T00:00:30.000Z",
+        "fact": {
+          "registrationId": "b",
+          "ownerType": "user",
+          "ownerId": "b",
+          "account": "reward-b",
+          "scale": 3,
+          "occurredAt": "1970-01-01T00:00:05.000Z",
+          "inviterType": "user",
+          "inviterId": "a"
+        }
+      },
+      {
+        "op": "pay",
+        "at": "1970-01-01T00:00:30.000Z",
+        "payment": "b",
+        "order": "o",
+        "occurred": "1970-01-01T00:00:10.000Z"
+      },
+      {
+        "op": "qualify",
+        "at": "1970-01-01T00:00:35.000Z",
+        "payment": "b"
+      },
+      {
+        "op": "qualifyRegistration",
+        "at": "1970-01-01T00:00:35.000Z",
+        "registration": "b"
+      },
+      {
+        "op": "openReward",
+        "at": "1970-01-01T00:00:40.000Z",
+        "account": "reward-a",
+        "ownerType": "user",
+        "ownerId": "a",
+        "scale": 2
+      },
+      {
+        "op": "openReward",
+        "at": "1970-01-01T00:00:40.000Z",
+        "account": "reward-b",
+        "ownerType": "user",
+        "ownerId": "b",
+        "scale": 3
+      },
+      {
+        "op": "receiveRegistration",
+        "at": "1970-01-01T00:00:45.000Z",
+        "registration": "b",
+        "role": "INVITER"
+      },
+      {
+        "op": "receiveRegistration",
+        "at": "1970-01-01T00:00:45.000Z",
+        "registration": "b",
+        "role": "INVITEE"
+      },
+      {
+        "op": "receiveFirstRecharge",
+        "at": "1970-01-01T00:00:45.000Z",
+        "payment": "b",
+        "role": "INVITER"
+      },
+      {
+        "op": "receiveFirstRecharge",
+        "at": "1970-01-01T00:00:45.000Z",
+        "payment": "b",
+        "role": "INVITEE"
+      },
+      {
+        "op": "fulfillReward",
+        "at": "1970-01-01T00:00:50.000Z",
+        "trigger": "registration",
+        "role": "INVITER",
+        "id": "b",
+        "campaign": "ra"
+      },
+      {
+        "op": "rewardBalance",
+        "at": "1970-01-01T00:00:51.000Z",
+        "account": "reward-a"
+      },
+      {
+        "op": "rewardBalance",
+        "at": "1970-01-01T00:00:51.000Z",
+        "account": "reward-b"
+      },
+      {
+        "op": "receiveFirstRecharge",
+        "at": "1970-01-01T00:00:52.000Z",
+        "payment": "b",
+        "role": "INVITEE"
+      }
+    ]
+  },
+  "when": {
+    "action": "referral.firstRecharge"
+  },
+  "then": {
+    "results": [
+      "PUBLISHED:ra",
+      "PUBLISHED:pa",
+      "PUBLISHED:pb",
+      "PACKAGE",
+      "ORDER:o",
+      "UNINVITED",
+      "BOUND",
+      "ACCEPTED:true",
+      "QUALIFIED|b|1970-01-01T00:00:10Z|CNY|10000|2|referral.first-recharge|INVITER:b|reward-a|INVITEE:b|reward-b",
+      "QUALIFIED_REGISTRATION",
+      "OPEN:reward-a",
+      "OPEN:reward-b",
+      "RECEIVED|referral.registration|INVITER:b|4:user1:a|reward-a|1970-01-01T00:00:05Z|INVITER|2|-|1",
+      "RECEIVED|referral.registration|INVITEE:b|4:user1:b|reward-b|1970-01-01T00:00:05Z|INVITEE|3|-|0",
+      "RECEIVED|referral.first-recharge|INVITER:b|4:user1:a|reward-a|1970-01-01T00:00:10Z|INVITER|2|10000|0",
+      "RECEIVED|referral.first-recharge|INVITEE:b|4:user1:b|reward-b|1970-01-01T00:00:10Z|INVITEE|3|10000|0",
+      "GRANTED|reward-a|5000|2|1970-01-31T00:00:05Z",
+      "BALANCE|5000|2|1",
+      "BALANCE|0|3|0",
+      "RECEIVED|referral.first-recharge|INVITEE:b|4:user1:b|reward-b|1970-01-01T00:00:10Z|INVITEE|3|10000|0"
+    ]
+  }
+}
