@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-05A-02",
+  "description": "Early refund resolves on original payment and prevents positive fulfillment",
+  "given": {
+    "steps": [
+      {
+        "op": "campaign",
+        "at": 0,
+        "firstOnly": true,
+        "budget": 1000,
+        "end": 3600
+      },
+      {
+        "op": "refund",
+        "at": 40,
+        "source": "trusted",
+        "message": "rmsg",
+        "refund": "r1",
+        "payment": "p1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 25
+      },
+      {
+        "op": "payment",
+        "at": 50,
+        "message": "m1",
+        "payment": "p1",
+        "occurred": 10
+      },
+      {
+        "op": "refundStatus",
+        "at": 51,
+        "refund": "r1"
+      },
+      {
+        "op": "marketing",
+        "at": 52,
+        "payment": "p1",
+        "allowed": true
+      },
+      {
+        "op": "purchase",
+        "at": 53,
+        "payment": "p1"
+      },
+      {
+        "op": "balance",
+        "at": 54
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.marketing"
+  },
+  "then": {
+    "results": [
+      "PUBLISHED",
+      "WAITING_PAYMENT:40",
+      "ACCEPTED:true",
+      "MATCHED:40",
+      "PAYMENT_REFUNDED",
+      "PAYMENT_REFUNDED",
+      "BALANCE:0:0"
+    ]
+  }
+}

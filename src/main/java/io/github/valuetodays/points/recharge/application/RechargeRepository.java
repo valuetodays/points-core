@@ -6,6 +6,8 @@ import io.github.valuetodays.points.recharge.domain.PaymentReceipt;
 import io.github.valuetodays.points.domain.OwnerRef;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.List;
+import io.github.valuetodays.points.recharge.domain.RefundReceipt;
 import java.util.function.Function;
 
 /** The entire command, identity lookup, mutation and receipt commit share one transaction. */
@@ -29,6 +31,13 @@ public interface RechargeRepository {
         boolean hasAcceptedPayment(OwnerRef beneficiary);
         void insertPayment(PaymentReceipt receipt);
         void insertPaymentMessage(String source,String messageId,String paymentId);
+        Optional<RefundReceipt> refundById(String refundId);
+        Optional<RefundReceipt> refundByMessage(String source,String messageId);
+        boolean hasMatchedRefund(String paymentId);
+        List<RefundReceipt> waitingRefunds(String paymentId);
+        void insertRefund(RefundReceipt receipt);
+        void insertRefundMessage(String source,String messageId,String refundId);
+        void resolveRefund(String refundId,RefundReceipt.Outcome outcome);
         Optional<PurchaseWork> purchaseByPayment(String paymentId);
         void insertPurchase(PurchaseWork work);
         void markPurchaseUnknown(String paymentId);

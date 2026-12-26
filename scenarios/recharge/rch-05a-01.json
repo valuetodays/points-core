@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-05A-01",
+  "description": "Matched refund prevents new purchase and already selected marketing grant",
+  "given": {
+    "steps": [
+      {
+        "op": "campaign",
+        "at": 0,
+        "firstOnly": true,
+        "budget": 1000,
+        "end": 3600
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "message": "m1",
+        "payment": "p1",
+        "occurred": 10
+      },
+      {
+        "op": "marketing",
+        "at": 30,
+        "payment": "p1",
+        "allowed": true
+      },
+      {
+        "op": "refund",
+        "at": 40,
+        "source": "trusted",
+        "message": "rmsg",
+        "refund": "r1",
+        "payment": "p1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 25
+      },
+      {
+        "op": "purchase",
+        "at": 41,
+        "payment": "p1"
+      },
+      {
+        "op": "gift",
+        "at": 42,
+        "payment": "p1"
+      },
+      {
+        "op": "recoverGift",
+        "at": 43,
+        "payment": "p1"
+      },
+      {
+        "op": "refund",
+        "at": 44,
+        "source": "trusted",
+        "message": "alias",
+        "refund": "r1",
+        "payment": "p1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 25
+      },
+      {
+        "op": "balance",
+        "at": 45
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.marketing"
+  },
+  "then": {
+    "results": [
+      "PUBLISHED",
+      "ACCEPTED:true",
+      "RECEIVED:PENDING:200",
+      "MATCHED:40",
+      "PAYMENT_REFUNDED",
+      "REWARD_CORRECTED",
+      "REWARD_CORRECTED",
+      "MATCHED:40",
+      "BALANCE:0:0"
+    ]
+  }
+}

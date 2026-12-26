@@ -212,3 +212,7 @@ given 恰含 currency、moneyUnits、moneyScale、pointUnits、pointScale、step
 ## RCH-04 recharge.marketing
 
 独立充值/营销/core SQLite，每步重开真实仓储，可信时钟 at 为 Epoch 后绝对秒；夹具明确开户 a（user/u，积分 scale=0），原固定套餐 10000 CNY/2 与 1000 积分并创建 o1。given.steps 支持 campaign（op,at=0,firstOnly,budget,end；2 积分/元、30 天赠送有效期、预算 long 最小单位、截止绝对秒，活动 bonus）；payment（op,at,message,payment,occurred；真实模拟成功事实固定原实付金额）；marketing（op,at,payment,allowed；调用正式桥接，allowed 是测试授权故障开关）；purchase/gift/recoverGift（op,at,payment；实际公开核心发放与恢复）；transition（op,at,action,revision；实际核心账户状态操作）；balance（op,at）。then.results 顺序为 PUBLISHED、支付 outcome:first、营销 disposition:state:units 或 disposition:EMPTY、PURCHASE:units、GIFT:units、BALANCE:units:真实资产批次数、状态变更 action 或稳定异常码。JSON RCH-04-01～04 验证独立发放/重放、预算不足、受限恢复及首次受理窗口；Java 验证真实原回执、期限、并发首充、跨 owner 类型、异常及写入故障。固定测试配置非产品定价或统一营销策略。
+
+## RCH-05A recharge.marketing 可信退款与正向阻断
+
+沿用 RCH-04 三独立真实 SQLite 及每步重开夹具。新增 refund（op,at,source,message,refund,payment,currency,money,scale,occurred），money 是正 long 最小币种单位，scale 显式整数，occurred 为 Epoch 后绝对秒；source=trusted 为唯一模拟授权。refundStatus（op,at,refund）只读当前匹配结果。返回 outcome:首次收件 epoch 秒（WAITING_PAYMENT/MATCHED/AMOUNT_MISMATCH/ORIGINAL_PAYMENT_NOT_ACCEPTED/OUTSIDE_WINDOW/SECOND_REFUND）或稳定错误码。已匹配退款后新的 purchase/marketing 返回 PAYMENT_REFUNDED，已有未成功 gift/recoverGift 返回 REWARD_CORRECTED；已经成功的核心回执可原样读取，退款不撤销资产。独立 JSON RCH-05A-01～04 覆盖已受理赠送封闭、早到匹配、非可信/部分退款、原到账保留；Java 补双层幂等、首充、跨活动、实际领取/退款竞争、迟到回执和旧授权。空回执非最终未发证明，05B/05C 负责撤销与异常恢复。

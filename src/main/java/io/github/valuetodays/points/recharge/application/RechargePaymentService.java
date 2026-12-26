@@ -47,6 +47,7 @@ public final class RechargePaymentService {
             if (outcome==PaymentReceipt.Outcome.ACCEPTED) {
                 tx.insertPurchase(PurchaseWork.pending(fact.paymentId(),order));
             }
+            RechargeRefundService.resolveEarly(tx,receipt);
             tx.insertPaymentMessage(source,messageId,fact.paymentId());
             return receipt;
         });

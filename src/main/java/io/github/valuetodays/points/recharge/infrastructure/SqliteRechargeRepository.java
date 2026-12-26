@@ -9,6 +9,8 @@ import java.nio.file.Path;
 import java.sql.*;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -81,6 +83,27 @@ public final class SqliteRechargeRepository implements RechargeRepository {
                     CREATE TABLE IF NOT EXISTS recharge_payment_message (
                         source TEXT NOT NULL, message_id TEXT NOT NULL,
                         payment_id TEXT NOT NULL REFERENCES recharge_payment(payment_id),
+                        PRIMARY KEY(source,message_id)
+                    ) STRICT
+                    """);
+                st.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS recharge_refund (
+                        refund_id TEXT PRIMARY KEY NOT NULL, payment_id TEXT NOT NULL,
+                        currency TEXT NOT NULL, money_units INTEGER NOT NULL CHECK(money_units>0),
+                        money_scale INTEGER NOT NULL CHECK(money_scale BETWEEN 0 AND 18),
+                        occurred_at TEXT NOT NULL, received_at TEXT NOT NULL,
+                        outcome TEXT NOT NULL CHECK(outcome IN ('WAITING_PAYMENT','MATCHED','AMOUNT_MISMATCH',
+                            'ORIGINAL_PAYMENT_NOT_ACCEPTED','OUTSIDE_WINDOW','SECOND_REFUND'))
+                    ) STRICT
+                    """);
+                st.executeUpdate("""
+                    CREATE UNIQUE INDEX IF NOT EXISTS recharge_one_matched_refund
+                    ON recharge_refund(payment_id) WHERE outcome='MATCHED'
+                    """);
+                st.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS recharge_refund_message (
+                        source TEXT NOT NULL, message_id TEXT NOT NULL,
+                        refund_id TEXT NOT NULL REFERENCES recharge_refund(refund_id),
                         PRIMARY KEY(source,message_id)
                     ) STRICT
                     """);
@@ -332,6 +355,70 @@ public final class SqliteRechargeRepository implements RechargeRepository {
             mutate("INSERT INTO recharge_payment_message(source,message_id,payment_id) VALUES(?,?,?)",
                     source,messageId,paymentId);
         }
+        private static RefundReceipt refund(ResultSet row) throws SQLException {
+            var fact=new RefundFact(row.getString("refund_id"),row.getString("payment_id"),price(row),
+                    Instant.parse(row.getString("occurred_at")));
+            return new RefundReceipt(fact,RefundReceipt.Outcome.valueOf(row.getString("outcome")),
+                    Instant.parse(row.getString("received_at")));
+        }
+
+        @Override
+        public Optional<RefundReceipt> refundById(String refundId) {
+            return query("SELECT * FROM recharge_refund WHERE refund_id=?",SqlSession::refund,refundId);
+        }
+
+        @Override
+        public Optional<RefundReceipt> refundByMessage(String source,String messageId) {
+            return query("""
+                SELECT r.* FROM recharge_refund r JOIN recharge_refund_message m
+                ON r.refund_id=m.refund_id WHERE m.source=? AND m.message_id=?
+                """,SqlSession::refund,source,messageId);
+        }
+
+        @Override
+        public boolean hasMatchedRefund(String paymentId) {
+            return query("SELECT 1 FROM recharge_refund WHERE payment_id=? AND outcome='MATCHED'",
+                    row->true,paymentId).isPresent();
+        }
+
+        @Override
+        public List<RefundReceipt> waitingRefunds(String paymentId) {
+            try (var st=connection.prepareStatement("""
+                    SELECT * FROM recharge_refund WHERE payment_id=? AND outcome='WAITING_PAYMENT' ORDER BY rowid
+                    """)) {
+                bind(st,paymentId);
+                try (var rows=st.executeQuery()) {
+                    var result=new ArrayList<RefundReceipt>();
+                    while (rows.next()) {
+                        result.add(refund(rows));
+                    }
+                    return List.copyOf(result);
+                }
+            } catch (SQLException e) {
+                throw failure(e);
+            }
+        }
+
+        @Override
+        public void insertRefund(RefundReceipt receipt) {
+            var f=receipt.fact();
+            mutate("""
+                INSERT INTO recharge_refund(refund_id,payment_id,currency,money_units,money_scale,
+                    occurred_at,received_at,outcome) VALUES(?,?,?,?,?,?,?,?)
+                """,f.refundId(),f.paymentId(),f.amount().currency(),f.amount().units(),f.amount().scale(),
+                    f.occurredAt().toString(),receipt.receivedAt().toString(),receipt.outcome().name());
+        }
+
+        @Override
+        public void insertRefundMessage(String source,String messageId,String refundId) {
+            mutate("INSERT INTO recharge_refund_message(source,message_id,refund_id) VALUES(?,?,?)",source,messageId,refundId);
+        }
+
+        @Override
+        public void resolveRefund(String refundId,RefundReceipt.Outcome outcome) {
+            mutate("UPDATE recharge_refund SET outcome=? WHERE refund_id=? AND outcome='WAITING_PAYMENT'",outcome.name(),refundId);
+        }
+
         @Override
         public Optional<PurchaseWork> purchaseByPayment(String paymentId) {
             return query("SELECT * FROM recharge_purchase WHERE payment_id=?",

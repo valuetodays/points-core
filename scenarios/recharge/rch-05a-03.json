@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-05A-03",
+  "description": "Untrusted and partial monetary refund never fence accepted payment",
+  "given": {
+    "steps": [
+      {
+        "op": "payment",
+        "at": 20,
+        "message": "m1",
+        "payment": "p1",
+        "occurred": 10
+      },
+      {
+        "op": "refund",
+        "at": 40,
+        "source": "fake",
+        "message": "rmsg",
+        "refund": "r1",
+        "payment": "p1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 25
+      },
+      {
+        "op": "refund",
+        "at": 41,
+        "source": "trusted",
+        "message": "rmsg",
+        "refund": "r1",
+        "payment": "p1",
+        "currency": "CNY",
+        "money": 9999,
+        "scale": 2,
+        "occurred": 25
+      },
+      {
+        "op": "refund",
+        "at": 42,
+        "source": "trusted",
+        "message": "alias",
+        "refund": "r1",
+        "payment": "p1",
+        "currency": "CNY",
+        "money": 9999,
+        "scale": 2,
+        "occurred": 25
+      },
+      {
+        "op": "refund",
+        "at": 43,
+        "source": "trusted",
+        "message": "alias",
+        "refund": "r1",
+        "payment": "p1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 25
+      },
+      {
+        "op": "purchase",
+        "at": 44,
+        "payment": "p1"
+      },
+      {
+        "op": "balance",
+        "at": 45
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.marketing"
+  },
+  "then": {
+    "results": [
+      "ACCEPTED:true",
+      "REFUND_FORBIDDEN",
+      "AMOUNT_MISMATCH:41",
+      "AMOUNT_MISMATCH:41",
+      "IDEMPOTENCY_CONFLICT",
+      "PURCHASE:1000",
+      "BALANCE:1000:1"
+    ]
+  }
+}

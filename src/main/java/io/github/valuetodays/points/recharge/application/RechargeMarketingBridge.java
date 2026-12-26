@@ -61,6 +61,9 @@ public final class RechargeMarketingBridge {
             if (receipt.outcome()!=PaymentReceipt.Outcome.ACCEPTED) {
                 throw new RechargeException("PAYMENT_NOT_ACCEPTED");
             }
+            if (tx.hasMatchedRefund(paymentId)) {
+                throw new RechargeException("PAYMENT_REFUNDED");
+            }
             var fact=receipt.fact();
             var order=tx.orderById(fact.orderId()).orElseThrow(() -> new RechargeException("ORDER_NOT_FOUND"));
             var amount=fact.amount();
