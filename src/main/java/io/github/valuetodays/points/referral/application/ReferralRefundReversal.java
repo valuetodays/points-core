@@ -18,7 +18,7 @@ public final class ReferralRefundReversal {
     public enum State { NOT_GRANTED, WAIT_EXECUTION, WAIT_COORDINATION, REVOKED }
     public record Result(String campaignId,State state,RewardRevocationResult revocation,
                          RewardCorrectionRepository.Responsibility responsibility,String blocker) {}
-    private static final String SOURCE="referral-refund";
+    static final String SOURCE="referral-refund";
     private final RechargeRepository recharge;
     private final RewardCorrectionRepository marketing;
     private final GrantService core;
@@ -84,7 +84,7 @@ public final class ReferralRefundReversal {
         return List.copyOf(results);
     }
 
-    private static EventSubmission submission(RefundReceipt receipt,BusinessEvent original,String campaign) {
+    static EventSubmission submission(RefundReceipt receipt,BusinessEvent original,String campaign) {
         var refund=receipt.fact();
         var schema=PersistentRewardCorrection.SCHEMA;
         var fact=original.fact();

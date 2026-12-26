@@ -3,6 +3,7 @@ package io.github.valuetodays.points.marketing.application;
 import io.github.valuetodays.points.marketing.domain.BusinessEvent;
 import io.github.valuetodays.points.domain.Quantity;
 import java.util.List;
+import io.github.valuetodays.points.marketing.domain.QualificationDecision;
 import io.github.valuetodays.points.marketing.domain.EventReceiptResult;
 
 public interface RewardCorrectionRepository extends RewardFulfillmentRepository {
@@ -28,9 +29,10 @@ public interface RewardCorrectionRepository extends RewardFulfillmentRepository 
             partials=List.copyOf(partials);
         }
     }
-    record FactAudit(BusinessEvent original,boolean planFrozen,boolean fenced,List<String> campaigns) {
+    record FactAudit(BusinessEvent original,boolean planFrozen,boolean fenced,List<String> campaigns,List<QualificationDecision> decisions) {
         public FactAudit {
             campaigns=List.copyOf(campaigns);
+            decisions=List.copyOf(decisions);
         }
     }
     FactAudit auditFact(BusinessEvent.FactIdentity fact);

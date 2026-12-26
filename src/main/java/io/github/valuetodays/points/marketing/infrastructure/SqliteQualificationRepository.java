@@ -108,7 +108,7 @@ public final class SqliteQualificationRepository implements QualificationReposit
         }
     }
 
-    private static List<QualificationDecision> read(Connection c,BusinessEvent.FactIdentity fact) throws SQLException {
+    static List<QualificationDecision> read(Connection c,BusinessEvent.FactIdentity fact) throws SQLException {
         long count;
         try (var s=c.prepareStatement("SELECT decision_count FROM marketing_qualification WHERE domain=? AND fact_id=?")) {
             bind(s,fact);
