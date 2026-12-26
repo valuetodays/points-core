@@ -125,13 +125,46 @@ final class ReferralFirstRechargeScenarios {
                         publish(marketingDb,clock,id,config);
                         yield "PUBLISHED:"+id;
                     }
-                    case "fulfillReward" -> {
+                    case "transitionReward" -> {
+                        fields(step,"op","at","account","action","revision");
+                        var id=string(step.get("account"));
+                        var action=AccountAction.valueOf(string(step.get("action")));
+                        var revision=integer(step.get("revision"));
+                        var receipt=accounts.transition(new AccountLifecycle.Transition("fixture","transition-"+id+"-"+revision,
+                                id,action,revision,new SourceRef("test","fixture",id),"scenario"));
+                        yield "ACCOUNT:"+receipt.after()+":"+receipt.revision();
+                    }
+                    case "rewardStatus" -> {
                         fields(step,"op","at","trigger","role","id","campaign");
                         var schema=schema(string(step.get("trigger")));
                         var role=RegistrationQualification.Role.valueOf(string(step.get("role")));
                         var fact=new BusinessEvent.FactIdentity(schema.factDomain(),role.name()+":"+string(step.get("id")));
-                        var receipt=new PersistentRewardFulfillment(new SqliteRewardRepository(marketingDb,clock),
-                                new GrantService(core,clock)).fulfill(fact,string(step.get("campaign")));
+                        var snapshot=new SqliteRewardRepository(marketingDb,clock).auditSnapshot(fact,string(step.get("campaign")));
+                        if (snapshot.selection()==null) {
+                            yield "NO_SELECTION";
+                        }
+                        var request=PersistentRewardFulfillment.requestFor(snapshot.selection().plan());
+                        var observed=new GrantService(core,clock).findGrant(request.caller(),request.requestId());
+                        if (observed.isPresent()) {
+                            assertEquals(request,observed.orElseThrow().request());
+                        }
+                        if (snapshot.completion()!=null) {
+                            var grant=observed.orElseThrow();
+                            assertEquals(grant.id(),snapshot.completion().grantId());
+                            assertEquals(grant.batches().getFirst().id(),snapshot.completion().batchId());
+                        }
+                        yield "STATE|"+snapshot.selection().state()+"|"+(snapshot.completion()==null?"NO_LINK":"LINKED")+"|"+
+                                (observed.isPresent()?"CORE_OBSERVED":"CORE_NOT_OBSERVED");
+                    }
+                    case "fulfillReward","recoverReward" -> {
+                        fields(step,"op","at","trigger","role","id","campaign");
+                        var schema=schema(string(step.get("trigger")));
+                        var role=RegistrationQualification.Role.valueOf(string(step.get("role")));
+                        var fact=new BusinessEvent.FactIdentity(schema.factDomain(),role.name()+":"+string(step.get("id")));
+                        var service=new PersistentRewardFulfillment(new SqliteRewardRepository(marketingDb,clock),
+                                new GrantService(core,clock));
+                        var campaign=string(step.get("campaign"));
+                        var receipt=op.equals("fulfillReward")?service.fulfill(fact,campaign):service.recover(fact,campaign);
                         var q=receipt.batches().getFirst().originalQuantity();
                         yield "GRANTED|"+receipt.accountId()+"|"+q.units()+"|"+q.scale()+"|"+
                                 receipt.windows().getFirst().intent().expiresAt();
@@ -170,6 +203,8 @@ final class ReferralFirstRechargeScenarios {
             } catch(RechargeException ex) {
                 actual.add(ex.code());
             } catch(EventException ex) {
+                actual.add(ex.code());
+            } catch(DomainException ex) {
                 actual.add(ex.code());
             }
         }
