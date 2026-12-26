@@ -253,3 +253,8 @@ given 恰含 steps 数组，每步重开同一独立 referral SQLite，固定时
 ## REF-03A referral.firstRecharge 可信双角色营销受理
 
 四个独立 SQLite（REF/RCH/CORE/MKT），实际服务、每步重开。新增 openReward（op,at,account,ownerType,ownerId,scale；显式真实核心开户夹具，返回 OPEN:account），qualifyRegistration（op,at,registration；QUALIFIED_REGISTRATION/NO_QUALIFICATION），receiveRegistration（op,at,registration,role）及 receiveFirstRecharge（op,at,payment,role）；role=INVITER/INVITEE。调用正式 ReferralMarketingBridge 及 PersistentRewardIntake，营销库无活动配置。返回 RECEIVED|factDomain|factId|beneficiaryId|accountId|occurredAt|role|pointScale|paid 或 -|selectionCount，或稳定业务错误码。REF-03A-01/02 验证双侧不同精度账户、单侧缺失后恢复、原发生时刻、注册和首充相同 ID 隔离、已匹配退款后新首充拒绝及注册独立。Java 补 owner/scale 错误、受限/关闭、可信 envelope 篡改、原付款 binding、无资格拒绝、零余额及幂等。没有实际发放；退款夹具仍不构成真实营销 fence（REF-04）。
+
+
+## REF-03B referral.firstRecharge 真实活动与履约
+
+延续四独立 SQLite，新增 campaign（op,at,id,trigger,role,scale,kind,units,budget,end,min）。trigger=registration/first-recharge，kind=fixed/proportional；units 为固定积分最小单位或比例分子（分母固定 1，CNY/2），budget 为积分最小单位，end 为 epoch 秒，min 为支付最小单位门槛（固定奖励必须 0）；at 为发布时刻，活动从 epoch 开始，真实角色条件，30 日有效期从原事实发生开始，测试配置仅注册固定、首充固定/比例。返回 PUBLISHED:id。fulfillReward（op,at,trigger,role,id,campaign）按原 factDomain 及 role:id 交给真实营销持久履约和核心 GrantService，返回 GRANTED|accountId|原批次units|scale|expiry；重复使用相同原回执。rewardBalance（op,at,account）读取真实核心 BALANCE|units|scale|assetCount。沿用 A 的 receive 动作；selectionCount 仅表示实际选择记录数（可含预算不足），不是履约数量。REF-03B-01/02 验证四笔到账、单位与原期限、购买账户隔离、重放、无活动、首充门槛与截止。Java 补状态/原回执/预算/频控/禁止注册比例/首充固定与后发布活动不追溯。未启用退款 fence 或撤销。
