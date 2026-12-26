@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "id": "RCH-05A-04",
+  "description": "Refund acceptance does not itself revoke existing independent core batches",
+  "given": {
+    "steps": [
+      {
+        "op": "campaign",
+        "at": 0,
+        "firstOnly": true,
+        "budget": 1000,
+        "end": 3600
+      },
+      {
+        "op": "payment",
+        "at": 20,
+        "message": "m1",
+        "payment": "p1",
+        "occurred": 10
+      },
+      {
+        "op": "marketing",
+        "at": 30,
+        "payment": "p1",
+        "allowed": true
+      },
+      {
+        "op": "purchase",
+        "at": 31,
+        "payment": "p1"
+      },
+      {
+        "op": "gift",
+        "at": 32,
+        "payment": "p1"
+      },
+      {
+        "op": "refund",
+        "at": 40,
+        "source": "trusted",
+        "message": "rmsg",
+        "refund": "r1",
+        "payment": "p1",
+        "currency": "CNY",
+        "money": 10000,
+        "scale": 2,
+        "occurred": 25
+      },
+      {
+        "op": "purchase",
+        "at": 41,
+        "payment": "p1"
+      },
+      {
+        "op": "recoverGift",
+        "at": 42,
+        "payment": "p1"
+      },
+      {
+        "op": "balance",
+        "at": 43
+      }
+    ]
+  },
+  "when": {
+    "action": "recharge.marketing"
+  },
+  "then": {
+    "results": [
+      "PUBLISHED",
+      "ACCEPTED:true",
+      "RECEIVED:PENDING:200",
+      "PURCHASE:1000",
+      "GIFT:200",
+      "MATCHED:40",
+      "PURCHASE:1000",
+      "GIFT:200",
+      "BALANCE:1200:2"
+    ]
+  }
+}

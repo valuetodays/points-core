@@ -41,6 +41,28 @@ final class RechargeMarketingScenarios {
                                 integer(step.get("occurred")),at,RechargeMarketingIntegrationTest.PRICE);
                         actual.add(receipt.outcome()+":"+receipt.first());
                     }
+                    case "refund" -> {
+                        fields(step,"op","at","source","message","refund","payment","currency","money","scale","occurred");
+                        var service=new io.github.valuetodays.points.recharge.application.RechargeRefundService(
+                                f.recharge(),f.clock(at),"trusted"::equals,
+                                new io.github.valuetodays.points.marketing.infrastructure.SqliteRewardRepository(
+                                        f.marketingDb,f.clock(at))::fenceFact);
+                        var receipt=service.confirm(string(step.get("source")),string(step.get("message")),
+                                new io.github.valuetodays.points.recharge.domain.RefundFact(string(step.get("refund")),
+                                        string(step.get("payment")),new io.github.valuetodays.points.recharge.domain.Money(
+                                        string(step.get("currency")),integer(step.get("money")),Math.toIntExact(integer(step.get("scale")))),
+                                        RechargeMarketingIntegrationTest.T.plusSeconds(integer(step.get("occurred")))));
+                        actual.add(receipt.outcome()+":"+receipt.receivedAt().getEpochSecond());
+                    }
+                    case "refundStatus" -> {
+                        fields(step,"op","at","refund");
+                        var service=new io.github.valuetodays.points.recharge.application.RechargeRefundService(
+                                f.recharge(),f.clock(at),"trusted"::equals,
+                                new io.github.valuetodays.points.marketing.infrastructure.SqliteRewardRepository(
+                                        f.marketingDb,f.clock(at))::fenceFact);
+                        var receipt=service.refund(string(step.get("refund")));
+                        actual.add(receipt.outcome()+":"+receipt.receivedAt().getEpochSecond());
+                    }
                     case "marketing" -> {
                         fields(step,"op","at","payment","allowed");
                         var received=f.marketing(string(step.get("payment")),at,bool(step.get("allowed")));

@@ -111,6 +111,52 @@ class RechargeRefundIntegrationTest {
         assertEquals(new Quantity(1000,0),f.core(41).balance("a"));
     }
 
+    @Test void simultaneousRefundAndGiftClaimConvergeWithoutAnyNewGrant() throws Exception {
+        var f=fixture();
+        f.campaign(true,1000,3600);
+        f.paid();
+        f.marketing("p1",30);
+        var start=new CountDownLatch(1);
+        var identity=new BusinessEvent.FactIdentity("payments","p1");
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            var a=pool.submit(()->{start.await();return refund(f,"one",fact("r1","p1",PRICE));});
+            var b=pool.submit(()->{
+                start.await();
+                try {
+                    return new SqliteRewardRepository(f.marketingDb,f.clock(40)).begin(identity,"bonus");
+                } catch (EventException ex) {
+                    assertEquals("REWARD_CORRECTED",ex.code());
+                    return null;
+                }
+            });
+            start.countDown();
+            assertEquals(RefundReceipt.Outcome.MATCHED,a.get(15,TimeUnit.SECONDS).outcome());
+            var old=b.get(15,TimeUnit.SECONDS);
+            assertEquals("REWARD_CORRECTED",assertThrows(EventException.class,()->f.gift("p1",41,true)).code());
+            assertEquals(new Quantity(0,0),f.core(41).balance("a"));
+            if (old!=null) {
+                var request=PersistentRewardFulfillment.requestFor(old.plan());
+                var grant=f.core(42).grant(request);
+                var repo=new SqliteRewardRepository(f.marketingDb,f.clock(42));
+                repo.complete(identity,"bonus",grant);
+                repo.endAttempt(identity,"bonus",old.attemptId());
+                assertEquals(grant,f.gift("p1",43,true));
+            }
+        }
+    }
+
+    @Test void earlyMismatchResolvesWithoutBlockingAndAnomalousPaymentStaysAnomaly() {
+        var f=fixture();
+        f.setup();
+        f.order("o1","a",OWNER);
+        assertEquals(RefundReceipt.Outcome.WAITING_PAYMENT,refund(f,"early",fact("r1","p1",new Money("CNY",5,2))).outcome());
+        assertTrue(f.pay("p1","m1","o1",10,50,PRICE).first());
+        assertEquals(RefundReceipt.Outcome.AMOUNT_MISMATCH,refunds(f,51).refund("r1").outcome());
+        assertEquals(1000,f.purchases(52).fulfill("p1").request().items().getFirst().quantity().units());
+        f.pay("p2","m2","missing",10,53,PRICE);
+        assertEquals(RefundReceipt.Outcome.ORIGINAL_PAYMENT_NOT_ACCEPTED,refunds(f,54).confirm("trusted","bad",fact("r2","p2",PRICE)).outcome());
+    }
+
     @Test void concurrentAliasesConverge() throws Exception {
         var f=fixture();
         f.paid();
