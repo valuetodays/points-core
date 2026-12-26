@@ -55,6 +55,8 @@ No actual payment/refund execution, withdrawable money, freely transferable poin
 
 ## Documentation
 
+- [What is points-core?](docs/points-core-introduction.md) · [198 business scenarios with executable test evidence](docs/points-core-business-scenarios.md) (Chinese)
+
 - [Developer integration guide](docs/developer-guide.md) · [Chinese guide](docs/developer-guide.zh-CN.md)
 - [Feature inventory](docs/features.md) (Chinese)
 - [Core acceptance](docs/acceptance/core-v0.1.md) · [Marketing acceptance](docs/acceptance/marketing-mkt-07.md) · [Recharge acceptance](docs/acceptance/recharge-rch-06.md) · [Referral acceptance](docs/acceptance/referral-ref-05.md)
