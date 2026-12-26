@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "REF-01A-04",
+  "description": "Self invitation invalid while registration preserved",
+  "given": {
+    "fact": {
+      "registrationId": "b",
+      "ownerType": "user",
+      "ownerId": "b",
+      "account": "account:user:b",
+      "scale": 2,
+      "occurredAt": "1970-01-01T00:00:10.000Z",
+      "inviterType": "user",
+      "inviterId": "b"
+    },
+    "receivedAt": "1970-01-01T00:00:20.000Z",
+    "inviterAtAcceptance": null,
+    "resolve": [
+      null
+    ]
+  },
+  "when": {
+    "action": "referral.registration"
+  },
+  "then": {
+    "results": [
+      "SELF_INVITE:-:20",
+      "SELF_INVITE:-:20"
+    ]
+  }
+}

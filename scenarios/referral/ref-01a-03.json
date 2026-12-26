@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "REF-01A-03",
+  "description": "Late or equal inviter occurrence cannot establish relationship",
+  "given": {
+    "fact": {
+      "registrationId": "b",
+      "ownerType": "user",
+      "ownerId": "b",
+      "account": "account:user:b",
+      "scale": 2,
+      "occurredAt": "1970-01-01T00:00:10.000Z",
+      "inviterType": "user",
+      "inviterId": "a"
+    },
+    "receivedAt": "1970-01-01T00:00:20.000Z",
+    "inviterAtAcceptance": null,
+    "resolve": [
+      {
+        "registrationId": "a",
+        "ownerType": "user",
+        "ownerId": "a",
+        "account": "account:user:a",
+        "scale": 2,
+        "occurredAt": "1970-01-01T00:00:10.000Z",
+        "inviterType": null,
+        "inviterId": null
+      },
+      {
+        "registrationId": "a",
+        "ownerType": "user",
+        "ownerId": "a",
+        "account": "account:user:a",
+        "scale": 2,
+        "occurredAt": "1970-01-01T00:00:01.000Z",
+        "inviterType": null,
+        "inviterId": null
+      }
+    ]
+  },
+  "when": {
+    "action": "referral.registration"
+  },
+  "then": {
+    "results": [
+      "WAIT_INVITER:-:20",
+      "INVITER_NOT_EARLIER:a:20",
+      "INVITER_NOT_EARLIER:a:20"
+    ]
+  }
+}

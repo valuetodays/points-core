@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "REF-01A-05",
+  "description": "Valid earlier composite owner proof at acceptance",
+  "given": {
+    "fact": {
+      "registrationId": "b",
+      "ownerType": "user",
+      "ownerId": "b",
+      "account": "account:user:b",
+      "scale": 2,
+      "occurredAt": "1970-01-01T00:00:10.000Z",
+      "inviterType": "team",
+      "inviterId": "b"
+    },
+    "receivedAt": "1970-01-01T00:00:20.000Z",
+    "inviterAtAcceptance": {
+      "registrationId": "team-b",
+      "ownerType": "team",
+      "ownerId": "b",
+      "account": "account:team:b",
+      "scale": 2,
+      "occurredAt": "1970-01-01T00:00:01.000Z",
+      "inviterType": null,
+      "inviterId": null
+    },
+    "resolve": []
+  },
+  "when": {
+    "action": "referral.registration"
+  },
+  "then": {
+    "results": [
+      "BOUND:team-b:20"
+    ]
+  }
+}

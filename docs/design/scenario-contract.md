@@ -228,3 +228,7 @@ given 恰含 currency、moneyUnits、moneyScale、pointUnits、pointScale、step
 ## RCH-06 recharge.marketing 整体组合验收
 
 沿用实际三独立库及原夹具。新增测试动作 ledgerAudit（op,at），调用核心 LedgerService.audit 和账本 page，返回 LEDGER:status:grantCount:consumeCount:revokeCount（PASS/FAIL/INCOMPLETE、真实交易计数；夹具限定单页，超出拒绝）。RCH-06-01/02 分别真实双撤回与消费后不足、账本独立核对和重复操作；Java 另比对原 grant/batch/revoke receipt、历史余额及分量、冻结赠送不足、后续充值和首充不恢复。不是生产 API，未改变 schemaVersion。
+
+## REF-01A referral.registration 注册事实和直接邀请关系
+
+given 恰含 fact、receivedAt、inviterAtAcceptance（原可信邀请人注册事实或 null）、resolve（按序原 inviter 事实或 null 数组）。每个事实对象恰含 registrationId、ownerType、ownerId、account、scale（0～18）、occurredAt（UTC 微秒时刻）、inviterType、inviterId（两者同时 null 或非空文本）；receivedAt 为 UTC 微秒时刻且不早于原发生时刻。本阶段夹具已提供权威事实，不验证来源权限或真实账户。then.results 为接受及每次 resolve 的顺序 outcome:inviterRegistrationId 或 -:首次接收 epoch 秒，或 resolve 的稳定错误码；outcome=UNINVITED/WAIT_INVITER/BOUND/SELF_INVITE/INVITER_NOT_EARLIER。场景使用整秒时刻，Java 另验证微秒精度。原 fact/receivedAt 在任何成功解析后必须完全不变，错误证明不替换结果。无实际 SQLite/注册去重/营销发放，REF-01B 再验证应用及持久化。

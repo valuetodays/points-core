@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "REF-01A-02",
+  "description": "Earlier inviter received later; only original relation resolved",
+  "given": {
+    "fact": {
+      "registrationId": "b",
+      "ownerType": "user",
+      "ownerId": "b",
+      "account": "account:user:b",
+      "scale": 2,
+      "occurredAt": "1970-01-01T00:00:10.000Z",
+      "inviterType": "user",
+      "inviterId": "a"
+    },
+    "receivedAt": "1970-01-01T00:00:20.000Z",
+    "inviterAtAcceptance": null,
+    "resolve": [
+      null,
+      {
+        "registrationId": "c",
+        "ownerType": "user",
+        "ownerId": "c",
+        "account": "account:user:c",
+        "scale": 2,
+        "occurredAt": "1970-01-01T00:00:02.000Z",
+        "inviterType": null,
+        "inviterId": null
+      },
+      {
+        "registrationId": "a",
+        "ownerType": "user",
+        "ownerId": "a",
+        "account": "account:user:a",
+        "scale": 2,
+        "occurredAt": "1970-01-01T00:00:01.000Z",
+        "inviterType": null,
+        "inviterId": null
+      },
+      {
+        "registrationId": "a2",
+        "ownerType": "user",
+        "ownerId": "a",
+        "account": "account:user:a",
+        "scale": 2,
+        "occurredAt": "1970-01-01T00:00:02.000Z",
+        "inviterType": null,
+        "inviterId": null
+      }
+    ]
+  },
+  "when": {
+    "action": "referral.registration"
+  },
+  "then": {
+    "results": [
+      "WAIT_INVITER:-:20",
+      "WAIT_INVITER:-:20",
+      "INVITER_MISMATCH",
+      "BOUND:a:20",
+      "BOUND:a:20"
+    ]
+  }
+}

@@ -76,6 +76,10 @@ final class ScenarioRunner {
 
     static void execute(Scenario scenario, Path db) throws Exception {
         String action = scenario.when().get("action").asText();
+        if ("referral.registration".equals(action)) {
+            ReferralRegistrationScenarios.execute(scenario);
+            return;
+        }
         if ("recharge.marketing".equals(action)) {
             RechargeMarketingScenarios.execute(scenario,db);
             return;
