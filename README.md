@@ -14,7 +14,7 @@ DDD + BDD + TDD；业务规范与语言无关的 JSON 场景先行，领域层�
 2. 营销活动域 MKT（MKT-00～07）：已完成。
 3. 充值域 RECHARGE（RCH）：DEC-58～67 已确认，RCH-00～06 已实现及完成首期功能验收（非生产发布）。
 4. 邀请推广域 REFERRAL：[REF-00 规划](docs/experiments/REF-00.md)，[DEC-68～77](docs/decisions/0012-referral-proposal.md) 已确认，[REF-01A/B 注册事实及直接关系](docs/experiments/REF-01.md) 已实现，[REF-01B 验收](docs/acceptance/referral-ref-01b.md)，[REF-02A 注册资格](docs/experiments/REF-02.md) 已实现，[验收](docs/acceptance/referral-ref-02a.md)，[REF-02B 真实首充资格](docs/acceptance/referral-ref-02b.md) 已实现，[REF-02 整体资格验收](docs/acceptance/referral-ref-02.md)，[REF-03A 可信营销受理](docs/acceptance/referral-ref-03a.md)，[REF-03B 真实活动及履约](docs/acceptance/referral-ref-03b.md)，[REF-03 双角色营销联动整体验收](docs/acceptance/referral-ref-03.md)，[REF-04A 首充退款持久屏障](docs/acceptance/referral-ref-04a.md)，[REF-04 首充原奖励纠错及整体验收](docs/acceptance/referral-ref-04.md)，[REF-05A 单笔只读追溯](docs/acceptance/referral-ref-05a.md)，[REF-05 邀请推广域首期整体验收](docs/acceptance/referral-ref-05.md) 已完成（非生产发布）。
-5. 跨领域综合业务场景验收（下一阶段）。
+5. 跨领域综合业务场景验收：[CROSS-01 同账户综合场景](docs/acceptance/cross-domain-01.md)，[后续 CROSS-02 计划](docs/experiments/CROSS-01.md)。
 
 [充值域范围与实施计划](docs/experiments/RCH-00.md) · [已确认 DEC-58～67](docs/decisions/0011-recharge.md) · [RCH-01 验收](docs/acceptance/recharge-rch-01.md) · [RCH-02 验收](docs/acceptance/recharge-rch-02.md) · [RCH-03 验收](docs/acceptance/recharge-rch-03.md) · [RCH-04 验收](docs/acceptance/recharge-rch-04.md) · [RCH-05A 验收](docs/acceptance/recharge-rch-05a.md) · [RCH-05B 验收](docs/acceptance/recharge-rch-05b.md) · [RCH-05C 验收](docs/acceptance/recharge-rch-05c.md) · [RCH-06 整体验收](docs/acceptance/recharge-rch-06.md)。充值域只验证购买积分及其业务链路，不建设支付网关或货币账户。
 

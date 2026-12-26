@@ -285,3 +285,8 @@ given 恰含 steps 数组，每步重开同一独立 referral SQLite，固定时
 沿用四真实独立 SQLite 每步重开，追加仅测试夹具动作：fulfillPurchase（op,at,payment）通过持久支付 ID 调 RechargePurchaseService.fulfill，返回 PURCHASE|account|units|scale；reversePurchase（op,at,payment）调用 RechargePurchaseReversal.reverse，refundId=r-payment，返回 PURCHASE_REVERSED|state（状态为真实结果，不代表货币退款）。ledgerAudit（op,at,account）调用 LedgerService.audit/page/historical（单页、不允许其他交易类型），核对生产余额与独立历史 replay，返回 LEDGER|status|grantCount:units|consumeCount:units|revokeCount:units|balance|scale；ledgerHistorical（op,at,account,observedAt）返回 HISTORY|availableUnits|scale。计数与单位来自实际账本正数交易明细，不能把不同账户精度混加。REF-05B-01 A→B→C 直接归因、真实两笔首充及购买、B 实际消费、原 B 全额退款和独立撤销、C 奖励保留、B 后续不同账户充值不是首充，六账户真实账本及历史时点。REF-05B-02 原 inviter 批次已消费而待撤责任全保留，另一角色与原购买足量撤销，真实三账户账本及历史时点。Java 冻结及过期短缺，显式释放原冻结后纠错（不自动释放、不跨批次扣减）。不是生产 API，无新 schemaVersion。
 
 维护说明：PR #81 的 scenario-contract.md 被错误覆盖为 REF-05A 追加段（前缀 undefined），本版从 PR #80 main 196f18e432b7d219f9b481164755873a26471e82 原文完整恢复，保留 REF-05A 段并追加以上内容。
+
+
+## CROSS-01 同账户四域综合场景
+
+沿用 referral.firstRecharge 真实四独立 SQLite 夹具，追加 rechargeCampaign（op,at）通过真实营销管理发布固定200、10天有效、预算400的充值活动；receiveRechargeGift（op,at,payment）真实桥接受理，GIFT_RECEIVED|payment|account|selectionCount；fulfillRechargeGift（op,at,payment）按 payments 原事实领取，沿用 GRANTED 格式；reverseRechargeGift（op,at,payment）按 r-payment 原退款调用 RechargeMarketingReversal，返回 campaign|state|remainingUnits（无责任用 '-'）；auditRechargePayment（op,at,payment）只读调用 RechargeRefundAudit，RCH_AUDIT|status|responsibilitySettled|purchaseCoreRevokedUnits|giftCoreRevokedUnits，独立核对营销已撤单位等于核心已撤单位。两场景的 B 所有积分共用真实 wallet-b，A 共用 wallet-a，均 scale=0；正常全部撤销、原赠送消费短缺整笔待协调、两域独立责任、后续同账户充值及重放、历史和账本数量审计。仅测试夹具，不是生产 API，无新 schemaVersion。
