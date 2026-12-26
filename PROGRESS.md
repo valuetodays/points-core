@@ -301,3 +301,8 @@ MKT-07 已完成：PR #55 合并 main `282a6b0513754593d1c05e4c6f4f13b73dffc9be`
 ## REF-03A — 双角色可信营销受理
 
 基线 PR #75 合并 main `d947f9e16350fcce1d15a24c5361ed5f144c25f7`，Main #437 846/846、零失败/错误/跳过（37.772s）。[RED #440](https://github.com/valuetodays/points-core/actions/runs/51912552161) 预期缺桥接类 testCompile 失败。8 Java + 2 JSON（预期 856 项），最终实测 CI 及 Main 见 [PR #76](https://github.com/valuetodays/points-core/pull/76)。独立 referral bridge from 原持久资格、双角色真实核心账户核查/原精度、可信完整事件 envelope 与明确首充金额 binding；退款已 MATCHED 后拒绝新的首充受理/授权，注册事实独立。无自动开户、发放或撤销，无其他域生产改动。读检查不是持久营销 fence；REF-04 另实现竞态阻断。见 [实施](docs/experiments/REF-03.md)、[验收](docs/acceptance/referral-ref-03a.md)。下一批 REF-03B。
+
+
+## REF-03B — 真实营销活动及独立核心履约
+
+基线 PR #76 合并 main `c6bfcb073fdc7cfb643df68841a7f092e0cdff08`，[Main #445](https://github.com/valuetodays/points-core/actions/runs/51913068551) 856/856、零失败/错误/跳过（32.893s）。[RED #448](https://github.com/valuetodays/points-core/actions/runs/51913956781) 858 项（856 旧测试通过、2 新 JSON 预期缺 campaign action）。[GREEN Push #449](https://github.com/valuetodays/points-core/actions/runs/51914123475) / [PR #450](https://github.com/valuetodays/points-core/actions/runs/51914127986) 863/863（29.339s / 38.717s）。最终 6 Java + 2 JSON（预期 864 项），最终 CI、合并及 Main 见 [PR #77](https://github.com/valuetodays/points-core/pull/77)。真实四库：发布角色活动、注册固定/首充原实付比例及固定、原计划与期限、核心真实独立批次及回执、重放、预算/频控、首次门槛及窗口、禁止注册支付比例、购买账户隔离。只扩展测试组合及正式文档，无生产代码、新业务 DEC 或实际资金操作。见 [实施](docs/experiments/REF-03.md)、[验收](docs/acceptance/referral-ref-03b.md)。下一步 REF-03C 独立失败恢复、跨库故障与并发；REF-04 持久退款 fence 仍未实施。

@@ -285,4 +285,23 @@ class ReferralMarketingBridgeTest {
         assertFalse(admin.preview("invalid",1,"ops").valid());
         assertThrows(CampaignException.class,()->admin.publish("invalid",1,"ops","publish"));
     }
+
+    @Test void firstPaymentCanUseFixedRewardAndNewCampaignNeverReplansOriginalFact(){
+        var first=ReferralMarketingBridge.FIRST_RECHARGE_SCHEMA;
+        publish("fixed",first,INVITER,2,false,1234,1234,1000,0,List.of());
+        rewardAccounts();paid(true);
+        var a=bridge(40).receiveFirstRecharge("b",INVITER);
+        var b=bridge(41).receiveFirstRecharge("b",INVITEE);
+        assertEquals(new Quantity(1234,2),a.selections().getFirst().plan().item().quantity());
+        assertTrue(b.selections().isEmpty());
+        var receipt=fulfill(a,"fixed",50);
+        var config=ReferralFirstRechargeScenarios.config("new",first,INVITEE,3,false,999,999,
+                T.plusSeconds(1000),0,List.of());
+        ReferralFirstRechargeScenarios.publish(temp.resolve("marketing.db"),clock(55),"new",config);
+        assertTrue(bridge(60).receiveFirstRecharge("b",INVITEE).selections().isEmpty());
+        assertEquals(a.selections().getFirst().plan(),bridge(60).receiveFirstRecharge("b",INVITER).selections().getFirst().plan());
+        assertEquals(receipt,fulfill(a,"fixed",61));
+        assertEquals(new Quantity(1234,2),core().balance("reward-a"));
+        assertEquals(new Quantity(0,3),core().balance("reward-b"));
+    }
 }
