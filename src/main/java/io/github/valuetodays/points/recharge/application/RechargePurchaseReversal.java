@@ -40,8 +40,8 @@ public final class RechargePurchaseReversal {
             var refund=matched(tx,refundId);
             var paymentId=refund.fact().paymentId();
             var work=tx.purchaseByPayment(paymentId).orElseThrow(()->new RechargeException("PURCHASE_NOT_FOUND"));
-            boolean noPossibleSubmit=work.state()==PurchaseWork.State.PENDING
-                    || (tx.purchaseTracked(paymentId) && !tx.purchaseActive(paymentId));
+            boolean noPossibleSubmit=!tx.purchaseActive(paymentId)
+                    && (work.state()==PurchaseWork.State.PENDING || tx.purchaseTracked(paymentId));
             return new Observation(refund,work,noPossibleSubmit,tx.purchaseReversal(refundId).orElse(null));
         });
         var work=observed.work();

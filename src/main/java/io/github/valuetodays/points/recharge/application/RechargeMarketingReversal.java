@@ -51,9 +51,12 @@ public final class RechargeMarketingReversal {
             correction.receive(SOURCE,submission);
             try {
                 var state=correction.reconcile(fact,campaign);
-                if (state!=RewardIntakeResult.State.SUCCEEDED) {
+                if (state==RewardIntakeResult.State.FAILED_FINAL || state==RewardIntakeResult.State.BUDGET_INSUFFICIENT) {
                     results.add(new Result(campaign,State.NOT_GRANTED,null,null,null));
                     continue;
+                }
+                if (state!=RewardIntakeResult.State.SUCCEEDED) {
+                    throw new EventException("REWARD_OUTCOME_CONFLICT");
                 }
                 var result=correction.revokeFull(fact,campaign);
                 results.add(new Result(campaign,result.state()==RewardRevocationResult.State.REVOKED

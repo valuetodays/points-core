@@ -54,15 +54,27 @@ public final class RechargePurchaseService {
 
     public GrantReceipt fulfill(String paymentId) {
         var claim=claim(paymentId);
+        GrantReceipt result;
         try {
-            return execute(paymentId,claim);
-        } finally {
-            if (claim.attemptId()!=null) {
-                repository.write(tx->{
-                    tx.endPurchaseAttempt(paymentId,claim.attemptId());
-                    return null;
-                });
+            result=execute(paymentId,claim);
+        } catch (RuntimeException | Error ex) {
+            try {
+                finish(paymentId,claim);
+            } catch (RuntimeException cleanup) {
+                ex.addSuppressed(cleanup);
             }
+            throw ex;
+        }
+        finish(paymentId,claim);
+        return result;
+    }
+
+    private void finish(String paymentId,Claim claim) {
+        if (claim.attemptId()!=null) {
+            repository.write(tx->{
+                tx.endPurchaseAttempt(paymentId,claim.attemptId());
+                return null;
+            });
         }
     }
 

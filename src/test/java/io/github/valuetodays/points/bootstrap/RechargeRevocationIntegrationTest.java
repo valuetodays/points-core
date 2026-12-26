@@ -55,6 +55,9 @@ class RechargeRevocationIntegrationTest {
         assertEquals(gifts,marketing(f,44).reverse("r1"));
         assertEquals(p,purchases(f,45).result("r1").orElseThrow());
         assertEquals(2,f.core(45).assets("a").size());
+        var summary=new SqliteRewardRepository(f.marketingDb,f.clock(45)).campaignRewardSummary("bonus");
+        assertEquals(200,summary.occupiedUnits());
+        assertEquals(200,summary.succeededUnits());
     }
 
     @Test void consumedGiftDoesNotTakePurchasedOrLaterPoints() {
@@ -117,6 +120,7 @@ class RechargeRevocationIntegrationTest {
         assertEquals("NOT_GRANTED",marketing(f,42).reverse("r1").getFirst().state().name());
         assertEquals(new Quantity(0,0),f.core(42).balance("a"));
         assertEquals(0,f.core(42).assets("a").size());
+        assertEquals(0,new SqliteRewardRepository(f.marketingDb,f.clock(42)).campaignRewardSummary("bonus").occupiedUnits());
     }
 
     @Test void activeMarketingClaimRemainsUnknownThenLateGrantIsRevoked() {
@@ -193,6 +197,32 @@ class RechargeRevocationIntegrationTest {
         assertEquals(1,results.stream().filter(x->x.state()==RechargeMarketingReversal.State.REVOKED).count());
         assertEquals(1,results.stream().filter(x->x.state()==RechargeMarketingReversal.State.WAIT_COORDINATION).count());
         assertEquals(new Quantity(1150,0),f.core(43).balance("a"));
+    }
+
+    @Test void existingExplicitPartialGiftCorrectionNeverTriggersAutomaticRemainder() {
+        var f=fixture();
+        both(f);
+        consume(f,50,30);
+        refund(f);
+        var waiting=marketing(f,41).reverse("r1").getFirst();
+        assertEquals(RechargeMarketingReversal.State.WAIT_COORDINATION,waiting.state());
+        var schema=io.github.valuetodays.points.marketing.application.PersistentRewardCorrection.PARTIAL_SCHEMA;
+        var repo=new SqliteRewardRepository(f.marketingDb,f.clock(42));
+        var validator=new io.github.valuetodays.points.marketing.application.BusinessEventValidator(
+                (source,event)->"operator".equals(source),f.clock(42),java.util.List.of(schema));
+        var correction=new io.github.valuetodays.points.marketing.application.PersistentRewardCorrection(validator,repo,f.core(42));
+        var submission=new io.github.valuetodays.points.marketing.domain.EventSubmission("partial-message",schema.factDomain(),
+                "partial-id",schema.eventType(),1,T.plusSeconds(42),"operator-1","4:user1:u","a",
+                java.util.Map.of("originalDomain","payments","originalFact","p1","campaign","bonus","units",20L,"scale",0L,
+                        "reason","explicit approval fixture"));
+        correction.receivePartialAuthorization("operator",submission);
+        correction.revokePartial(new BusinessEvent.FactIdentity(schema.factDomain(),"partial-id"));
+        var later=marketing(f,43).reverse("r1").getFirst();
+        assertEquals(RechargeMarketingReversal.State.WAIT_COORDINATION,later.state());
+        assertEquals("PARTIAL_REVOCATION_RECORDED",later.blocker());
+        assertEquals(180,later.responsibility().remaining().units());
+        assertEquals(new Quantity(1130,0),f.core(43).balance("a"));
+        assertEquals(200,repo.campaignRewardSummary("bonus").occupiedUnits());
     }
 
     @Test void onlyMatchedRefundAuthorizesReversal() {
